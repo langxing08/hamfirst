@@ -31,7 +31,7 @@ VERSION = "dev-local"
 
 [assets]
 directory = "./public"
-not_found_handling = "404-page"
+not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
 # ---- staging（独立 Worker + 独立 D1，ADR-9 工程红线）----
@@ -44,24 +44,25 @@ workers_dev = true                      # staging 过渡期可用 workers.dev �
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "hamfirst-db-staging"
-database_id = "PLACEHOLDER_R11_STAGING"
+database_id = "e7fa6dd2-6cc7-457a-95af-e3c42e6f53ef"
 migrations_dir = "migrations"
 
 [[env.staging.kv_namespaces]]
 binding = "WL_KV"
-id = "PLACEHOLDER_R11_STAGING_KV"
+id = "1ecf9ce1938a4e6db962a6c5d77c184c"
 
-[[env.staging.r2_buckets]]
-binding = "BUCKET"
-bucket_name = "hamfirst-assets-staging"
+# R2 预留：账号未开通 R2（2026-10-29），本阶段无对象写入，staging 暂不绑定；R11 开通后回填
+# [[env.staging.r2_buckets]]
+# binding = "BUCKET"
+# bucket_name = "hamfirst-assets-staging"
 
 [env.staging.vars]
 ENV_NAME = "staging"
-VERSION = "staging-local"
+VERSION = "staging-r8"
 
 [env.staging.assets]
 directory = "./public"
-not_found_handling = "404-page"
+not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
 # ---- production（R10.5 老板闸口 + 域名 DNS 就绪后才可部署）----

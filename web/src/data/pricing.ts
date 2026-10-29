@@ -2,7 +2,7 @@
  * 定价页/付款页数据 · 唯一真源（R8.6）
  * 文案冻结自：mozhang-pricing-copy-v3.md §6 + H1-A 终裁（decisions 2026-10-27）
  *   —— H1 = Start small. Save time. Get on the air.（卡层零注入）
- * 数字冻结自：PRD v0.4 §0-3 老板终裁 $4.9/$49、$9.9/$99、Save 17%、7-day refund。
+ * 数字冻结自：PRD v0.4 §0-3 老板终裁 $4.9/$49、$9.9/$99、Save 17% annually、7-day refund。
  * 做减法终态（decisions 2026-10-27）：三卡只含权益清单+CTA，
  *   计费小字/对比表/FAQ 不上定价页；Free 卡底保留一行微文案。
  * 禁改本文件字符串，改动需回设计/老板口径。
@@ -38,11 +38,11 @@ export const PRICING_HEAD = {
   sub: 'Every plan builds on the one below it.',
 } as const
 
-/** 月年切换（Annual 默认；Save 17% 在 Annual 选项格内，非角标非促销话术） */
+/** 月年切换（Annual 默认；Save 17% annually 在 Annual 选项格内，非角标非促销话术） */
 export const CYCLE_TOGGLE = {
   monthly: 'Monthly',
   yearly: 'Annual',
-  saveTag: 'Save 17%',
+  saveTag: 'Save 17% annually',
 } as const
 
 /** 三卡（v3 §6 逐字；Basic/Pro 条目顺序与断行照终稿） */

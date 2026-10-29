@@ -25,8 +25,8 @@ test("定价数字与 PRD 终值逐字一致：$0 / $4.9/month / $49/year / $9.9
   assert.equal(pro.prices.yearly.unit, "/year");
 });
 
-test("锁定串：Save 17% 在 Annual 选项格内 + MOST POPULAR + 7-day refund + 90 天导出", () => {
-  assert.equal(CYCLE_TOGGLE.saveTag, "Save 17%");
+test("锁定串：Save 17% annually 在 Annual 选项格内 + MOST POPULAR + 7-day refund + 90 天导出", () => {
+  assert.equal(CYCLE_TOGGLE.saveTag, "Save 17% annually");
   assert.equal(CYCLE_TOGGLE.yearly, "Annual");
   assert.equal(CYCLE_TOGGLE.monthly, "Monthly");
   assert.equal(MOST_POPULAR, "MOST POPULAR");
