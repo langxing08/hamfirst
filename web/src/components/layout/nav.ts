@@ -36,6 +36,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Morse Code', href: '/morse-code/' },
       { label: 'Phonetics', href: '/phonetic-alphabet/' },
+      { label: 'Pricing', href: '/pricing/' },
     ],
   },
 ]

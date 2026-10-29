@@ -7,6 +7,7 @@
 
 import { Env, err, json, methodNotAllowed, randomToken, currentPeriod, cookieHeader, getCookie, csrfOk } from "./common";
 import { SessionUser, ANON_COOKIE } from "./auth";
+import { can, getEntitlements } from "./billing/entitlements";
 
 const ANON_TTL_SEC = 365 * 24 * 3600;
 const TRIAL_QUESTIONS = 10;      // 未登录体验题数（10=建议默认值，上线前 A/B 可调；PRD §0-6）
@@ -375,7 +376,9 @@ export async function handleExplanation(
     // 深度解析=本站自写内容，未写不计数不扣配额
     return err(501, "NOT_READY");
   }
-  if (user.plan === "basic" || user.plan === "pro") {
+  // R8.5：付费判定集中走 entitlements（subscriptions 为事实源，users.plan 仅展示缓存）
+  const ent = await getEntitlements(env, user.id);
+  if (can(ent, "explanations_unlimited").allowed) {
     return json(200, { question_id: q.id, explanation: q.explanation });
   }
   const period = currentPeriod();

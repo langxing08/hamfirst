@@ -8,3 +8,5 @@ echo "== selftest (R8.1 core) =="
 python3 scripts/selftest.py 2>&1 | tee selftest-last.log
 echo "== selftest (R8.4 tools) =="
 python3 scripts/selftest-tools.py 2>&1 | tee selftest-tools-last.log
+echo "== selftest (R8.5 auth+billing) =="
+python3 scripts/selftest-billing.py 2>&1 | tee selftest-billing-last.log

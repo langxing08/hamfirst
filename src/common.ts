@@ -7,6 +7,14 @@ export interface Env {
   RATELIMIT_SALT: string;
   /** 可选：SWPC 上游覆盖（降级实测/私有镜像用）；缺省 services.swpc.noaa.gov */
   SWPC_BASE?: string;
+  /** R8.5 账号+订阅：全部可选 secret（R11 wrangler secret put 注入；.dev.vars 本地自测值已 gitignore）
+   *  纪律：GOOGLE_CLIENT_ID 缺位+ENV_NAME=dev → OAuth 走 mock client；staging/prod 缺位=501 */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  GOOGLE_REDIRECT_URI?: string; // 缺省=请求 origin + /api/auth/callback（R11 定域后可显式覆盖）
+  WAFFO_WEBHOOK_SECRET?: string; // 缺位=webhook 501；有值一律强制 HMAC 验签
+  WAFFO_API_KEY?: string; // 缺位+dev → mock 收银台；staging/prod 缺位=501
+  WAFFO_API_BASE?: string;
   ENV_NAME?: string;
   VERSION?: string;
   ASSETS: Fetcher;
@@ -24,6 +32,7 @@ export type ErrCode =
   | "QUOTA_EXCEEDED"
   | "TRIAL_USED"
   | "NOT_READY"
+  | "SIGNATURE_INVALID"
   | "INTERNAL";
 
 const ERR_MSG: Record<ErrCode, string> = {
@@ -38,6 +47,7 @@ const ERR_MSG: Record<ErrCode, string> = {
   QUOTA_EXCEEDED: "Monthly free limit reached.",
   TRIAL_USED: "Free trial already used on this device.",
   NOT_READY: "This content is not available yet.",
+  SIGNATURE_INVALID: "Invalid signature.",
   INTERNAL: "Something went wrong. Please try again.",
 };
 

@@ -1,0 +1,133 @@
+/**
+ * 定价页/付款页数据 · 唯一真源（R8.6）
+ * 文案冻结自：mozhang-pricing-copy-v3.md §6 + H1-A 终裁（decisions 2026-10-27）
+ *   —— H1 = Start small. Save time. Get on the air.（卡层零注入）
+ * 数字冻结自：PRD v0.4 §0-3 老板终裁 $4.9/$49、$9.9/$99、Save 17%、7-day refund。
+ * 做减法终态（decisions 2026-10-27）：三卡只含权益清单+CTA，
+ *   计费小字/对比表/FAQ 不上定价页；Free 卡底保留一行微文案。
+ * 禁改本文件字符串，改动需回设计/老板口径。
+ */
+
+export type Cycle = 'monthly' | 'yearly'
+export type Tier = 'basic' | 'pro'
+
+export interface PriceLine {
+  /** 大字价格，如 $49 */
+  value: string
+  /** 计费单位，如 /year */
+  unit: string
+}
+
+export interface PlanCardData {
+  key: 'free' | 'basic' | 'pro'
+  /** mono 档名（全大写展示位） */
+  name: string
+  /** CTA 标签（锁定串：Start free / Choose Basic / Choose Pro） */
+  cta: string
+  tagline: string
+  prices: Record<Cycle, PriceLine>
+  features: string[]
+  /** Free 卡底微文案（终审保留） */
+  footnote?: string
+}
+
+/** 页首（锁定串） */
+export const PRICING_HEAD = {
+  eyebrow: 'PLANS & PRICING',
+  h1: 'Start small. Save time. Get on the air.',
+  sub: 'Every plan builds on the one below it.',
+} as const
+
+/** 月年切换（Annual 默认；Save 17% 在 Annual 选项格内，非角标非促销话术） */
+export const CYCLE_TOGGLE = {
+  monthly: 'Monthly',
+  yearly: 'Annual',
+  saveTag: 'Save 17%',
+} as const
+
+/** 三卡（v3 §6 逐字；Basic/Pro 条目顺序与断行照终稿） */
+export const PLAN_CARDS: PlanCardData[] = [
+  {
+    key: 'free',
+    name: 'FREE',
+    cta: 'Start free',
+    tagline: 'Start here — no card needed.',
+    prices: {
+      monthly: { value: '$0', unit: '' },
+      yearly: { value: '$0', unit: '' },
+    },
+    features: [
+      'First 10 questions need no account.',
+      'Sign in for the full pool — every answer, every rule cited.',
+      '30 deep explanations a month',
+      'Morse basics, chart and trainer — first lessons included',
+      'Look up any frequency. See the band plan for your class.',
+      'Every calculator gives the result and the formula behind it.',
+    ],
+    footnote: 'You only pay when you want more.',
+  },
+  {
+    key: 'basic',
+    name: 'BASIC',
+    cta: 'Choose Basic',
+    tagline: 'Everything you need to pass',
+    prices: {
+      monthly: { value: '$4.9', unit: '/month' },
+      yearly: { value: '$49', unit: '/year' },
+    },
+    features: [
+      'Everything in Free',
+      'Deep explanations, no monthly cap',
+      'Missed-question loop and a 14-day plan that ends on exam day',
+      'Bookmarks and streaks synced across your devices',
+      'Printable cut-lists, batch runs, saved builds',
+      'Custom CW strings at every speed, with stats',
+      'Full frequency views, ready to print',
+    ],
+  },
+  {
+    key: 'pro',
+    name: 'PRO',
+    cta: 'Choose Pro',
+    tagline: 'The whole station',
+    prices: {
+      monthly: { value: '$9.9', unit: '/month' },
+      yearly: { value: '$99', unit: '/year' },
+    },
+    features: [
+      'Everything in Basic',
+      'RF compliance reports, ready to export',
+      'Feedline planning that keeps your signal out of the coax',
+      'Morse poster PDF (US Letter + A4) — print it, hang it.',
+      'Logbook workbench — coming soon',
+      'Sync LoTW, QRZ, eQSL and ClubLog — coming soon.',
+      'Voice logging, 60 min/month — coming soon',
+    ],
+  },
+]
+
+/** MOST POPULAR 徽标（锁定串，全大写） */
+export const MOST_POPULAR = 'MOST POPULAR'
+
+/** 付款页披露（PRD §3.5/§9：退款锁定串 + 手续费口径 Waffo 3.9%+$0.50） */
+export const CHECKOUT_COPY = {
+  refundLine: '7-day refund, processing fee applies.',
+  refundDetail:
+    'Ask within 7 days and we refund what you paid. We deduct only the payment processing fee (3.9% + $0.50 per transaction).',
+  renewOn: 'Renew automatically',
+  renewOnMonthly: 'Renews each month until you turn it off.',
+  renewOnYearly: 'Renews each year until you turn it off.',
+  renewOff: 'Non-renewing — your plan ends on its last paid day.',
+  cancelLine: 'Cancel anytime.',
+} as const
+
+/** 账号组（账户设置/订阅管理/取消流；PRD §10.2 红线：取消=立即只读+90 天可导出） */
+export const ACCOUNT_COPY = {
+  readOnlyNotice:
+    'Your account is read-only. Your data and exports stay open for 90 days after cancelling.',
+  cancelTitle: 'Cancel your subscription?',
+  cancelBody:
+    'Your account turns read-only right away. Your data and exports stay open for the full 90 days.',
+  cancelKeep: 'Keep my plan',
+  cancelConfirm: 'Cancel subscription',
+} as const

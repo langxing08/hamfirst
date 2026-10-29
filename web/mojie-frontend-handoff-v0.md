@@ -138,3 +138,40 @@ R8.4 共享模块），页面不自写公式。RF 暴露用 OET-65 五段表，3
 - 设计稿逐项像素对照与验收：墨帅/墨霸（验收方）
 - Propagation 真实 API 联调：待后端 R8.4 环境就绪（现按契约口径渲染）
 - robots/sitemap/法律页独立路由：R8.3 部署阶段（DEPLOYMENT.md 口径）另交付
+
+## A6. R8.6 增量（定价+付款+账号组，2026-10-29）
+
+### 新增路由（4 条，main.tsx「定价/付款/账号组」段）
+| 路由 | 页面 | 说明 |
+|---|---|---|
+| /pricing/ | PricingPage | 冻结稿 pricing 01/02/04/05 终态：页首+月年切换+三卡（无对比表/FAQ/卡底计费小字） |
+| /checkout/ | CheckoutPage | ?tier=basic\|pro&cycle=monthly\|yearly；默认年付；自动续订醒目勾选框默认勾选可改不续订；7-day refund+手续费口径 |
+| /account/ | AccountPage | 账户设置（callsign/grid/license_class，PATCH /api/me 契约口径校验） |
+| /account/subscription/ | SubscriptionPage | 订阅管理+取消流（确认弹窗 Keep 默认焦点；取消=立即只读+90 天导出） |
+
+### 新增源码
+- src/data/pricing.ts —— 定价/付款/账号交付串唯一真源（v3+H1-A 终裁逐字；数字 $4.9/$49/$9.9/$99）
+- src/lib/session.ts —— 会话/账号 API 客户端（契约 §3/§7 端点；401=游客态；静态预览无后端时诚实降级不造数据）
+- src/components/ui/SignInGate.tsx —— 未登录门控引导卡（SIGN IN 图标徽标+BASIC/PRO 徽标前置，禁暗门）
+- src/styles/pricing.css —— 三页组样式（零色值，全 token；Pro 卡 --color-accent 边框+MOST POPULAR）
+- nav.ts Explore 组 += Pricing（冻结稿页头同位）；SiteHeader Sign in → /api/auth/google/start（契约端点）
+
+### 交互口径（老板令落实）
+- 门控前置：pricing Choose Basic/Pro、checkout Continue to payment 未登录点击 → 引导卡（非跳转非暗门）
+- checkout 勾选框两态文案实测切换；取消订阅弹窗后果=立即只读+90 天（PRD §10.2）
+- 表单校验与契约同口径：callsign ^[A-Z0-9]{3,10}$、grid Maidenhead 4/6 位
+
+### 契约缺口（移交墨枢）
+- CheckoutRequest 契约 v1 只有 {plan: monthly|yearly}，无 tier 字段；前端现发 {plan, tier}，
+  请墨枢在 R8 阶段三定契约时收口（tier 必须进请求或路径）。
+- SubscriptionInfo 无 billing_cycle/auto_renew 字段，订阅管理页暂按 status/period_end 展示；
+  auto_renew（付款页勾选框留痕）回显需契约补字段。
+
+### 验证
+见 build-log.txt「R8.6」段：unit 35/35（新增 pricing.test.ts 9 组断言：数字终值/锁定串/禁词/断行≤94/零全角）、
+typecheck/build PASS、verify 三项 PASS、impeccable regex 0 findings、渲染实测（锁定串逐字、门控徽标、
+双视口溢出=0、token 色值 rgb(105,65,198)=accent）。截图 web/screenshots/ 新增 13 张（pricing 5 + checkout 4 + account 2 + subscription 2）。
+
+### 遗留
+- 登录态页面（账户表单/订阅管理已登录态）需 R9 联调后端 OAuth 后复验；当前静态预览渲染游客态
+- Waffo checkout_url 跳转、取消 API 落库：待墨枢阶段三实现后联调

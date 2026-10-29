@@ -1,0 +1,190 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Layout } from '../components/layout/Layout'
+import { TierBadge } from '../components/ui/Tools'
+import { SignInGateCard } from '../components/ui/SignInGate'
+import { PLAN_CARDS, CYCLE_TOGGLE, CHECKOUT_COPY, type Cycle } from '../data/pricing'
+import {
+  fetchSessionState,
+  startCheckout,
+  type SessionState,
+} from '../lib/session'
+
+/**
+ * 付款页 /checkout/?tier=basic|pro&cycle=monthly|yearly（R8.6 任务 2）
+ * PRD §0-3/§3.5：默认年付（月付显式可选）、默认自动续订+醒目勾选框可改不续订、
+ * 7-day refund 披露（含手续费口径 3.9%+$0.50）、BASIC/PRO 徽标贴门控控件。
+ * 未登录点继续付款 → Sign in 引导卡；已登录 → POST /api/billing/checkout 跳 Waffo。
+ */
+type Tier = 'basic' | 'pro'
+
+export function CheckoutPage() {
+  const [params] = useSearchParams()
+  const tierParam = params.get('tier')
+  const tier: Tier = tierParam === 'pro' ? 'pro' : 'basic'
+  const cycleParam = params.get('cycle')
+  const [cycle, setCycle] = useState<Cycle>(cycleParam === 'monthly' ? 'monthly' : 'yearly')
+
+  const [session, setSession] = useState<SessionState>({ kind: 'loading' })
+  const [autoRenew, setAutoRenew] = useState(true)
+  const [gate, setGate] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    fetchSessionState().then((s) => alive && setSession(s))
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const plan = useMemo(() => PLAN_CARDS.find((p) => p.key === tier)!, [tier])
+  const price = plan.prices[cycle]
+  const tierBadge = tier === 'pro' ? 'PRO' : 'BASIC'
+
+  const onContinue = async () => {
+    if (session.kind !== 'user') {
+      setGate(true)
+      return
+    }
+    setBusy(true)
+    setError(null)
+    const res = await startCheckout(tier, cycle)
+    if (res.ok) {
+      window.location.assign(res.url)
+      return
+    }
+    setBusy(false)
+    setError(
+      res.code === 'ALREADY_SUBSCRIBED'
+        ? 'You already have an active subscription — manage it from Account.'
+        : 'Payment is not connected yet. Please try again later.',
+    )
+  }
+
+  return (
+    <Layout>
+      <div className="page page--pricing page--checkout">
+        <header className="pricing-hero pricing-hero--left">
+          <p className="eyebrow-tag mono">CHECKOUT</p>
+          <h1 className="pricing-hero__h1">
+            {tier === 'pro' ? 'Pro' : 'Basic'}
+            <span className="checkout-h1__unit">, billed {cycle === 'yearly' ? 'annually' : 'monthly'}</span>
+          </h1>
+        </header>
+
+        <div className="checkout-grid">
+          {/* —— 订单摘要 —— */}
+          <section className="card" aria-label="Order summary">
+            <div className="card__pad checkout-pad">
+              <p className="checkout-k mono">
+                ORDER SUMMARY <TierBadge tier={tierBadge} />
+              </p>
+              <p className="checkout-price">
+                <span className="pricing-card__value">{price.value}</span>
+                {price.unit ? <span className="pricing-card__unit mono">{price.unit}</span> : null}
+              </p>
+              <p className="checkout-tagline">{plan.tagline}</p>
+              <hr className="pricing-card__rule" />
+              <ul className="pricing-card__features checkout-features">
+                {plan.features.slice(0, 4).map((f) => (
+                  <li key={f}>
+                    <span className="pricing-card__bullet" aria-hidden="true" />
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="checkout-more">
+                <a href="/pricing/">See everything in {tier === 'pro' ? 'Pro' : 'Basic'}</a>
+              </p>
+            </div>
+          </section>
+
+          {/* —— 计费周期 + 自动续订 + 退款 —— */}
+          <section className="card" aria-label="Billing options">
+            <div className="card__pad checkout-pad">
+              <p className="checkout-k mono">BILLING CYCLE</p>
+              <div className="cycle-toggle cycle-toggle--left" role="group" aria-label="Billing cycle">
+                <button
+                  type="button"
+                  className={`cycle-toggle__opt${cycle === 'monthly' ? ' is-active' : ''}`}
+                  aria-pressed={cycle === 'monthly'}
+                  onClick={() => setCycle('monthly')}
+                >
+                  {CYCLE_TOGGLE.monthly}
+                </button>
+                <button
+                  type="button"
+                  className={`cycle-toggle__opt${cycle === 'yearly' ? ' is-active' : ''}`}
+                  aria-pressed={cycle === 'yearly'}
+                  onClick={() => setCycle('yearly')}
+                >
+                  {CYCLE_TOGGLE.yearly}
+                  <span className="cycle-toggle__save">{CYCLE_TOGGLE.saveTag}</span>
+                </button>
+              </div>
+              <p className="checkout-cycle-note">
+                {cycle === 'yearly' ? 'Billed once a year.' : null}
+                {cycle === 'monthly' ? 'Monthly billing — switch to Annual and save 17%.' : null}
+              </p>
+
+              <hr className="pricing-card__rule" />
+
+              <p className="checkout-k mono">AUTO-RENEW</p>
+              <label className={`renew-check${autoRenew ? '' : ' is-off'}`}>
+                <input
+                  type="checkbox"
+                  checked={autoRenew}
+                  onChange={(e) => setAutoRenew(e.target.checked)}
+                />
+                <span className="renew-check__box" aria-hidden="true" />
+                <span className="renew-check__label">
+                  {CHECKOUT_COPY.renewOn}
+                  <span className="renew-check__sub">
+                    {autoRenew
+                      ? cycle === 'yearly'
+                        ? CHECKOUT_COPY.renewOnYearly
+                        : CHECKOUT_COPY.renewOnMonthly
+                      : CHECKOUT_COPY.renewOff}
+                  </span>
+                </span>
+              </label>
+
+              <hr className="pricing-card__rule" />
+
+              <p className="checkout-k mono">REFUND</p>
+              <p className="checkout-refund">
+                {CHECKOUT_COPY.refundLine}
+                <span className="checkout-refund__detail">{CHECKOUT_COPY.refundDetail}</span>
+              </p>
+              <p className="checkout-cancel-note">{CHECKOUT_COPY.cancelLine}</p>
+
+              <div className="checkout-cta">
+                <button
+                  type="button"
+                  className="btn btn--primary pricing-card__cta"
+                  onClick={onContinue}
+                  disabled={busy}
+                >
+                  Continue to payment <TierBadge tier={tierBadge} />
+                </button>
+                {error ? <p className="checkout-error" role="alert">{error}</p> : null}
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {gate ? (
+          <SignInGateCard
+            eyebrow="CHECKOUT"
+            title={`Signing in comes before ${tier === 'pro' ? 'Pro' : 'Basic'}`}
+            sentence="One Google sign-in and checkout continues — no other account steps."
+            tier={tierBadge}
+            onClose={() => setGate(false)}
+          />
+        ) : null}
+      </div>
+    </Layout>
+  )
+}

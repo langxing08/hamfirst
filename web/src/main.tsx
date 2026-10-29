@@ -8,6 +8,7 @@ import './styles/layout.css'
 import './styles/ui.css'
 import './styles/home.css'
 import './styles/tools.css'
+import './styles/pricing.css'
 import { HomePage } from './pages/HomePage'
 import { CalculatorsHub } from './pages/calculators/CalculatorsHub'
 import { DipolePage } from './pages/calculators/DipolePage'
@@ -31,6 +32,10 @@ import { AlphabetIndexPage } from './pages/morse/AlphabetIndexPage'
 import { PhoneticAlphabetPage } from './pages/PhoneticAlphabetPage'
 import { PropagationPage } from './pages/PropagationPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { PricingPage } from './pages/PricingPage'
+import { CheckoutPage } from './pages/CheckoutPage'
+import { AccountPage } from './pages/account/AccountPage'
+import { SubscriptionPage } from './pages/account/SubscriptionPage'
 
 const router = createBrowserRouter([
   { path: '/', element: <HomePage /> },
@@ -59,6 +64,11 @@ const router = createBrowserRouter([
   // —— 其他工具 ——
   { path: '/phonetic-alphabet/', element: <PhoneticAlphabetPage /> },
   { path: '/propagation/', element: <PropagationPage /> },
+  // —— 定价/付款/账号组（R8.6）——
+  { path: '/pricing/', element: <PricingPage /> },
+  { path: '/checkout/', element: <CheckoutPage /> },
+  { path: '/account/', element: <AccountPage /> },
+  { path: '/account/subscription/', element: <SubscriptionPage /> },
   { path: '*', element: <NotFoundPage /> },
 ])
 

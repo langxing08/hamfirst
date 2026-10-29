@@ -104,12 +104,12 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
 
 /**
  * Sign in with Google · 全站唯一登录入口（登录/注册合一，站内不出现独立注册流程字样）。
- * OAuth 到账号阶段（R8 阶段三）接入；当前为无操作占位按钮。
+ * R8.6 起接契约端点 /api/auth/google/start（302 → Google 授权页；后端 R8 阶段三接入）。
  */
 export function SignInButton() {
   return (
-    <button type="button" className="btn btn--signin" data-signin="">
+    <a className="btn btn--signin" data-signin="" href="/api/auth/google/start">
       Sign in with Google
-    </button>
+    </a>
   )
 }

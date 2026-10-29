@@ -1,0 +1,150 @@
+/**
+ * 会话/账号 API 客户端（R8.6）
+ * 端点照 moshu-backend-contract-v1.md §3/§7：
+ *   GET  /api/auth/session        → { user } | 401（游客态，非错误态）
+ *   PATCH /api/me                 → 更新 callsign/grid/license_class
+ *   POST /api/billing/checkout     → { checkout_url }
+ *   POST /api/billing/cancel       → { status, period_end, canceled_at }
+ * R9 联调前静态站无后端：网络失败/404 一律按游客态降级，不抛错打断渲染。
+ */
+
+export type Plan = 'free' | 'basic' | 'pro'
+export type LicenseClass = 'TECHNICIAN' | 'GENERAL' | 'EXTRA'
+
+export interface SubscriptionInfo {
+  plan: 'basic' | 'pro'
+  status: 'active' | 'canceled' | 'past_due'
+  /** ISO8601 UTC */
+  period_end: string
+  canceled_at: string | null
+}
+
+export interface User {
+  id: number
+  email: string
+  callsign: string | null
+  grid: string | null
+  license_class: LicenseClass | null
+  plan: Plan
+  subscription: SubscriptionInfo | null
+  has_migrated: boolean
+}
+
+export type SessionState =
+  | { kind: 'loading' }
+  | { kind: 'guest' }
+  | { kind: 'user'; user: User }
+
+async function api<T>(path: string, init?: RequestInit): Promise<T | null> {
+  try {
+    const res = await fetch(path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...init,
+    })
+    if (res.status === 401) return null
+    if (!res.ok) throw new Error(`${path} → ${res.status}`)
+    return (await res.json()) as T
+  } catch (err) {
+    // 后端未接入（静态预览 404/HTML）或网络失败：按游客态降级
+    if (err instanceof Error && /→ \d{3}$/.test(err.message)) throw err
+    return null
+  }
+}
+
+export async function fetchSessionState(): Promise<SessionState> {
+  try {
+    const data = await api<{ user: User }>('/api/auth/session')
+    return data ? { kind: 'user', user: data.user } : { kind: 'guest' }
+  } catch {
+    return { kind: 'guest' }
+  }
+}
+
+export interface MePatch {
+  callsign?: string
+  grid?: string
+  license_class?: LicenseClass | null
+}
+
+/** PATCH /api/me；成功返回更新后 User，校验失败返回服务端错误码 */
+export async function patchMe(
+  patch: MePatch,
+): Promise<{ ok: true; user: User } | { ok: false; code: string }> {
+  try {
+    const res = await fetch('/api/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    })
+    if (res.ok) return { ok: true, user: (await res.json()) as User }
+    const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null
+    return { ok: false, code: body?.error?.code ?? 'REQUEST_FAILED' }
+  } catch {
+    return { ok: false, code: 'NETWORK' }
+  }
+}
+
+export interface CheckoutResult {
+  checkout_url: string
+}
+
+/** POST /api/billing/checkout（契约 v1 请求体 {plan: monthly|yearly}；tier 随路径透传，契约缺口已在交接记录） */
+export async function startCheckout(
+  tier: 'basic' | 'pro',
+  cycle: 'monthly' | 'yearly',
+): Promise<{ ok: true; url: string } | { ok: false; code: string }> {
+  try {
+    const res = await fetch('/api/billing/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan: cycle, tier }),
+    })
+    if (res.ok) {
+      const data = (await res.json()) as CheckoutResult
+      return { ok: true, url: data.checkout_url }
+    }
+    const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null
+    return { ok: false, code: body?.error?.code ?? `HTTP_${res.status}` }
+  } catch {
+    return { ok: false, code: 'NETWORK' }
+  }
+}
+
+export interface CancelResult {
+  status: 'canceled'
+  period_end: string
+  canceled_at: string
+}
+
+export async function cancelSubscription(): Promise<
+  { ok: true; data: CancelResult } | { ok: false; code: string }
+> {
+  try {
+    const res = await fetch('/api/billing/cancel', { method: 'POST' })
+    if (res.ok) return { ok: true, data: (await res.json()) as CancelResult }
+    const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null
+    return { ok: false, code: body?.error?.code ?? `HTTP_${res.status}` }
+  } catch {
+    return { ok: false, code: 'NETWORK' }
+  }
+}
+
+/** Google OAuth 唯一登录入口（契约 §3：302 授权页） */
+export const SIGNIN_URL = '/api/auth/google/start'
+
+/* ---------- 客户端校验（与服务端同口径，契约 /api/me 400 规则） ---------- */
+
+export const CALLSIGN_RE = /^[A-Z0-9]{3,10}$/
+export const GRID_RE = /^[A-R]{2}\d{2}([A-X]{2})?$/
+
+export function validateCallsign(v: string): string | null {
+  const s = v.trim().toUpperCase()
+  if (!s) return null
+  return CALLSIGN_RE.test(s) ? null : '3–10 letters and digits, e.g. KE0ABC'
+}
+
+export function validateGrid(v: string): string | null {
+  const s = v.trim().toUpperCase()
+  if (!s) return null
+  return GRID_RE.test(s) ? null : '4 or 6 character grid, e.g. DN70'
+}

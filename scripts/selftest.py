@@ -7,6 +7,7 @@ import json
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 import urllib.error
 import urllib.request
 import http.cookiejar
@@ -215,10 +216,13 @@ def main():
         check("第 31 条 403 QUOTA_EXCEEDED", quota_hit is not None and quota_hit["error"]["code"] == "QUOTA_EXCEEDED", str(quota_hit))
         check("超额带升级引导 action→/#pricing", quota_hit is not None and quota_hit["error"].get("action") == {"kind": "upgrade", "url": "/#pricing"}, str(quota_hit))
         check("解析响应零计数字段（静默纪律）", "count_used" not in json.dumps(quota_hit) and "remaining" not in json.dumps(quota_hit))
-        # basic 用户不限
-        d1(f"UPDATE users SET plan='basic' WHERE email='{run_email}'")
+        # basic 用户不限（R8.5 起档位事实源=subscriptions 表，users.plan 仅缓存——升级走订阅行不走 UPDATE plan）
+        d1(f"INSERT INTO subscriptions (user_id, tier, billing_cycle, waffo_sub_id, status, auto_renew, period_end, last_charged_at, price_paid) "
+           f"SELECT id, 'basic', 'yearly', 'waffo-devstub-basic', 'active', 1, '2027-12-31T00:00:00Z', '{datetime.now(timezone.utc).isoformat()}', 49 "
+           f"FROM users WHERE email='{run_email}'")
         s, b, _ = user.req("GET", f"/api/questions/{ids[0]}/explanation", csrf=False)
         check("basic 无限解析 200", s == 200, str(b))
+        d1(f"DELETE FROM subscriptions WHERE waffo_sub_id='waffo-devstub-basic'")
         d1(f"UPDATE users SET plan='free' WHERE email='{run_email}'")
 
         print("== 10. 历史 + 就绪度 ==")

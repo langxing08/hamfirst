@@ -4,8 +4,11 @@
  * 红线：不部署（package.json deploy=exit 1）；routes 注释锁定 R10.5；staging 独立域+独立 D1（ADR-9）。
  */
 
-import { Env, err, json, methodNotAllowed, rateLimit, clientIp } from "./common";
-import { handleDevLogin, handleLogout, handleMe, getSessionUser } from "./auth";
+import { Env, err, json, methodNotAllowed, rateLimit, clientIp, csrfOk } from "./common";
+import { handleDevLogin, handleLogout, handleMe, getSessionUser, handleGoogleStart, handleCallback, handleMockConsent } from "./auth";
+import { handlePlans } from "./billing/pricing";
+import { handleCheckout, handleMockCheckoutPage, handleMockCheckoutConfirm, handleDevWaffoEvent } from "./billing/checkout";
+import { handleWebhook, handleRefundQuote } from "./billing/waffo";
 import { handleWaitlist } from "./waitlist";
 import { handleTools } from "./api/tools";
 import { handlePropagation } from "./api/propagation";
@@ -51,13 +54,52 @@ export default {
       if (path === "/api/propagation") return await handlePropagation(request, env);
       if (path.startsWith("/api/tools/")) return await handleTools(request, env, path);
 
-      // --- 账号（OAuth 端点=账号阶段开做；dev 桩仅 dev 环境） ---
+      // --- 账号（R8.5：Google OAuth 真+mock 同码；dev 桩保留给考试引擎回归） ---
       if (path === "/api/dev/login") return await handleDevLogin(request, env);
+      if (path === "/api/auth/google/start") {
+        if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed(["GET", "HEAD"]);
+        return await handleGoogleStart(request, env);
+      }
+      if (path === "/api/auth/callback") {
+        if (request.method !== "GET") return methodNotAllowed(["GET"]);
+        return await handleCallback(request, env);
+      }
+      if (path === "/api/auth/mock/consent") return await handleMockConsent(request, env);
       if (path === "/api/auth/logout") {
         if (request.method !== "POST") return methodNotAllowed(["POST"]);
         return await handleLogout(request, env);
       }
       if (path === "/api/me") return await handleMe(request, env);
+
+      // --- 订阅与计费（R8.5） ---
+      if (path === "/api/billing/plans") return await handlePlans(request, env);
+      if (path === "/api/webhooks/waffo") return await handleWebhook(request, env); // 无 CSRF：安全=HMAC 验签
+      if (path === "/api/billing/checkout") {
+        if (request.method !== "POST") return methodNotAllowed(["POST"]);
+        if (!csrfOk(request)) return err(403, "CSRF_REJECTED");
+        const user = await getSessionUser(request, env);
+        if (!user) return err(401, "LOGIN_REQUIRED", { cta: { kind: "login", url: "/api/auth/google/start" } });
+        return await handleCheckout(request, env, user.id);
+      }
+      if (path === "/api/billing/mock/checkout") {
+        if (request.method !== "GET") return methodNotAllowed(["GET"]);
+        return await handleMockCheckoutPage(request, env);
+      }
+      if (path === "/api/billing/mock/checkout/confirm") {
+        if (request.method !== "POST") return methodNotAllowed(["POST"]);
+        if (!csrfOk(request)) return err(403, "CSRF_REJECTED");
+        return await handleMockCheckoutConfirm(request, env);
+      }
+      if (path === "/api/billing/refund-quote") {
+        const user = await getSessionUser(request, env);
+        if (!user) return err(401, "LOGIN_REQUIRED", { cta: { kind: "login", url: "/api/auth/google/start" } });
+        return await handleRefundQuote(request, env, user.id);
+      }
+      if (path === "/api/dev/waffo-event") {
+        if (request.method !== "POST") return methodNotAllowed(["POST"]);
+        if (!csrfOk(request)) return err(403, "CSRF_REJECTED");
+        return await handleDevWaffoEvent(request, env);
+      }
 
       // --- 题池与考证引擎 ---
       if (path === "/api/pools") return await handlePools(request, env);

@@ -1,0 +1,517 @@
+/* ============================================================
+   HamFirst 定价/付款/账号组样式（R8.6）
+   纪律同 tokens.css：零硬编码色值，只允许 var(--color-*)
+   与基于 token 的 color-mix 派生。
+   版式依据：design-screenshots/pricing 终版 4 屏
+   （版式=色系统样张 palette-rec-main.html 骨架 + MAIN token）。
+   ============================================================ */
+
+/* ---------- 页面骨架（与 page--tool 同口径） ---------- */
+.page--pricing {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  min-width: 0;
+}
+
+/* ---------- 页首 ---------- */
+.pricing-hero {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.pricing-hero--left {
+  text-align: left;
+  align-items: flex-start;
+}
+.pricing-hero__h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.2vw, 2.375rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  font-weight: 600;
+}
+.pricing-hero__sub {
+  margin: 0;
+  max-width: 46rem;
+  color: var(--color-muted);
+  line-height: 1.6;
+}
+.checkout-h1__unit {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+/* ---------- 月年切换（Annual 默认；Save 17% 在 Annual 格内） ---------- */
+.cycle-row {
+  display: flex;
+  justify-content: center;
+}
+.cycle-toggle {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.cycle-toggle--left {
+  display: flex;
+}
+.cycle-toggle__opt {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 0.625rem 1.5rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  border: none;
+  background: transparent;
+  color: var(--color-muted);
+}
+.cycle-toggle__opt.is-active {
+  background: var(--color-inverse-bg);
+  color: var(--color-inverse-text);
+  font-weight: 600;
+}
+.cycle-toggle__save {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+  padding-left: 0.625rem;
+  border-left: 1px solid var(--color-border);
+}
+.cycle-toggle__opt.is-active .cycle-toggle__save {
+  color: color-mix(in srgb, var(--color-inverse-text) 75%, transparent);
+  border-left-color: color-mix(in srgb, var(--color-inverse-text) 30%, transparent);
+}
+
+/* ---------- 三卡 ---------- */
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  align-items: stretch;
+}
+.pricing-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  padding: 2.25rem 2rem;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.pricing-card--pro {
+  border: 2px solid var(--color-accent);
+  padding: 2.75rem 2rem 2.5rem;
+}
+.pricing-card__ribbon {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  transform: translate(-50%, -100%);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  padding: 0.25rem 1rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pricing-card__tier {
+  margin: 0 0 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--color-muted);
+}
+.pricing-card--pro .pricing-card__tier {
+  color: var(--color-accent);
+}
+.pricing-card__price {
+  margin: 0 0 0.75rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+}
+.pricing-card__value {
+  font-size: 2.75rem;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1;
+}
+.pricing-card__unit {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+.pricing-card__tagline {
+  margin: 0 0 1.75rem;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+.pricing-card__rule {
+  border: none;
+  border-top: 1px solid var(--color-hairline);
+  margin: 0 0 1.75rem;
+  width: 100%;
+}
+.pricing-card__features {
+  list-style: none;
+  margin: 0 0 2.25rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  flex-grow: 1;
+}
+.pricing-card__features li {
+  font-size: 0.875rem;
+  color: var(--color-text);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  line-height: 1.45;
+}
+.pricing-card__bullet {
+  width: 6px;
+  height: 6px;
+  background: var(--color-muted);
+  display: inline-block;
+  flex-shrink: 0;
+  margin-top: 0.45rem;
+}
+.pricing-card--pro .pricing-card__bullet {
+  background: var(--color-accent);
+}
+.pricing-card__footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+.pricing-card__cta {
+  width: 100%;
+  justify-content: center;
+}
+.btn--dark {
+  background: var(--color-inverse-bg);
+  color: var(--color-inverse-text);
+}
+.btn--dark:hover {
+  background: color-mix(in srgb, var(--color-inverse-bg) 85%, var(--color-primary));
+}
+.btn--danger {
+  background: var(--color-error);
+  color: var(--color-surface);
+}
+.btn--danger:hover {
+  background: color-mix(in srgb, var(--color-error) 85%, var(--color-inverse-bg));
+}
+.pricing-card__footnote {
+  margin: 0;
+  font-size: 0.6875rem;
+  line-height: 1.45;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+/* ---------- 付款页 ---------- */
+.page--checkout {
+  max-width: 64rem;
+}
+.checkout-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+.checkout-pad {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.checkout-k {
+  margin: 0;
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  color: var(--color-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.checkout-price {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+}
+.checkout-price .pricing-card__value {
+  font-size: 2.25rem;
+}
+.checkout-tagline {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+.checkout-features {
+  margin: 0;
+  flex-grow: 0;
+}
+.checkout-more {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+.checkout-more a {
+  color: var(--color-primary-text);
+}
+.checkout-cycle-note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+.checkout-refund {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.checkout-refund__detail {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  line-height: 1.5;
+}
+.checkout-cancel-note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+.checkout-cta {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.checkout-error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-error);
+}
+
+/* 自动续订醒目勾选框（默认勾选，可改不续订） */
+.renew-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  cursor: pointer;
+  border: 1px solid var(--color-primary-wash-line);
+  background: var(--color-wash);
+  padding: 0.875rem 1rem;
+}
+.renew-check.is-off {
+  border-color: var(--color-border);
+  background: var(--color-sunken);
+}
+.renew-check input {
+  position: absolute;
+  opacity: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  cursor: pointer;
+}
+.renew-check__box {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  border: 2px solid var(--color-primary);
+  background: var(--color-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.125rem;
+  position: relative;
+}
+.renew-check__box::after {
+  content: '';
+  display: none;
+  width: 0.5rem;
+  height: 0.625rem;
+  border: solid var(--color-primary);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-1px, -2px);
+}
+.renew-check input:checked + .renew-check__box::after {
+  display: block;
+}
+.renew-check input:focus-visible + .renew-check__box {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.renew-check__label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.renew-check__sub {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--color-muted);
+  line-height: 1.5;
+}
+
+/* ---------- Sign in 徽标（引导卡内，与 BASIC 描边式同构） ---------- */
+.badge--signin {
+  background: var(--color-surface);
+  border-color: var(--color-signin-border);
+  color: var(--color-signin-text);
+  gap: 4px;
+}
+.badge--signin svg {
+  display: block;
+}
+.gate-card__badges {
+  display: inline-flex;
+  gap: 0.5rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+
+/* ---------- 账号组 ---------- */
+.page--account {
+  max-width: 56rem;
+}
+.account-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+.account-loading {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.account-gate {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: flex-start;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  padding: 1.5rem;
+}
+.account-gate__sentence {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+.account-plan__name {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.account-plan__links {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+.account-readonly {
+  border: 1px solid var(--color-warning-wash);
+  background: var(--color-warning-wash);
+  color: var(--color-warning);
+  padding: 0.875rem 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.field__label {
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  color: var(--color-muted);
+}
+.field__err {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-error);
+}
+.account-save {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.account-saved {
+  font-size: 0.8125rem;
+  color: var(--color-success);
+}
+
+/* ---------- 取消确认弹窗（Keep 默认焦点） ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--color-scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  z-index: 100;
+}
+.modal {
+  width: 100%;
+  max-width: 26rem;
+  background: var(--color-surface);
+}
+.modal__body {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  line-height: 1.6;
+}
+.modal__actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+/* ---------- 双视口 ---------- */
+@media (max-width: 900px) {
+  .pricing-grid,
+  .checkout-grid,
+  .account-grid {
+    grid-template-columns: 1fr;
+  }
+  .pricing-card--pro {
+    margin-top: 1.25rem; /* 手机态不叠出负边距，徽标占位改内边距 */
+  }
+  .pricing-card__ribbon {
+    top: 0;
+    transform: translate(-50%, -50%);
+  }
+  .pricing-card--pro {
+    padding-top: 3rem;
+  }
+  .cycle-toggle__opt {
+    padding: 0.625rem 1rem;
+  }
+}
