@@ -1,0 +1,7 @@
+# 契约 §1：哈希资产 immutable；HTML no-cache；安全头由静态层兜底（/api/* 由 Worker 统一加）
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000; includeSubDomains

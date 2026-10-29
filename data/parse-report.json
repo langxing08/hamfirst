@@ -1,0 +1,76 @@
+{
+ "technician": {
+  "usable": 409,
+  "deleted": 0,
+  "deleted_ids": [],
+  "subelements": 10,
+  "groups": 35,
+  "exam_q": 35,
+  "syllabus_lag": [],
+  "errors": [],
+  "all_checks_pass": true
+ },
+ "general": {
+  "usable": 423,
+  "deleted": 9,
+  "deleted_ids": [
+   "G1A04",
+   "G1C08",
+   "G1C09",
+   "G1C10",
+   "G1E09",
+   "G6B09",
+   "G8C01",
+   "G9C06",
+   "G9D13"
+  ],
+  "subelements": 10,
+  "groups": 35,
+  "exam_q": 35,
+  "syllabus_lag": [
+   {
+    "sub": "G1",
+    "declared": 54,
+    "parsed": 52,
+    "match": false
+   }
+  ],
+  "errors": [],
+  "all_checks_pass": true
+ },
+ "extra": {
+  "usable": 599,
+  "deleted": 4,
+  "deleted_ids": [
+   "E2A13",
+   "E4D05",
+   "E6D07",
+   "E9E10"
+  ],
+  "subelements": 9,
+  "groups": 50,
+  "exam_q": 50,
+  "syllabus_lag": [
+   {
+    "sub": "E2",
+    "declared": 61,
+    "parsed": 60,
+    "match": false
+   },
+   {
+    "sub": "E4",
+    "declared": 64,
+    "parsed": 63,
+    "match": false
+   },
+   {
+    "sub": "E9",
+    "declared": 94,
+    "parsed": 93,
+    "match": false
+   }
+  ],
+  "errors": [],
+  "all_checks_pass": true
+ }
+}

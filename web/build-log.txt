@@ -1,0 +1,86 @@
+== build-log 2026-10-29T19:40:00+08:00 == R8.3 工具簇（本轮收口）==
+
+本轮接续 run 152（页面实现完，迭代耗尽）：溢出修复 + RF 百分比精度 + 全量双视口截图 + 抽算复验。
+
+== 交付范围（22 路由）==
+- 计算器簇 9：/calculators/ hub + dipole / inverted-v / efhw / j-pole /
+  quarter-wave-vertical / ground-plane / rf-exposure / coax-loss（计算逻辑 import @calc R8.4 共享模块）
+- 频率簇 4：/ham-radio/frequencies/（判定器 CAN I OPERATE HERE + 定位器 WHERE SHOULD I
+  OPERATE + wallet 卡门控）、/ham-radio/band-plan/、…/2-meter/、…/70-centimeter/
+- 摩斯簇 6：/morse-code/ hub（CQ 音频 demo）、/trainer/、/chart/、/translator/、
+  /abbreviations/（含 First CQ 生成器 + Ear Check）、/alphabet/
+- 其他 3：/（R8.2 首页）、/phonetic-alphabet/、/propagation/（数据走 R8.4 API 口径）
+
+== build（本轮末次）==
+✓ built in 4.60s
+dist/assets/index-CTJhbI2U.css   38.85 kB │ gzip  7.11 kB
+dist/assets/index-rfaOXiri.js   356.27 kB │ gzip 104.43 kB
+
+== verify（scripts/check-tokens.sh）==
+PASS 组件/页面硬编码色值 = 0（唯一色值文件 src/styles/tokens.css）
+PASS 禁词扫描 = 0 命中
+PASS Layout 单源（页头/页脚仅 src/components/layout/ 一处实现）
+
+== typecheck ==
+tsc --noEmit PASS（0 错误）
+
+== 双视口溢出检查（CDP 390x844 / 1280x900，22 路由 × 2）==
+修复前 5 页 390 溢出：inverted-v(405) j-pole(462) rf-exposure(432)
+freq-hub(472) morse-abbreviations(414)
+根因：.spec-table min-content 超列宽，经 main.wrap(column flex) +
+.page--tool 的 margin:0 auto 使页容器 fit-content 被撑宽。
+修复（tools.css，零页面改动）：
+  1) .page--tool { width:100%; min-width:0 }
+  2) .card__pad { overflow-x:auto }（宽表卡内横向滚动）
+修复后：22 路由 × 双视口 scrollWidth 全部 ≤ clientWidth，溢出 = 0
+
+== 抽算复验（页面实测 vs R8.4 共享模块 node 直跑）==
+EFHW 7.2 MHz：页面 65.00 ft / 6.83 ft = 模块 radiatorFt 65 / counterpoiseFt 6.83 ✓
+  波段表 40m·7.150 → 65.45 / 6.88 = 468/7.15 · 0.05·984/7.15 ✓
+J-pole 146.52：页面 3.19 ft / 1.60 ft / 2.01 in = 模块 3.19 / 1.60 / 2.01 ✓
+RF 146MHz 100W dipole(2.15dBi) 10m：
+  页面 S=0.013 mW/cm²、EIRP 164 W = 模块 0.013 / 164.1 ✓
+  OET-65 五段表 30–300 MHz 固定 0.2/1.0 mW/cm² ✓
+  修复：占比显示 toFixed(0)→toFixed(1)，现 6.5%/1.3% 与模块 verdict 一致
+  （修复前 7%/1% 四舍五入丢精度，1.3%→1% 相对误差 23%）
+
+== JS 运行时检查 ==
+Page.addScriptToEvaluateOnNewDocument 注入 onerror 捕获：22 路由加载 0 错误
+
+== 截图交付 ==
+web/screenshots/ 44 张 = 22 页 × {390,1280}，full-page @2x（修复后全量重拍）
+
+== IME 纪律 ==
+useImeInput 用于全部 6 个文本输入页：Translator / Abbreviations(First CQ) /
+Trainer / Propagation / FrequenciesHub / PhoneticAlphabet（组合期不碰 value）
+
+== 遗留（非本轮）==
+- 设计稿逐项像素对照与验收判定归墨帅/墨霸（R8.3 验收方）
+- Propagation 30min 延迟标注已按 R8.4 API 口径实现，真实 API 联调待后端
+
+════════════════════════
+== 归档：build-log 2026-10-29T15:19:41+08:00 == R8.2 Layout+首页 ==
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.77 kB │ gzip:  0.46 kB
+dist/assets/index-BpG5h202.css   18.69 kB │ gzip:  3.81 kB
+dist/assets/index-B8nYkwQj.js   156.88 kB │ gzip: 50.41 kB
+✓ built in 2.72s
+
+== verify ==
+
+> hamfirst-web@0.1.0 verify
+> bash scripts/check-tokens.sh
+
+PASS 组件/页面硬编码色值 = 0（唯一色值文件 src/styles/tokens.css）
+PASS 禁词扫描 = 0 命中
+PASS Layout 单源（页头/页脚仅 src/components/layout/ 一处实现）
+
+== impeccable (regex mode) ==
+For the full check, scan the running app:
+  npx impeccable detect http://localhost:5180
+
+== typecheck ==
+tsc PASS
+0 anti-pattern found（无 'anti-pattern found' 输出行即 0 项；上一次为 1 项已修复）
+grep命中anti-pattern行数=0

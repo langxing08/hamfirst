@@ -1,0 +1,101 @@
+# hamfirst.com Worker — R8.1 工程脚手架（考证引擎阶段）
+# 真源：PRD moce-prd-ham-v0.4.md（§0-2 考试结构/§0-6~0-8 门控/§2.4 waitlist/§2.5 配额/§4 数据模型/§6 架构）
+# 红线：
+#   1. R10.5 老板上线闸口未过前 routes 保持注释、package.json deploy=exit 1（勿改）
+#   2. staging 与生产不同域、不同 D1（ADR-9，绝不共用库）
+#   3. database_id / bucket_id / KV id 均为占位，R11 用 wrangler 创建后回填
+
+name = "hamfirst"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+workers_dev = false                     # 不开 workers.dev 预览域；正式域名 R10.5 后经 routes 绑定
+
+# ---- dev（本地/默认环境；wrangler dev 即此档）----
+[[d1_databases]]
+binding = "DB"
+database_name = "hamfirst-db-dev"
+database_id = "PLACEHOLDER_R11_DEV"     # R11：wrangler d1 create 后回填；区域就近美区（PRD D1-3）
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "WL_KV"
+id = "PLACEHOLDER_R11_DEV_KV"           # R11：wrangler kv namespace create WL_KV
+
+[[r2_buckets]]
+binding = "BUCKET"                      # R2 预留：v1.5 语音速记音频/LoTW 大证书（PRD §6）；本阶段无对象写入
+bucket_name = "hamfirst-assets-dev"
+
+[vars]
+ENV_NAME = "dev"
+VERSION = "dev-local"
+
+[assets]
+directory = "./public"
+not_found_handling = "404-page"
+run_worker_first = ["/api/*"]
+
+# ---- staging（独立 Worker + 独立 D1，ADR-9 工程红线）----
+[env.staging]
+name = "hamfirst-staging"
+workers_dev = true                      # staging 过渡期可用 workers.dev 域；正式独立域 R11 回填后换 routes
+# [env.staging.routes]
+# route = { pattern = "staging.hamfirst.com", custom_domain = true }
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "hamfirst-db-staging"
+database_id = "PLACEHOLDER_R11_STAGING"
+migrations_dir = "migrations"
+
+[[env.staging.kv_namespaces]]
+binding = "WL_KV"
+id = "PLACEHOLDER_R11_STAGING_KV"
+
+[[env.staging.r2_buckets]]
+binding = "BUCKET"
+bucket_name = "hamfirst-assets-staging"
+
+[env.staging.vars]
+ENV_NAME = "staging"
+VERSION = "staging-local"
+
+[env.staging.assets]
+directory = "./public"
+not_found_handling = "404-page"
+run_worker_first = ["/api/*"]
+
+# ---- production（R10.5 老板闸口 + 域名 DNS 就绪后才可部署）----
+[env.production]
+name = "hamfirst"
+workers_dev = false
+
+# 解开前提：1) R10.5 通过  2) hamfirst.com DNS 托管至 CF  3) R11 回填下方全部占位 id
+# [env.production.routes]
+# route = { pattern = "hamfirst.com", custom_domain = true }
+# route = { pattern = "www.hamfirst.com", custom_domain = true }
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "hamfirst-db"
+database_id = "PLACEHOLDER_R11_PROD"
+migrations_dir = "migrations"
+
+[[env.production.kv_namespaces]]
+binding = "WL_KV"
+id = "PLACEHOLDER_R11_PROD_KV"
+
+[[env.production.r2_buckets]]
+binding = "BUCKET"
+bucket_name = "hamfirst-assets"
+
+[env.production.vars]
+ENV_NAME = "production"
+VERSION = "prod-unreleased"
+
+[env.production.assets]
+directory = "./public"
+not_found_handling = "404-page"
+run_worker_first = ["/api/*"]
+
+# Secrets（R11 经 wrangler secret put 注入，勿写进本文件；本地开发放 .dev.vars，已 gitignore）：
+#   RATELIMIT_SALT —— 频控加盐哈希（新盐，勿复用 .dev.vars 自测盐）

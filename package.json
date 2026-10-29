@@ -1,0 +1,19 @@
+{
+  "name": "hamfirst-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "exit 1  # 红线：R10.5 老板闸口 + R11 凭据就绪前禁止部署（勿改）",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "wrangler d1 migrations apply DB --local",
+    "db:seed": "node scripts/gen-seed.mjs && bash scripts/seed.sh",
+    "dev": "wrangler dev --port 8787",
+    "test:self": "bash scripts/selftest.sh"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261023.1",
+    "@types/node": "^26.6.6",
+    "typescript": "~5.9.3",
+    "wrangler": "4.152.0"
+  }
+}

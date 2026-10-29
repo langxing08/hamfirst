@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+# Sitemap: https://hamfirst.com/sitemap.xml   # R10.5 域名定稿后解开

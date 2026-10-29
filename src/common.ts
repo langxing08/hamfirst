@@ -1,0 +1,137 @@
+/** 通用：响应/错误体/CSRF/KV 频控/Cookie（自 moshu-backend-contract-v1 §0 承接） */
+
+export interface Env {
+  DB: D1Database;
+  WL_KV: KVNamespace;
+  BUCKET: R2Bucket;
+  RATELIMIT_SALT: string;
+  /** 可选：SWPC 上游覆盖（降级实测/私有镜像用）；缺省 services.swpc.noaa.gov */
+  SWPC_BASE?: string;
+  ENV_NAME?: string;
+  VERSION?: string;
+  ASSETS: Fetcher;
+}
+
+export type ErrCode =
+  | "EMAIL_INVALID"
+  | "SOURCE_INVALID"
+  | "RATE_LIMITED"
+  | "CSRF_REJECTED"
+  | "NOT_FOUND"
+  | "METHOD_NOT_ALLOWED"
+  | "VALIDATION_FAILED"
+  | "LOGIN_REQUIRED"
+  | "QUOTA_EXCEEDED"
+  | "TRIAL_USED"
+  | "NOT_READY"
+  | "INTERNAL";
+
+const ERR_MSG: Record<ErrCode, string> = {
+  EMAIL_INVALID: "Please enter a valid email address.",
+  SOURCE_INVALID: "Invalid submission source.",
+  RATE_LIMITED: "Too many attempts, try again later.",
+  CSRF_REJECTED: "Request rejected.",
+  NOT_FOUND: "Not found.",
+  METHOD_NOT_ALLOWED: "Method not allowed.",
+  VALIDATION_FAILED: "Invalid request body.",
+  LOGIN_REQUIRED: "Sign in to continue.",
+  QUOTA_EXCEEDED: "Monthly free limit reached.",
+  TRIAL_USED: "Free trial already used on this device.",
+  NOT_READY: "This content is not available yet.",
+  INTERNAL: "Something went wrong. Please try again.",
+};
+
+export function baseHeaders(extra?: Record<string, string>): Headers {
+  const h = new Headers(extra);
+  h.set("content-type", "application/json; charset=utf-8");
+  h.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  h.set("X-Content-Type-Options", "nosniff");
+  return h;
+}
+
+export function json(status: number, body: unknown, extra?: Record<string, string>): Response {
+  return new Response(JSON.stringify(body), { status, headers: baseHeaders(extra) });
+}
+
+/**
+ * 统一错误体。owner 全站原则：一切 limit/门控触点先给升级引导——
+ * action 字段固定 {kind, url}，前端照此渲染引导卡（登录墙或 Upgrade CTA）。
+ */
+export function err(
+  status: number,
+  code: ErrCode,
+  opts?: { cta?: { kind: "login" | "upgrade"; url: string }; headers?: Record<string, string> },
+): Response {
+  return json(status, { error: { code, message: ERR_MSG[code], ...(opts?.cta ? { action: opts.cta } : {}) } }, opts?.headers);
+}
+
+export function methodNotAllowed(allow: string[]): Response {
+  return err(405, "METHOD_NOT_ALLOWED", { headers: { Allow: allow.join(", ") } });
+}
+
+/** mutating 请求强制 Origin/Sec-Fetch-Site 同源（契约 §0） */
+export function csrfOk(request: Request): boolean {
+  const origin = request.headers.get("Origin");
+  if (origin !== null) return origin === new URL(request.url).origin;
+  const sfs = request.headers.get("Sec-Fetch-Site");
+  if (sfs !== null) return sfs === "same-origin";
+  return false;
+}
+
+export async function sha256Hex(s: string): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function clientIp(request: Request): string {
+  return request.headers.get("CF-Connecting-IP") ?? "127.0.0.1";
+}
+
+/** KV 频控：只存加盐哈希计数，D1 不落 IP（ADR-2） */
+export async function rateLimit(
+  env: Env,
+  prefix: string,
+  ip: string,
+  limit: number,
+  windowSec: number,
+): Promise<boolean> {
+  const key = `${prefix}:${await sha256Hex(ip + env.RATELIMIT_SALT)}`;
+  const cur = parseInt((await env.WL_KV.get(key)) ?? "0", 10);
+  if (cur >= limit) return false;
+  await env.WL_KV.put(key, String(cur + 1), { expirationTtl: windowSec });
+  return true;
+}
+
+// ---------- Cookie ----------
+
+export function getCookie(request: Request, name: string): string | null {
+  const raw = request.headers.get("Cookie");
+  if (!raw) return null;
+  for (const part of raw.split(";")) {
+    const i = part.indexOf("=");
+    if (i < 0) continue;
+    if (part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
+  }
+  return null;
+}
+
+export function cookieHeader(
+  request: Request,
+  name: string,
+  value: string,
+  maxAgeSec: number,
+): Record<string, string> {
+  const secure = new URL(request.url).protocol === "https:";
+  return { "Set-Cookie": `${name}=${value}; Max-Age=${maxAgeSec}; Path=/; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}` };
+}
+
+export function randomToken(): string {
+  const b = new Uint8Array(32);
+  crypto.getRandomValues(b);
+  return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+/** 当前自然月 'YYYY-MM'（按 UTC；配额重置口径进 API 文档） */
+export function currentPeriod(): string {
+  return new Date().toISOString().slice(0, 7);
+}

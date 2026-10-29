@@ -1,0 +1,321 @@
+/* 首页区块样式（hero-final-v8 终稿落地）。颜色一律 var()。 */
+
+/* ---- Hero ---- */
+.hero { padding-top: 48px; padding-bottom: 48px; }
+@media (min-width: 900px) { .hero { padding-top: 48px; padding-bottom: 64px; } }
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+  align-items: stretch;
+}
+@media (min-width: 900px) {
+  .hero-grid { grid-template-columns: 7fr 5fr; gap: 48px; }
+}
+
+.hero-copy { display: flex; flex-direction: column; justify-content: center; }
+.hero-copy h1 {
+  font-size: 32px;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+  margin: 0 0 16px;
+}
+@media (min-width: 900px) { .hero-copy h1 { font-size: 52px; line-height: 1.08; letter-spacing: -0.02em; } }
+
+.hero-copy .sub {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--color-muted);
+  max-width: 36rem;
+  margin: 0 0 24px;
+}
+@media (min-width: 900px) { .hero-copy .sub { font-size: 17px; } }
+
+.hero-cta { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+@media (min-width: 900px) { .hero-cta { flex-direction: row; gap: 16px; } }
+
+.hero-bridge {
+  font-size: 14px;
+  color: var(--color-muted);
+  margin: 4px 0 0;
+  text-align: center;
+}
+@media (min-width: 900px) { .hero-bridge { text-align: left; } }
+
+/* ---- 快测卡（做题卡）---- */
+.quiz-card { display: flex; flex-direction: column; }
+
+.quiz-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-hairline);
+  flex-wrap: wrap;
+}
+
+.quiz-levels {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.quiz-levels button {
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  padding: 4px 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.quiz-levels button + button { border-left: 1px solid var(--color-border); }
+.quiz-levels button:hover { background: var(--color-bg); color: var(--color-text); }
+.quiz-levels button.on { background: var(--color-primary); color: var(--color-on-primary); }
+
+.quiz-pool {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+}
+
+.quiz-body { padding: 16px; }
+.quiz-q {
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 700;
+  margin: 0 0 14px;
+}
+@media (min-width: 900px) { .quiz-q { font-size: 30px; } }
+
+.quiz-opts {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-hairline);
+}
+.qopt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 14px;
+  background: var(--color-surface);
+  border: 0;
+  border-bottom: 1px solid var(--color-hairline);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.qopt:last-child { border-bottom: 0; }
+.qopt:not(:disabled):hover { background: var(--color-bg); }
+.qopt:disabled { cursor: default; }
+.qopt .ol {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-muted);
+  flex: 0 0 auto;
+}
+/* 答对：绿 wash + 左 2px 绿边 + 圆勾 */
+.qopt.ok {
+  background: var(--color-success-wash);
+  border-left: 2px solid var(--color-success);
+  font-weight: 600;
+}
+.qopt.ok .check {
+  display: inline-flex;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--color-success);
+  color: var(--color-surface);
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+/* 答错（所选）：红 wash + 左 2px 红边 + 叉 */
+.qopt.no {
+  background: var(--color-error-wash);
+  border-left: 2px solid var(--color-error);
+}
+.qopt.no .cross { margin-left: auto; color: var(--color-error); flex: 0 0 auto; }
+.qopt.dim { color: var(--color-muted); }
+
+.quiz-fb { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--color-hairline); }
+.verdict {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  margin: 0;
+}
+.verdict--ok {
+  background: var(--color-success-wash);
+  border: 1px solid var(--color-success-line);
+  color: var(--color-success);
+}
+.verdict--no {
+  background: var(--color-error-wash);
+  border: 1px solid var(--color-error-line);
+  color: var(--color-error);
+}
+
+/* 解析锁定面板（答案可见、解析锁） */
+.exp-lock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--color-sunken);
+  border: 1px solid var(--color-hairline);
+  padding: 10px 14px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.exp-lock__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-muted);
+  flex: 1 1 auto;
+}
+
+.quiz-fb .btn--sm { font-family: var(--font-mono); font-size: 12px; }
+
+/* 登录壁态（10 题体验完） */
+.quiz-wall { padding: 20px 16px; }
+.quiz-wall .tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-primary-text);
+  background: var(--color-wash);
+  border: 1px solid var(--color-primary-wash-line);
+  padding: 2px 8px;
+}
+.wall-score { font-size: 32px; font-weight: 700; margin: 12px 0 4px; }
+.wall-score small { font-size: 18px; color: var(--color-muted); font-weight: 600; }
+.wall-note { font-size: 16px; line-height: 1.55; color: var(--color-muted); margin: 0 0 12px; }
+.wall-benefits { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.wall-benefits li {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 16px; color: var(--color-muted);
+}
+.wall-benefits svg { color: var(--color-success); flex: 0 0 auto; }
+.wall-continue {
+  display: block;
+  text-align: center;
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.wall-continue:hover { color: var(--color-primary-text); }
+.wall-micro {
+  text-align: center;
+  margin: 8px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+/* 卡底整考入口 */
+.quiz-full {
+  border-top: 1px solid var(--color-hairline);
+  background: var(--color-bg);
+  padding: 11px 16px;
+}
+.quiz-full a {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.quiz-full a:hover { color: var(--color-primary-text); }
+.quiz-full i, .wall-continue i { font-style: normal; color: var(--color-primary-text); font-weight: 700; }
+
+/* ---- 五步旅程 ---- */
+.journey { padding: 24px 0; }
+.journey h2, .toolkit h2 { font-size: 24px; font-weight: 700; margin: 0 0 24px; }
+
+.journey-grid { display: grid; grid-template-columns: 1fr; gap: 8px; position: relative; }
+@media (min-width: 900px) {
+  .journey-grid { grid-template-columns: repeat(5, 1fr); gap: 20px; }
+  .journey-grid::before {
+    content: '';
+    position: absolute;
+    top: 16px; left: 24px; right: 24px;
+    border-top: 2px dotted var(--color-border);
+  }
+}
+.jnode { background: var(--color-surface); border: 1px solid var(--color-border); padding: 20px; position: relative; }
+.jn-n {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  padding-right: 8px;
+  margin-bottom: 12px;
+}
+.jnode h3 { font-size: 18px; font-weight: 700; margin: 0 0 8px; }
+.jnode p { font-size: 16px; line-height: 1.5; color: var(--color-muted); margin: 0; }
+.jn-entry { margin-top: 12px; font-size: 14px; color: var(--color-muted); }
+.jn-entry a { color: var(--color-primary-text); font-weight: 600; }
+
+/* Step 3 高亮：3px 顶边（桌面/手机统一口径，免侧边色条反模式） */
+.jn-hot { box-shadow: var(--shadow-card); }
+.jn-hot .jn-n { color: var(--color-primary-text); }
+.jn-hot { border-top: 3px solid var(--color-primary); }
+@media (min-width: 900px) { .jn-hot { top: -1px; } }
+
+/* ---- Operators' toolkit ---- */
+.toolkit { padding: 32px 0 8px; border-top: 1px solid var(--color-border); margin-top: 16px; }
+.opskit-cells { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 700px) { .opskit-cells { grid-template-columns: repeat(4, 1fr); gap: 20px; } }
+.opcell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  padding: 20px;
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+.opcell:hover { border-color: var(--color-primary); }
+.opcell b { font-size: 16px; font-weight: 700; color: var(--color-text); }
+.opcell:hover b { color: var(--color-primary-text); }
+.opcell span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-muted);
+}
+@media (max-width: 699px) {
+  .opcell { flex-direction: row; align-items: center; justify-content: space-between; }
+  .opcell span { text-align: right; }
+}

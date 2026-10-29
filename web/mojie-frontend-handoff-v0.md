@@ -1,0 +1,140 @@
+# mojie-frontend-handoff-v0.md — HamFirst 前端 R8.2 交付
+
+日期：2026-10-29 · 角色：墨界 · 看板：mo-ham / t_6235d657（R8.2）
+
+## 1. 源码路径
+
+工程根：`/root/projects/hamfirst/web`（纯前端，与 R8.1 API 工程同仓不同目录）
+
+```
+web/
+├── package.json            # react 18.3 / vite 5.4 / typescript 5.6（strict）
+├── vite.config.ts          # dev 5180 / preview 5181（strictPort）
+├── tsconfig.json           # strict + noUnusedLocals/Parameters
+├── index.html              # 唯一入口（title/description/canonical/favicon）
+├── scripts/check-tokens.sh # 静态断言（verify 脚本，见 §6）
+├── public/
+│   ├── favicon.svg
+│   └── fonts/*.woff2       # IBM Plex Sans/Mono latin 子集，自托管 8 个文件
+└── src/
+    ├── main.tsx            # 入口（样式按 tokens→base→layout→ui→home 顺序引入）
+    ├── pages/HomePage.tsx  # 首页 = Layout + Hero + Journey + Toolkit
+    ├── styles/
+    │   ├── tokens.css      # ★全站唯一色值文件（亮色全套 + [data-theme=dark] 预留）
+    │   ├── base.css        # reset / 版式骨架 / skip-link / .wrap(1280)
+    │   ├── layout.css      # 页头(含抽屉) + 页脚（Layout 专属样式单源）
+    │   ├── ui.css          # .btn--primary/--outline/--signin / .card / .badge / .input
+    │   ├── home.css        # hero / quiz / journey / toolkit 首页区块
+    │   └── fonts.css       # @font-face（指向 /fonts/*.woff2，无外链）
+    ├── components/
+    │   ├── layout/
+    │   │   ├── nav.ts          # NAV_GROUPS + FOOTER_GROUPS 唯一真源
+    │   │   ├── Layout.tsx      # skip-link + header + main#main + footer
+    │   │   ├── SiteHeader.tsx  # 桌面三分组导航 + Sign in + 手机抽屉
+    │   │   └── SiteFooter.tsx  # 三组页脚（Resources 组含 FAQ+法律链接）
+    │   ├── ui/             # Button / Badge / Card / Input（零色值，全 token）
+    │   └── home/           # Hero / QuizCard / Journey / Toolkit
+    └── data/quiz-sample.ts # 快测卡 mock 题池（T 10 题 / G 3 / E 3；R8.1 API 就绪后替换）
+```
+
+## 2. 构建与本地预览
+
+```bash
+cd /root/projects/hamfirst/web
+npm install        # 已装（node_modules 在位）
+npm run build      # tsc --noEmit && vite build → dist/（本次实测 4.3s，exit 0）
+npm run preview    # http://localhost:5181（vite preview，strictPort）
+npm run dev        # http://localhost:5180（HMR）
+npm run verify     # 静态断言三连（见 §6，实测全 PASS）
+```
+
+## 3. 路由
+
+- 本阶段为单页（首页）；全站链接（导航/页脚/CTA）按路由表发原生 `<a>`：
+  - Get licensed：`/practice-exam/`（三级别：`/practice-exam/{technician|general|extra}/`）
+  - Operate：`/calculators/`、`/ham-radio/frequencies/`、`/ham-radio/band-plan/`、`/propagation/`、`/log/`
+  - Explore：`/morse-code/`、`/phonetic-alphabet/`
+  - 法律页：`/terms/`、`/privacy/`（页脚 Resources 组列尾，external 标记者除外链）
+- 路由真源：`src/components/layout/nav.ts`（NAV_GROUPS / FOOTER_GROUPS），页面禁止自写页头页脚（断言 §6-3 已固化）。
+- R8.3 部署提示（实测坑）：`/root/projects/hamfirst/wrangler.toml` 是 R8.1 Worker 配置；在 `web/` 内跑 `wrangler pages dev` 会向上继承该 toml 导致端口被 Worker 占用语义错乱。实测有效做法：把 `dist/` 放到无 toml 上级目录（本次 scratch 目录实测：`/`=200，`/practice-exam/technician/` 直接返回 SPA HTML，Pages 自动 SPA fallback）。CI/部署时同理隔离，或用 `--project-name` 且显式避开 config 继承。
+
+## 4. 静态资源
+
+- 字体：`public/fonts/*.woff2`（IBM Plex Sans 400/500/600/700 + IBM Plex Mono 400/500/600/700，latin 子集）。`fonts.css` 无任何外链（大陆可访问红线）；浏览器实测 8 文件全部 200。
+- favicon：`public/favicon.svg`（自绘，无外链图标）。
+
+## 5. 配色 token 架构（老板硬性要求的落实）
+
+- **唯一色值文件 = `src/styles/tokens.css`**（112 行）：`:root` 亮色全套 + `[data-theme="dark"]` 预留值（暗色不实现、值不删）。组件/页面/其余 CSS 一律 `var(--color-*)`；派生色用 `color-mix()` 基于 token 调和；SIGN IN 按钮走专款 token（`--color-signin-border/text`）。换肤 = 整文件替换 tokens.css。
+- 核心 token：`--color-bg #F6F8FB · --color-surface #FFF · --color-text #101828 · --color-muted #475467 · --color-border #D0D5DD · --color-hairline #E7EBF1 · --color-primary #1D4ED8 · --color-primary-hover #1E40AF`（完整表见 tokens.css，真源 moying-color-system-v1.md）。
+- 断言固化：`npm run verify` = `bash scripts/check-tokens.sh`，其中第 1 条即「src 内 tokens.css 之外 hex/rgb/rgba/hsl 命中 = 0」。**本次实测 PASS（0 处）**。
+
+## 6. 验证日志（全部真实输出，详见 build-log.txt）
+
+| 验证项 | 结果 |
+|---|---|
+| `tsc --noEmit`（strict） | PASS（build 内含） |
+| `vite build` | PASS，47 modules，dist 156.88 kB JS / 18.69 kB CSS |
+| `npm run verify` ① 硬编码色值=0 | PASS |
+| `npm run verify` ② 禁词扫描=0 | PASS（表：always free/forever/unlimited/Sign up/Export anytime/$4.99/$9.99/money-back/dues…） |
+| `npm run verify` ③ Layout 单源 | PASS |
+| impeccable detect（regex 模式） | 初扫 1 处侧边色条反模式（手机版 Step3 左边框）→ 已改统一 3px 顶边 → 复扫 0 |
+| 元素级检查（真浏览器，URL 模式因 root 沙箱不可用的替代） | 对比度不足 = 0；<11px 文字初扫 9 处 → 全部提至 11px → 复扫 0 |
+| 交互实测（真浏览器） | 答错→`qopt no/ok/dim`+红 verdict；答对→绿 Correct.；级别切换重开；Extra 3 题答完→壁态（Free sample complete / 3 / 3 / Continue→/practice-exam/extra/）；抽屉 304px=78%×390、9 链接、Escape 关闭 |
+| 双视口布局实测 | 1280：hero 2 列、journey 5 列、toolkit 4 列、页脚 3 列、H1 52px；390：全单列、H1 32px、无横向溢出；触控目标 min-height 44px |
+| 控制台错误 | 0（error+unhandledrejection 双钩子实测） |
+| wrangler Pages 兼容 | 隔离目录实测 `/`=200、深链命中 SPA HTML |
+
+截图证据：workspace `shots/`（desktop-1280-fullpage.png / mobile-390-fullpage.png / mobile-390-drawer.png）。
+
+## 7. 遗留与移交
+
+- 快测题池为 mock（`src/data/quiz-sample.ts`）；R8.1 模拟器 API 就绪后换真题，UI 状态机不变。
+- Sign in 按钮为占位（无操作），OAuth 属阶段三。
+- 暗色模式未实现（2026-10-29 裁定），dark token 预留在 tokens.css。
+- 设计闸口：页面产物为素材，hero-final-v8 冻结稿已逐项落地（H1 文案、双 CTA、五步旅程、toolkit 四格、三组页脚）；上线前仍需老板过设计闸口 + R10.5 上线闸口。
+- 本阶段未做 SEO 产物（robots/sitemap/法律页独立路由）：属 R8.3 部署阶段交付，法律页必须是真实独立路由（非 SPA fallback 的 200），已在路由表中预留 `/terms/`、`/privacy/`。
+
+---
+
+# R8.3 增补 — 工具簇前端（2026-10-29，t_831140c9）
+
+## A1. 新增源码结构（R8.3）
+
+```
+src/
+├── styles/tools.css        # ★R8.3 工具页样式（唯一新增样式文件，全 token 无色值）
+├── lib/
+│   ├── cw.ts               # CW 音频引擎（WebAudio 正弦 + envelope，play/stop）
+│   └── ime.ts              # useImeInput：组合期不碰 value，compositionend 才清洗
+├── components/calc/CalcShell.tsx  # 计算器页壳（输入卡 + 仪表读出卡 + 波段速查表）
+├── data/                   # band-plan / ham-bands(判定+定位) / morse-ref / nato / propagation
+└── pages/
+    ├── calculators/  9 页（hub + dipole/inverted-v/efhw/j-pole/quarter-wave/
+    │                 ground-plane/rf-exposure/coax-loss）
+    ├── freq/         4 页（hub=判定器+定位器+wallet 门控、band-plan、2m、70cm）
+    ├── morse/        6 页（hub、trainer、chart、translator、
+    │                 abbreviations=First CQ 生成器+Ear Check、alphabet 索引）
+    ├── PhoneticAlphabetPage.tsx   # NATO 生成器 + 速查表
+    └── PropagationPage.tsx        # 波段看板（R8.4 API 口径 + 30min 延迟标注）
+```
+
+## A2. 路由（22 条，见 main.tsx；全部零墙免费，工具页无 Pro 字样）
+
+## A3. 计算口径
+
+计算逻辑一律 `import { x } from '@calc/x'`（vite alias → /root/projects/hamfirst/src/calc，
+R8.4 共享模块），页面不自写公式。RF 暴露用 OET-65 五段表，30–300 MHz 固定 0.2/1.0 mW/cm²。
+
+## A4. R8.3 验证日志
+
+见 build-log.txt「R8.3 工具簇」段：build PASS / typecheck PASS / verify 三项 PASS /
+22 路由 × 390/1280 溢出=0（修复 5 页 spec-table 撑宽，tools.css 两行修复）/
+抽算复验 EFHW·J-pole·RF 页面值=R8.4 模块值 / JS 错误=0 /
+截图 web/screenshots/ 44 张（22 页 × 双视口 full-page @2x）。
+
+## A5. R8.3 遗留
+
+- 设计稿逐项像素对照与验收：墨帅/墨霸（验收方）
+- Propagation 真实 API 联调：待后端 R8.4 环境就绪（现按契约口径渲染）
+- robots/sitemap/法律页独立路由：R8.3 部署阶段（DEPLOYMENT.md 口径）另交付

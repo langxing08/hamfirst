@@ -1,0 +1,111 @@
+/* ============================================================
+   HamFirst 全局配色 token · 全站唯一色值文件（R8.2）
+   ------------------------------------------------------------
+   依据：moying-color-system-v1.md「MAIN 冷灰亮底·工程蓝」
+        老板 2026-10-29 终裁（真源）；暗色模式不做（同日裁定）。
+   纪律（老板硬性要求）：
+     1. 任何组件/页面代码禁止出现硬编码色值（hex / rgb / rgba /
+        内联颜色样式）——只允许 var(--color-*)。
+     2. 换肤 = 整体替换本文件；组件零改动。
+     3. 暗色预留值保留在 [data-theme="dark"]（不实现、不删值）。
+   派生色一律用 color-mix 基于 token 调和，不引入新字面色值。
+   ============================================================ */
+
+:root {
+  /* ---- 画布与表面 ---- */
+  --color-bg: #F6F8FB;            /* 页面画布底 */
+  --color-surface: #FFFFFF;       /* 卡片/面板/表头容器底 */
+  --color-sunken: #EFF3F9;        /* 表头/次级底/标签底 */
+
+  /* ---- 文字 ---- */
+  --color-text: #101828;          /* 正文/标题 */
+  --color-muted: #475467;         /* 次要文字/标签 */
+
+  /* ---- 结构线 ---- */
+  --color-border: #D0D5DD;        /* 结构边框 1px */
+  --color-hairline: #E7EBF1;      /* 内部分隔线 */
+
+  /* ---- 主色（工程蓝）---- */
+  --color-primary: #1D4ED8;             /* CTA 实心/品牌标/焦点 */
+  --color-primary-hover: #1E40AF;       /* CTA hover */
+  --color-on-primary: #FFFFFF;          /* CTA 前景 */
+  --color-primary-text: #1D4ED8;        /* 链接/导航激活文字色 */
+  --color-wash: #EBF1FE;                /* 选中行/焦点底、轻蓝底 */
+
+  /* ---- PRO 通道（紫，只守 PRO）---- */
+  --color-accent: #6941C6;        /* MOST POPULAR / PRO 高亮徽标底 */
+  --color-on-accent: #FFFFFF;
+
+  /* ---- 状态色 ---- */
+  --color-success: #067647;       /* 通过/谐振/正常 */
+  --color-warning: #B54708;       /* 注意 */
+  --color-error: #B42318;         /* 错误/危险操作 */
+
+  /* ---- 档位徽标（门控前置纪律用）---- */
+  --color-basic-bg: #F2F4F7;      /* BASIC 徽标底（描边式） */
+  --color-basic-border: #98A2B3;
+  --color-basic-text: #344054;
+  --color-pro-bg: #6941C6;        /* PRO 徽标底（实心式） */
+  --color-pro-text: #FFFFFF;
+
+  /* ---- SIGN IN 描边钮 ---- */
+  --color-signin-text: #101828;
+  --color-signin-border: #D0D5DD;
+  --color-signin-hover: #1D4ED8;
+
+  /* ---- 反色钮（toggle active / 次级 CTA hover 反白）---- */
+  --color-inverse-bg: #101828;
+  --color-inverse-text: #FFFFFF;
+
+  /* ---- 派生 wash / 线（token 调和，零新色值）---- */
+  --color-success-wash: color-mix(in srgb, var(--color-success) 10%, var(--color-surface));
+  --color-success-line: color-mix(in srgb, var(--color-success) 30%, var(--color-surface));
+  --color-error-wash: color-mix(in srgb, var(--color-error) 8%, var(--color-surface));
+  --color-error-line: color-mix(in srgb, var(--color-error) 24%, var(--color-surface));
+  --color-warning-wash: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
+  --color-primary-wash-line: color-mix(in srgb, var(--color-primary) 24%, var(--color-surface));
+
+  /* ---- 遮罩与投影（含透明度的唯一容身之处）---- */
+  --color-scrim: rgba(16, 24, 40, 0.55);      /* 抽屉遮罩 */
+  --color-shadow-1: rgba(16, 24, 40, 0.06);   /* 卡片浅投影 */
+  --color-shadow-2: rgba(16, 24, 40, 0.18);   /* 抽屉深投影 */
+  --shadow-card: 0 1px 2px var(--color-shadow-1);
+  --shadow-drawer: -8px 0 40px var(--color-shadow-2);
+}
+
+/* ============================================================
+   暗色预留值（MAIN_DARK 全套）——暗色模式不做（老板 2026-10-29
+   裁定），值全量保留不删；启用方式=根元素挂 data-theme="dark"。
+   ============================================================ */
+[data-theme="dark"] {
+  --color-bg: #0B111E;
+  --color-surface: #121A2B;
+  --color-sunken: #182238;
+  --color-text: #E9EEF6;
+  --color-muted: #9DABC2;
+  --color-border: #2C3A55;
+  --color-hairline: #1E293F;
+  --color-primary: #3B6FE8;
+  --color-primary-hover: #2F5BC9;
+  --color-on-primary: #FFFFFF;
+  --color-primary-text: #7CA9FF;
+  --color-wash: #1A2A4E;
+  --color-accent: #8B7CF6;
+  --color-on-accent: #FFFFFF;
+  --color-success: #3FBF8F;
+  --color-warning: #E5A54B;
+  --color-error: #F08579;
+  --color-basic-bg: #1C2740;
+  --color-basic-border: #485975;
+  --color-basic-text: #C4CFE2;
+  --color-pro-bg: #6D5DF1;
+  --color-pro-text: #FFFFFF;
+  --color-signin-text: #8FB2FF;
+  --color-signin-border: #2C3A55;
+  --color-signin-hover: #8FB2FF;
+  --color-inverse-bg: #E9EEF6;
+  --color-inverse-text: #0B111E;
+  --color-scrim: rgba(0, 0, 0, 0.6);
+  --color-shadow-1: rgba(0, 0, 0, 0.4);
+  --color-shadow-2: rgba(0, 0, 0, 0.6);
+}
