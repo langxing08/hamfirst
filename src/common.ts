@@ -17,6 +17,8 @@ export interface Env {
   WAFFO_API_BASE?: string;
   ENV_NAME?: string;
   VERSION?: string;
+  /** R8.7 同步中心：凭据加密主密钥（Workers Secret；缺位 dev=本地派生桩自测，staging/prod=501） */
+  SYNC_MASTER_KEY?: string;
   ASSETS: Fetcher;
 }
 
@@ -38,7 +40,9 @@ export type ErrCode =
   | "GRID_INVALID" // R8.5b：PATCH /api/me 网格校验失败（契约 §4）
   | "LICENSE_INVALID" // R8.5b：PATCH /api/me 执照档枚举外（契约 §4）
   | "NO_SUBSCRIPTION" // R8.5b：POST /api/billing/cancel 无订阅（契约 §8）
-  | "READ_ONLY" // R8.5b：取消后 [会话·写] 端点统一 403（契约 §8；R8.7 若加同义码待收敛）
+  | "READ_ONLY" // R8.5b+R8.7 收敛：取消后只读写入口统一 403（契约 §8；R8.7 日志写入口同用此码）
+  | "UPGRADE_REQUIRED" // R8.7：档位门（Pro 工作台/同步/语音）——free 档触点给升级引导
+  | "EXPORT_WINDOW_CLOSED" // R8.7：取消后 90 天导出窗口已过（§10.2）
   | "INTERNAL";
 
 const ERR_MSG: Record<ErrCode, string> = {
@@ -60,6 +64,8 @@ const ERR_MSG: Record<ErrCode, string> = {
   LICENSE_INVALID: "License class must be Technician, General, or Extra.",
   NO_SUBSCRIPTION: "No subscription to cancel.",
   READ_ONLY: "Your account is read-only after cancellation. Resubscribe to keep editing.",
+  UPGRADE_REQUIRED: "This feature is part of a paid plan.",
+  EXPORT_WINDOW_CLOSED: "Your 90-day export window has closed.",
   INTERNAL: "Something went wrong. Please try again.",
 };
 

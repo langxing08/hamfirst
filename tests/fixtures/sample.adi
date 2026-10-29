@@ -1,0 +1,10 @@
+hamfirst sample logbook export — realistic mixed-case fixture
+<ADIF_VER:5>3.1.4
+<PROGRAMID:7>hamtest
+<EOH>
+<call:5>K3LR <qso_date:8:D>20261024 <time_on:6:N>131530 <Band:3>20m <freq:6:N>14.074 <MODE:3>FT8 <gridsquare:4>EM72 <my_gridsquare:6>FN20pr <rst_sent:3>-09 <rst_rcvd:3>-15 <tx_pwr:3:N>100 <Country:13>United States <contest_id:7>CQWWSSB <eor>
+<CALL:6>JA1YXP<QSO_DATE:8:D>20261024<TIME_ON:4>2359<BAND:3>40m<FREQ:5:N>7.074<MODE:3>FT8<GRIDSQUARE:6>PM95tp<RST_SENT:3>-05<RST_RCVD:3>-19<TX_PWR:3:N>5.0<COUNTRY:5>Japan<EOR>
+<call:5>OH2BH<qso_date:8:D>20261025<time_on:6:N>070100<time_off:6:N>070500<band:3>15m<freq:6:N>21.074<mode:3>FT8<gridsquare:4>KP20<rst_sent:3>-10<rst_rcvd:3>-08<country:7>Finland<name:6>Pertti<qth:6>Askola<comments:14>Long path test<eor>
+<call:6>VK3AMA<qso_date:8:D>20261101<time_on:6:N>060000<band:3>10m<freq:6:N>28.074<mode:3>FT8<gridsquare:6>QF22lb<my_gridsquare:6>FN20pr<pota_ref:7>US-0001<eor>
+<call:5>G4XYZ<qso_date:8>20261102<time_on:6>120000<freq:5:N>3.573<mode:3>FT8<eor>
+<call:4>BAD!<qso_date:8>20269999<time_on:6>120000<mode:3>FT8<band:3>20m<eor>

@@ -13,6 +13,11 @@ import { handleWebhook, handleRefundQuote } from "./billing/waffo";
 import { handleWaitlist } from "./waitlist";
 import { handleTools } from "./api/tools";
 import { handlePropagation } from "./api/propagation";
+import { handleEntriesList, handleEntryCreate, handleEntryGet, handleEntryPatch, handleEntryDelete } from "./logbook/entries";
+import { handleStats } from "./logbook/stats";
+import { handleAdifExport, handleAdifImport } from "./logbook/adif-api";
+import { handleSyncOverview, handleSyncQueue, handleSyncRun, handleSyncCredPut, handleSyncCredDelete, SYNC_SERVICES } from "./logbook/sync";
+import { handleVoiceUsage } from "./logbook/voice";
 import {
   handlePools,
   handleExamStart,
@@ -39,6 +44,9 @@ async function handleHealth(request: Request, env: Env): Promise<Response> {
 
 const EXAM_RE = /^\/api\/exams\/([0-9a-f]{16})(\/(answers|finish|review))?$/;
 const QID_RE = /^\/api\/questions\/([A-Z]\d[A-Z]\d{2})\/explanation$/;
+const ENTRY_RE = /^\/api\/logbook\/entries\/(\d+)$/;
+const SYNC_RUN_RE = /^\/api\/logbook\/sync\/run\/([a-z]+)$/;
+const SYNC_CRED_RE = /^\/api\/logbook\/sync\/credentials\/([a-z]+)$/;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -110,6 +118,55 @@ export default {
         if (request.method !== "POST") return methodNotAllowed(["POST"]);
         if (!csrfOk(request)) return err(403, "CSRF_REJECTED");
         return await handleDevWaffoEvent(request, env);
+      }
+
+      // --- 日志工作台（R8.7：entries CRUD/统计/ADIF 双向/同步中心骨架/语音额度） ---
+      if (path === "/api/logbook/entries") {
+        if (request.method === "GET") return await handleEntriesList(request, env);
+        if (request.method === "POST") return await handleEntryCreate(request, env);
+        return methodNotAllowed(["GET", "POST"]);
+      }
+      const enm = path.match(ENTRY_RE);
+      if (enm) {
+        if (request.method === "GET") return await handleEntryGet(request, env, enm[1]);
+        if (request.method === "PATCH") return await handleEntryPatch(request, env, enm[1]);
+        if (request.method === "DELETE") return await handleEntryDelete(request, env, enm[1]);
+        return methodNotAllowed(["GET", "PATCH", "DELETE"]);
+      }
+      if (path === "/api/logbook/stats") {
+        if (request.method === "GET") return await handleStats(request, env);
+        return methodNotAllowed(["GET"]);
+      }
+      if (path === "/api/logbook/adif/export") {
+        if (request.method === "GET") return await handleAdifExport(request, env);
+        return methodNotAllowed(["GET"]);
+      }
+      if (path === "/api/logbook/adif/import") {
+        if (request.method === "POST") return await handleAdifImport(request, env);
+        return methodNotAllowed(["POST"]);
+      }
+      if (path === "/api/logbook/sync/overview") {
+        if (request.method === "GET") return await handleSyncOverview(request, env);
+        return methodNotAllowed(["GET"]);
+      }
+      if (path === "/api/logbook/sync/queue") {
+        if (request.method === "POST") return await handleSyncQueue(request, env);
+        return methodNotAllowed(["POST"]);
+      }
+      const srm = path.match(SYNC_RUN_RE);
+      if (srm) {
+        if (request.method === "POST") return await handleSyncRun(request, env, srm[1]);
+        return methodNotAllowed(["POST"]);
+      }
+      const scm = path.match(SYNC_CRED_RE);
+      if (scm) {
+        if (request.method === "PUT") return await handleSyncCredPut(request, env, scm[1]);
+        if (request.method === "DELETE") return await handleSyncCredDelete(request, env, scm[1]);
+        return methodNotAllowed(["PUT", "DELETE"]);
+      }
+      if (path === "/api/logbook/voice/usage") {
+        if (request.method === "POST") return await handleVoiceUsage(request, env);
+        return methodNotAllowed(["POST"]);
       }
 
       // --- 题池与考证引擎 ---

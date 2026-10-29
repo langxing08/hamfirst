@@ -114,7 +114,7 @@ v1 契约原样：非法 400 `EMAIL_INVALID`/`SOURCE_INVALID`；频控 429；重
 **R8.5b 契约差异说明（moshu-backend-contract-v1.md §3/§4/§8 对照）**
 1. `GET /api/me` 返回 `{...User 平铺, entitlements}`：契约 §4 为纯平铺 User；实做为**平铺 User + 附加 entitlements 键**（R8.5 既有消费者保留，平铺字段与契约逐字段一致）。`PATCH /api/me` 严格契约（纯平铺 User）
 2. 401 码双轨：`/api/auth/session` 用契约 §3 `UNAUTHENTICATED`（游客态专用）；其余会话端点沿用既有 `LOGIN_REQUIRED`+action login（ham-api-v1 既有口径，前端 401 一律按需登录处理）
-3. 取消后写拒绝码=契约 §8 `READ_ONLY`（带 action upgrade `/pricing`）；R8.7 日志工作台侧另有同义码 `READONLY_MODE`（未提交态），两码语义相同，R10 联调前收敛为一
+3. 取消后写拒绝码=契约 §8 `READ_ONLY`（带 action upgrade `/pricing`）；R8.7 日志工作台写入口已收敛同用 `READ_ONLY`（原拟 `READONLY_MODE` 未落地，无第二码）
 4. `has_migrated`：migration 0006 先落 `users.meta` 列作派生源（meta 非空=true）；local-migration 端点本体（§4.1）属待定项#2 后续任务
 5. 真 `WAFFO_API_KEY` 下 `POST /api/billing/cancel`=501：取消需转发 Waffo 取消 API，挂 R11 凭据联调；mock（dev）取消已全链路可用
 
@@ -123,9 +123,25 @@ v1 契约原样：非法 400 `EMAIL_INVALID`/`SOURCE_INVALID`；频控 429；重
 - 权限位集中 `src/billing/entitlements.ts` `can(ent, feature)`，v1 位集：explanations_unlimited/wrong_question_loop/study_plan_14d/favorites_cloud_sync/streak/tools_advanced/freq_full_view=Basic；logbook_workbench/sync_services/voice_logging/rf_report/feedline_planning/poster_pdf=Pro（v1.5 接管消费）；adif_export=全档免费永不付费墙（AC3；readonly 模式开放至 export_until）
 - 深度解析门控已切 entitlements：basic/pro=无限；free=30 条/自然月（§2.5 口径不变）
 
+### 日志工作台（R8.7：entries CRUD/统计/ADIF 双向/同步中心骨架/语音额度）
+
+门控总口径（与 entitlements 对齐）：**读=登录即可**（含 readonly 模式，§10.2 可看不可写）；**云端写/改/删/导入/同步/语音=`logbook_workbench`/`sync_services`/`voice_logging` 权益位**（Pro）；readonly 模式写入口统一 403 `READ_ONLY`（与 R8.5b 收敛同码）。免费本地 50 条=客户端 localStorage 实现（LOCAL_LOG_CAP），服务端不计数不下发（**额度静默**：任何响应无 count_used/remaining/quota/minutes_used 字段）
+
+- `GET /api/logbook/entries?q=&band=&mode=&limit=20&offset=0`（登录）→ 200 `{items:[Entry], total, limit, offset}`。q 模糊匹配 callsign/comments/gridsquare（不区分大小写）；limit≤100；Entry=`{id, station_callsign, callsign, qso_date:"YYYYMMDD", time_on:"HHMMSS", time_off, band, freq, mode, rst_sent, rst_rcvd, gridsquare, my_gridsquare, tx_pwr, comments, pota_ref, source:"manual"|"quick"|"voice"|"import", client_uid, extra, created_at, updated_at}`
+- `POST /api/logbook/entries`（Pro+CSRF）：callsign（`^[A-Z0-9]{3,10}`，trim+大写）/qso_date/time_on（4 位自动补秒）/mode 必填，band/freq 至少其一（freq→band 自动推导，如 14.074→20m）。201 `{ok, entry}`；**幂等**：client_uid 或五元组（callsign,qso_date,time_on,band）唯一冲突→200 `{ok, duplicate:true, entry:既有条目}`。400 `VALIDATION_FAILED`+`error.fields[{field,reason}]`
+- `GET/PATCH/DELETE /api/logbook/entries/:id`（读=登录；写=Pro+CSRF）：PATCH 增量合并（未给字段不动）；改后与他条五元组撞车=409。跨用户访问=404（应用层 user_id 隔离）
+- `GET /api/logbook/stats`（登录）→ `{total_qsos, unique_callsigns, dxcc_countries, by_mode:[{mode,count}], by_band:[{band,count}], monthly:[{month:"YYYY-MM",count}]×近12自然月(UTC,服务端补零)}`。DXCC 口径=distinct lower(extra.COUNTRY)（ADIF COUNTRY 字段导入入 extra；手动录入无国家不计）
+- `GET /api/logbook/adif/export`（登录；**全档免费永不付费墙**，AC3）→ ADIF 3.1.4 文本（`<ADIF_VER:5>3.1.4`+`<PROGRAMID:8>hamfirst`），attachment 文件名 `hamfirst-logbook-YYYYMMDD.adi`，响应头 `x-adif-count`。readonly 模式=窗口内 200；**canceled_at+90 天后=403 `EXPORT_WINDOW_CLOSED`**（红线 §10.2，实测）
+- `POST /api/logbook/adif/import?preview=1` / 不带 preview（Pro+CSRF；body=ADIF 文本或 JSON `{adif}`；≤2MB/≤2000 条）：preview 只算不动库→ `{preview:true, records_total, valid, new, duplicates, invalid, sample_duplicates}`；commit → 另含 `imported`。判重=五元组（库内+文件内自判重），二次导入全重复 0 新增；坏记录（日期非法等）计 invalid 跳过不阻塞
+- `GET /api/logbook/sync/overview`（登录）→ `{services:[{service, credential_configured, credential_updated_at, integration_ready:false, counts:{pending,sent,confirmed,duplicate,failed}}]×4, recent:[{service,status,callsign,qso_date,time_on,band,mode,last_attempt_at,confirmed_at,retry_count,remote_ref}]≤20}`。四服务=**lotw/qrz/eqsl/clublog**（PRD §3.2 冻结口径）；`integration_ready` 真实适配器接入前恒 false（R11）
+- `POST /api/logbook/sync/queue {service}`（Pro+CSRF）→ `{ok, service, queued:n}`：把该用户所有未入队 qsos 插入 sync_state(pending)；重复排队幂等（queued=0）。dev 环境外=501（骨架期）
+- `POST /api/logbook/sync/run/:service`（Pro+CSRF，dev only 骨架）→ `{ok, service, mode:"mock", processed:{sent, confirmed}}`：每轮 pending→sent（发 mock-remote_ref），下一轮 sent→confirmed（先回读后上行，状态机可逐步观测）
+- `PUT /api/logbook/sync/credentials/:service {secret}` / `DELETE …`（Pro+CSRF）→ `{ok, service, configured:true|false}`。凭据 AES-256-GCM 密文存 credentials 表（明文永不回落/永不下发）；`SYNC_MASTER_KEY` 缺位：dev=本地派生桩，staging/prod=501。非法 service=404
+- `POST /api/logbook/voice/usage {minutes}`（Pro+CSRF）→ 200 `{ok:true}`；**60min/自然月(UTC)**，超额=403 `QUOTA_EXCEEDED`（语义=降级手动录入，前端切换不打断）；额度静默=响应无任何用量字段
+
 ## 3 数据与工程
 
-- D1 migrations：`0001_waitlist`（v1 承接）→ `0002_exam_engine`（users/sessions/anon_devices/pools/questions/exams/exam_answers/explanation_usage）→ `0003_reserved_v15`（qsos/sync_state/credentials/journeys/subscriptions/voice_usage/webhook_events，列定义按 PRD §4.1 定稿）→ `0004_billing`（R8.5：subscriptions 启用，补 last_charged_at/price_paid/refunded_at 扣款与退款留痕）
+- D1 migrations：`0001_waitlist`（v1 承接）→ `0002_exam_engine`（users/sessions/anon_devices/pools/questions/exams/exam_answers/explanation_usage）→ `0003_reserved_v15`（qsos/sync_state/credentials/journeys/subscriptions/voice_usage/webhook_events，列定义按 PRD §4.1 定稿）→ `0004_billing`（R8.5：subscriptions 启用，补 last_charged_at/price_paid/refunded_at 扣款与退款留痕）→ `0005_logbook`（R8.7：qsos/sync_state 查询统计索引 idx_qsos_user_mode/idx_sync_state_user；表结构沿 0003）
 - 题池导入管线：官方 PDF →（`frontend-src/pools/parse_pools.py`，三重校验 exit0）→ `data/pools/*.json` → `scripts/gen-seed.mjs` → `data/seed.sql` → `scripts/seed.sh`（本地；远端 R11 `--remote`）
 - R2：binding 已留（`BUCKET`），本阶段无对象写入（v1.5 语音速记/LoTW 大证书）
 - wrangler 三环境：base=dev；`[env.staging]` 独立 Worker+独立 D1（ADR-9）；`[env.production]` routes 注释锁定至 R10.5 老板闸口；`package.json deploy=exit 1`（勿改）；全部 id=PLACEHOLDER_R11
@@ -139,6 +155,7 @@ v1 契约原样：非法 400 `EMAIL_INVALID`/`SOURCE_INVALID`；频控 429；重
 4. R11 回填 database_id/KV id/R2 bucket、申请 NOAA/pskreporter（墨帅清单）
 5. 未登录体验卷的 10 题计数以服务端设备 Cookie 为准（清 Cookie 可重置，与 PRD「localStorage 每设备、清缓存可重置，接受」口径一致；两端计数不互通由前端自行兜底显示）
 6. Waffo webhook 事件 schema 以 R11 实测为准微调（当前骨架 schema 已冻结自测口径；对不上只调 parseEvent 映射层）
+7. 同步中心为骨架期：四服务（lotw/qrz/eqsl/clublog）真实适配器/OAuth 与排队-运行 cron=R11 凭据阶段（PRD §3.2 冻结口径；当前 run=dev only mock 状态机，integration_ready 恒 false）；`SYNC_MASTER_KEY` 上线前配 Workers Secret
 
 ## 5 bug 归属速查
 

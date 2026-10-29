@@ -1,0 +1,62 @@
+== R8.7 logbook selftest ==
+  ok 01 - entries 未登录 401 LOGIN_REQUIRED
+  ok 02 - stats 未登录 401
+  ok 03 - adif/export 未登录 401
+  ok 04 - me 200 free/full
+  ok 05 - free 读 entries 200 空表（读=登录即可）
+  ok 06 - free 写云端 403 UPGRADE_REQUIRED + upgrade CTA
+  ok 07 - mutating 无同源头 403 CSRF_REJECTED
+  ok 08 - checkout 后 tier=pro
+  ok 09 - POST manual 201（time 4 位补秒/呼号网格大写/band 推导）
+  ok 10 - client_uid 幂等重放 → 200 duplicate:true
+  ok 11 - POST quick 201（freq 7.074 → 40m）
+  ok 12 - 非法呼号 400 + fields 指名
+  ok 13 - band/freq 全缺 400
+  ok 14 - PATCH 增量更新 200
+  ok 15 - 搜索 q=k5 命中 1 条（大小写不敏感）
+  ok 16 - 分页 limit=1/offset=1（total=2 取第 2 条）
+  ok 17 - band 过滤 20m → 1 条
+  ok 18 - GET 单条 200
+  ok 19 - GET 不存在 404
+  ok 20 - stats total=2/unique=2/dxcc=0/by_mode FT8=2
+  ok 21 - monthly 口径复算（2026-10=2，其余 0）
+  ok 22 - 额度静默：stats/entries 响应无计数字段
+  ok 23 - export 200 + ADIF 3.1.4 头 + hamfirst + attachment 文件名
+  ok 24 - export 记录数=2
+  ok 25 - export 字段核验（W9ABC：日期/时间补秒/band/freq/mode/RST/网格/备注）
+  ok 26 - import preview：total=6/valid=5/new=5/dup=0/invalid=1（不动库）
+  ok 27 - import commit：imported=5/duplicates=0/invalid=1
+  ok 28 - import 二次=全重复 0 新增（幂等）
+  ok 29 - 入库后 total=7
+  ok 30 - stats total=7/unique=7/dxcc=3（US+Japan+Finland）
+  ok 31 - by_band 复算（20m=2/40m=2/15m=1/10m=1/80m=1）
+  ok 32 - monthly 复算（2026-10=5/2026-11=2）
+  ok 33 - export after import 记录数=7
+  ok 34 - 往返一致 JA1YXP（8 字段逐字）
+  ok 35 - 往返一致 OH2BH（9 字段逐字）
+  ok 36 - 往返一致 VK3AMA（5 字段逐字）
+  ok 37 - 往返一致 G4XYZ（5 字段逐字）
+  ok 38 - 往返一致 K3LR（7 字段逐字）
+  ok 39 - 用户 B GET A 的条目 → 404（应用层 user_id 隔离）
+  ok 40 - 用户 B 列表空
+  ok 41 - free B 同步排队 403 UPGRADE_REQUIRED
+  ok 42 - PUT 凭据 200（AES-GCM 密文落库）
+  ok 43 - overview：lotw configured=true/integration_ready=false（骨架期）
+  ok 44 - overview：四服务=lotw/qrz/eqsl/clublog（PRD §3.2 冻结口径）
+  ok 45 - queue lotw → queued=7
+  ok 46 - queue 幂等（再排 0）
+  ok 47 - run #1：pending→sent ×7（mock 适配器）
+  ok 48 - run #2：sent→confirmed ×7（状态机回读）
+  ok 49 - overview 计数：confirmed=7 且 recent 明细含 callsign/时间/状态
+  ok 50 - 非法 service 404
+  ok 51 - DELETE 凭据 200 → configured=false
+  ok 52 - voice 30min → ok
+  ok 53 - voice 超 60min → 403 QUOTA_EXCEEDED（降级手动）
+  ok 54 - voice 额度静默：无 minutes_used/remaining 字段
+Traceback (most recent call last):
+  File "/root/projects/hamfirst/scripts/selftest-logbook.py", line 399, in <module>
+    rc = main()
+  File "/root/projects/hamfirst/scripts/selftest-logbook.py", line 338, in main
+    uid = body["user"]["id"]
+          ~~~~^^^^^^^^
+KeyError: 'user'

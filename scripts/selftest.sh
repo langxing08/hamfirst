@@ -10,3 +10,5 @@ echo "== selftest (R8.4 tools) =="
 python3 scripts/selftest-tools.py 2>&1 | tee selftest-tools-last.log
 echo "== selftest (R8.5 auth+billing) =="
 python3 scripts/selftest-billing.py 2>&1 | tee selftest-billing-last.log
+echo "== selftest (R8.7 logbook) =="
+python3 scripts/selftest-logbook.py 2>&1 | tee selftest-logbook-last.log
