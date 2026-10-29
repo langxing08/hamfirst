@@ -77,12 +77,173 @@ export async function handleLogout(request: Request, env: Env): Promise<Response
   return json(200, { ok: true }, cookieHeader(request, SESSION_COOKIE, "", 0));
 }
 
-/** 账号阶段预告位（契约补丁口径：只列路由名不展开） */
+/** GET /api/auth/session —— 契约 §3：200 {user} | 401 UNAUTHENTICATED（游客态非错误态，前端降级路径） */
+export async function handleSession(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return err(405, "METHOD_NOT_ALLOWED", { headers: { Allow: "GET, HEAD" } });
+  }
+  const sessionUser = await getSessionUser(request, env);
+  if (!sessionUser) return err(401, "UNAUTHENTICATED");
+  const full = await getFullUser(env, sessionUser.id);
+  if (!full) return err(401, "UNAUTHENTICATED");
+  return json(200, { user: full });
+}
+
+// ---------- FullUser（契约 §4 User 类型；license 大写枚举 ↔ DB 小写互转） ----------
+
+export type LicenseClassApi = "TECHNICIAN" | "GENERAL" | "EXTRA";
+
+export interface FullUser {
+  id: number;
+  email: string;
+  name: string | null;
+  callsign: string | null;
+  grid: string | null;
+  license_class: LicenseClassApi | null;
+  plan: "free" | "basic" | "pro";
+  subscription: {
+    plan: "basic" | "pro";
+    status: "active" | "canceled" | "past_due";
+    period_end: string;
+    canceled_at: string | null;
+  } | null;
+  has_migrated: boolean;
+}
+
+const LICENSE_DB_TO_API: Record<string, LicenseClassApi> = {
+  technician: "TECHNICIAN",
+  general: "GENERAL",
+  extra: "EXTRA",
+};
+
+const LICENSE_API_TO_DB: Record<string, string> = {
+  TECHNICIAN: "technician",
+  GENERAL: "general",
+  EXTRA: "extra",
+};
+
+export async function getFullUser(env: Env, userId: number): Promise<FullUser | null> {
+  const row = await env.DB.prepare(
+    `SELECT id, email, name, callsign, grid, license_class, plan, meta FROM users WHERE id = ?`,
+  )
+    .bind(userId)
+    .first<{
+      id: number; email: string; name: string | null; callsign: string | null;
+      grid: string | null; license_class: string | null; plan: "free" | "basic" | "pro"; meta: string | null;
+    }>();
+  if (!row) return null;
+  const ent = await getEntitlements(env, userId);
+  const sub = ent.subscription;
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    callsign: row.callsign,
+    grid: row.grid,
+    license_class: row.license_class ? LICENSE_DB_TO_API[row.license_class] ?? null : null,
+    plan: row.plan,
+    subscription: sub
+      ? { plan: sub.tier, status: sub.status as "active" | "canceled" | "past_due", period_end: sub.period_end, canceled_at: sub.canceled_at }
+      : null,
+    has_migrated: row.meta !== null,
+  };
+}
+
+// ---------- PATCH /api/me 校验（契约 §4；与前端 session.ts 同口径，服务端大写化后校验） ----------
+
+export const CALLSIGN_RE = /^[A-Z0-9]{3,10}$/;
+export const GRID_RE = /^[A-R]{2}\d{2}([A-X]{2})?$/;
+
+export type MePatchError = "CALLSIGN_INVALID" | "GRID_INVALID" | "LICENSE_INVALID";
+
+/** 解析+校验 PATCH body；返回规范化字段（null=清除）。校验失败返回首个错误码。 */
+export function parseMePatch(body: unknown): { fields: { callsign?: string | null; grid?: string | null; license_class?: string | null }; error?: MePatchError } {
+  if (typeof body !== "object" || body === null) return { fields: {}, error: "CALLSIGN_INVALID" };
+  const b = body as Record<string, unknown>;
+  const fields: { callsign?: string | null; grid?: string | null; license_class?: string | null } = {};
+
+  const norm = (v: unknown): string | null | undefined => {
+    if (v === undefined) return undefined; // 未提供=不动
+    if (v === null || v === "") return null; // 显式 null/空串=清除
+    return typeof v === "string" ? v.trim().toUpperCase() : undefined;
+  };
+
+  const cs = norm(b.callsign);
+  if (cs !== undefined) {
+    if (cs === null || !CALLSIGN_RE.test(cs)) return { fields: {}, error: "CALLSIGN_INVALID" };
+    fields.callsign = cs;
+  }
+  const gr = norm(b.grid);
+  if (gr !== undefined) {
+    if (gr === null || !GRID_RE.test(gr)) return { fields: {}, error: "GRID_INVALID" };
+    fields.grid = gr;
+  }
+  if (b.license_class !== undefined) {
+    if (b.license_class === null || b.license_class === "") {
+      fields.license_class = null;
+    } else {
+      const api = typeof b.license_class === "string" ? b.license_class.trim().toUpperCase() : "";
+      if (!LICENSE_API_TO_DB[api]) return { fields: {}, error: "LICENSE_INVALID" };
+      fields.license_class = api as LicenseClassApi;
+    }
+  }
+  return { fields };
+}
+
+/**
+ * GET /api/me → 200 { ...User 全量平铺, entitlements }（entitlements 为既有消费者附加键）
+ * PATCH /api/me → 200 更新后 User（契约 §4：平铺 User；前端 session.ts 直接 res.json() as User）
+ */
 export async function handleMe(request: Request, env: Env): Promise<Response> {
   const user = await getSessionUser(request, env);
   if (!user) return err(401, "LOGIN_REQUIRED", { cta: { kind: "login", url: "/api/auth/google/start" } });
-  const ent = await getEntitlements(env, user.id);
-  return json(200, { user, entitlements: ent });
+
+  if (request.method === "GET") {
+    const [full, ent] = await Promise.all([getFullUser(env, user.id), getEntitlements(env, user.id)]);
+    if (!full) return err(401, "LOGIN_REQUIRED", { cta: { kind: "login", url: "/api/auth/google/start" } });
+    return json(200, { ...full, entitlements: ent });
+  }
+
+  if (request.method === "PATCH") {
+    if (!csrfOk(request)) return err(403, "CSRF_REJECTED");
+    const ent = await getEntitlements(env, user.id);
+    if (ent.access_mode === "readonly") {
+      // §10.2 红线：取消=立即只读，[会话·写] 端点统一 403 + 恢复订阅入口
+      return err(403, "READ_ONLY", { cta: { kind: "upgrade", url: "/pricing" } });
+    }
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return err(400, "VALIDATION_FAILED");
+    }
+    const { fields, error } = parseMePatch(body);
+    if (error) return err(400, error);
+    const sets: string[] = [];
+    const binds: unknown[] = [];
+    if ("callsign" in fields) {
+      sets.push("callsign = ?");
+      binds.push(fields.callsign ?? null);
+    }
+    if ("grid" in fields) {
+      sets.push("grid = ?");
+      binds.push(fields.grid ?? null);
+    }
+    if ("license_class" in fields) {
+      const lc = fields.license_class;
+      sets.push("license_class = ?");
+      binds.push(lc == null ? null : LICENSE_API_TO_DB[lc as LicenseClassApi]);
+    }
+    if (sets.length === 0) return err(400, "VALIDATION_FAILED");
+    sets.push("updated_at = datetime('now')");
+    binds.push(user.id);
+    await env.DB.prepare(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`).bind(...binds).run();
+    const full = await getFullUser(env, user.id);
+    if (!full) return err(500, "INTERNAL");
+    return json(200, full);
+  }
+
+  return err(405, "METHOD_NOT_ALLOWED", { headers: { Allow: "GET, PATCH" } });
 }
 
 // ====================== Google OAuth（R8.5） ======================

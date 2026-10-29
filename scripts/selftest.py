@@ -167,7 +167,7 @@ def main():
         s, b, _ = user.req("POST", "/api/dev/login", {"email": run_email, "name": "Self Test"})
         check("dev login 200", s == 200 and b.get("ok") is True, str(b))
         s, b, _ = user.req("GET", "/api/me", csrf=False)
-        check("me 200 带 plan=free", s == 200 and b["user"]["plan"] == "free", str(b))
+        check("me 200 带 plan=free", s == 200 and b["plan"] == "free", str(b))
 
         s, b, _ = user.req("POST", "/api/exams", {"level": "extra", "mode": "practice"})
         check("extra 组卷 201", s == 201, str(b))

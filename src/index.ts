@@ -5,9 +5,10 @@
  */
 
 import { Env, err, json, methodNotAllowed, rateLimit, clientIp, csrfOk } from "./common";
-import { handleDevLogin, handleLogout, handleMe, getSessionUser, handleGoogleStart, handleCallback, handleMockConsent } from "./auth";
+import { handleDevLogin, handleLogout, handleMe, handleSession, getSessionUser, handleGoogleStart, handleCallback, handleMockConsent } from "./auth";
 import { handlePlans } from "./billing/pricing";
 import { handleCheckout, handleMockCheckoutPage, handleMockCheckoutConfirm, handleDevWaffoEvent } from "./billing/checkout";
+import { handleCancel } from "./billing/cancel";
 import { handleWebhook, handleRefundQuote } from "./billing/waffo";
 import { handleWaitlist } from "./waitlist";
 import { handleTools } from "./api/tools";
@@ -65,6 +66,10 @@ export default {
         return await handleCallback(request, env);
       }
       if (path === "/api/auth/mock/consent") return await handleMockConsent(request, env);
+      if (path === "/api/auth/session") {
+        if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed(["GET", "HEAD"]);
+        return await handleSession(request, env);
+      }
       if (path === "/api/auth/logout") {
         if (request.method !== "POST") return methodNotAllowed(["POST"]);
         return await handleLogout(request, env);
@@ -73,6 +78,12 @@ export default {
 
       // --- 订阅与计费（R8.5） ---
       if (path === "/api/billing/plans") return await handlePlans(request, env);
+      if (path === "/api/billing/cancel") {
+        if (request.method !== "POST") return methodNotAllowed(["POST"]);
+        const user = await getSessionUser(request, env);
+        if (!user) return err(401, "LOGIN_REQUIRED", { cta: { kind: "login", url: "/api/auth/google/start" } });
+        return await handleCancel(request, env, user.id);
+      }
       if (path === "/api/webhooks/waffo") return await handleWebhook(request, env); // 无 CSRF：安全=HMAC 验签
       if (path === "/api/billing/checkout") {
         if (request.method !== "POST") return methodNotAllowed(["POST"]);

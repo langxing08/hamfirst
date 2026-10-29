@@ -33,6 +33,12 @@ export type ErrCode =
   | "TRIAL_USED"
   | "NOT_READY"
   | "SIGNATURE_INVALID"
+  | "UNAUTHENTICATED" // R8.5b：/api/auth/session 游客态 401（契约 §3：401 非错误态）
+  | "CALLSIGN_INVALID" // R8.5b：PATCH /api/me 呼号校验失败（契约 §4）
+  | "GRID_INVALID" // R8.5b：PATCH /api/me 网格校验失败（契约 §4）
+  | "LICENSE_INVALID" // R8.5b：PATCH /api/me 执照档枚举外（契约 §4）
+  | "NO_SUBSCRIPTION" // R8.5b：POST /api/billing/cancel 无订阅（契约 §8）
+  | "READ_ONLY" // R8.5b：取消后 [会话·写] 端点统一 403（契约 §8；R8.7 若加同义码待收敛）
   | "INTERNAL";
 
 const ERR_MSG: Record<ErrCode, string> = {
@@ -48,6 +54,12 @@ const ERR_MSG: Record<ErrCode, string> = {
   TRIAL_USED: "Free trial already used on this device.",
   NOT_READY: "This content is not available yet.",
   SIGNATURE_INVALID: "Invalid signature.",
+  UNAUTHENTICATED: "Not signed in.",
+  CALLSIGN_INVALID: "Callsign must be 3-10 letters and digits, e.g. KE0ABC.",
+  GRID_INVALID: "Grid must be a 4 or 6 character Maidenhead locator, e.g. DN70.",
+  LICENSE_INVALID: "License class must be Technician, General, or Extra.",
+  NO_SUBSCRIPTION: "No subscription to cancel.",
+  READ_ONLY: "Your account is read-only after cancellation. Resubscribe to keep editing.",
   INTERNAL: "Something went wrong. Please try again.",
 };
 

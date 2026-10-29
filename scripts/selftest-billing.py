@@ -5,6 +5,7 @@
       → webhook HMAC 验签（正/负/幂等）→ 取消=立即只读+90 天导出 → 退款 7 天窗口 → 登出
 验收口径：登录→entitlements→取消→只读 curl 全绿 + 验签实测 + 额度静默（响应无计数字段）
 """
+import calendar
 import hashlib
 import hmac
 import json
@@ -156,7 +157,7 @@ def main() -> int:
     check("callback 无 state cookie → 400（CSRF/重放拒）", resp.status == 400)
 
     st, body, _ = c.json_req("GET", "/api/me")
-    check("me 200 + email", st == 200 and body["user"]["email"] == EMAIL)
+    check("me 200 + email", st == 200 and body["email"] == EMAIL)
     ent = body.get("entitlements", {})
     check("entitlements free/full（无订阅）", ent.get("tier") == "free" and ent.get("access_mode") == "full")
     check("额度静默：me 响应无任何配额计数字段",
@@ -245,7 +246,7 @@ def main() -> int:
     sub = ent.get("subscription") or {}
     check("webhook 同步 entitlements：tier=pro/full", ent.get("tier") == "pro" and ent.get("access_mode") == "full")
     check("auto_renew=false 留痕（勾选可改不续订）", sub.get("auto_renew") is False)
-    check("users.plan 缓存同步=pro", body["user"]["plan"] == "pro")
+    check("users.plan 缓存同步=pro", body["plan"] == "pro")
 
     # ---- 7. refunded 事件 → 立即掉档只读 ----
     st, body, _ = c.json_req("POST", "/api/dev/waffo-event", {"type": "subscription.refunded", "user_id": uid}, headers=origin)
@@ -261,13 +262,110 @@ def main() -> int:
     st, body, _ = c.json_req("GET", "/api/me")
     check("登出后 me 401", st == 401)
 
+    # ---- 9. R8.5b 用户侧三端点：/api/auth/session + PATCH /api/me + POST /api/billing/cancel ----
+    EMAIL2 = f"r85b-{int(time.time())}@example.com"  # 全新账户走全链路（登录→改资料→订阅→取消→只读）
+    c4 = Client()
+
+    st, body, _ = c4.json_req("GET", "/api/auth/session")
+    check("session 游客态 401 UNAUTHENTICATED（非错误态）", st == 401 and body["error"]["code"] == "UNAUTHENTICATED")
+    resp = c4.req("DELETE", "/api/auth/session")
+    check("session 非 GET/HEAD → 405", resp.status == 405)
+
+    # mock OAuth 登录（复用 §1 全流程的简化路径）
+    resp = c4.req("GET", "/api/auth/google/start")
+    loc = resp.headers.get("Location", "")
+    state = urllib.parse.parse_qs(urllib.parse.urlparse(loc).query).get("state", [""])[0]
+    resp = c4.req("POST", "/api/auth/mock/consent", form={"state": state, "email": EMAIL2, "name": "R85B Tester"}, headers=origin)
+    resp = c4.req("GET", resp.headers.get("Location", ""))
+    check("R8.5b 账户登录成功（hf_sess 下发）", any(ck.name == "hf_sess" for ck in c4.jar))
+
+    st, body, _ = c4.json_req("GET", "/api/auth/session")
+    u = (body or {}).get("user", {})
+    check("session 200 {user: FullUser}", st == 200 and u.get("email") == EMAIL2)
+    check("FullUser 形状：grid/license/subscription/has_migrated 齐备",
+          u.get("callsign") is None and u.get("grid") is None and u.get("license_class") is None
+          and u.get("subscription") is None and u.get("has_migrated") is False and u.get("plan") == "free")
+
+    # PATCH /api/me 校验负例（契约 §4 三个 400 码）
+    st, body, _ = c4.json_req("PATCH", "/api/me", {"callsign": "AB"}, headers=origin)
+    check("PATCH 呼号过短 400 CALLSIGN_INVALID", st == 400 and body["error"]["code"] == "CALLSIGN_INVALID")
+    st, body, _ = c4.json_req("PATCH", "/api/me", {"callsign": "KE0 ABC!"}, headers=origin)
+    check("PATCH 呼号含空格/符号 400 CALLSIGN_INVALID", st == 400 and body["error"]["code"] == "CALLSIGN_INVALID")
+    st, body, _ = c4.json_req("PATCH", "/api/me", {"grid": "ZZ99"}, headers=origin)
+    check("PATCH 网格越界字母 400 GRID_INVALID", st == 400 and body["error"]["code"] == "GRID_INVALID")
+    st, body, _ = c4.json_req("PATCH", "/api/me", {"grid": "DN7"}, headers=origin)
+    check("PATCH 网格 3 字符 400 GRID_INVALID", st == 400 and body["error"]["code"] == "GRID_INVALID")
+    st, body, _ = c4.json_req("PATCH", "/api/me", {"license_class": "AMATEUR"}, headers=origin)
+    check("PATCH 执照枚举外 400 LICENSE_INVALID", st == 400 and body["error"]["code"] == "LICENSE_INVALID")
+    st, body, _ = c4.json_req("PATCH", "/api/me", {"callsign": "KE0ABC"})
+    check("PATCH 无同源头 403 CSRF_REJECTED", st == 403 and body["error"]["code"] == "CSRF_REJECTED")
+
+    # PATCH 正例：小写进、大写存、真实落库
+    st, body, _ = c4.json_req("PATCH", "/api/me", {"callsign": "ke0abc", "grid": "dn70", "license_class": "general"}, headers=origin)
+    check("PATCH 200 返回平铺 User（大写化）", st == 200 and body.get("callsign") == "KE0ABC"
+          and body.get("grid") == "DN70" and body.get("license_class") == "GENERAL")
+    check("PATCH 响应即 User 本体（前端 session.ts 口径，无 user 包裹键）", "user" not in body)
+    st, body, _ = c4.json_req("GET", "/api/auth/session")
+    u = (body or {}).get("user", {})
+    check("PATCH 真实落库（session 复查 KE0ABC/DN70/GENERAL）",
+          u.get("callsign") == "KE0ABC" and u.get("grid") == "DN70" and u.get("license_class") == "GENERAL")
+
+    # 取消：无订阅 409
+    st, body, _ = c4.json_req("POST", "/api/billing/cancel", headers=origin)
+    check("cancel 无订阅 409 NO_SUBSCRIPTION", st == 409 and body["error"]["code"] == "NO_SUBSCRIPTION")
+    st, body, _ = c4.json_req("GET", "/api/billing/cancel")
+    check("cancel 非 POST 405", st == 405)
+
+    # 订阅 basic（mock 收银台）→ session 带 subscription
+    st, body, _ = c4.json_req("POST", "/api/billing/checkout", {"tier": "basic"}, headers=origin)
+    token = urllib.parse.parse_qs(urllib.parse.urlparse(body["checkout_url"]).query)["token"][0]
+    c4.req("POST", f"/api/billing/mock/checkout/confirm?token={token}", form={}, headers=origin)
+    st, body, _ = c4.json_req("GET", "/api/auth/session")
+    sub = ((body or {}).get("user") or {}).get("subscription") or {}
+    check("订阅后 session.user.subscription={plan:basic,status:active}", sub.get("plan") == "basic" and sub.get("status") == "active")
+
+    # 用户侧取消（mock 立即生效，同一落地函数）
+    st, body, _ = c4.json_req("POST", "/api/billing/cancel")
+    check("cancel 无同源头 403 CSRF_REJECTED", st == 403 and body["error"]["code"] == "CSRF_REJECTED")
+    st, body, _ = c4.json_req("POST", "/api/billing/cancel", headers=origin)
+    canceled_at = (body or {}).get("canceled_at", "")
+    check("cancel 200 {status:canceled, period_end, canceled_at}", st == 200 and body.get("status") == "canceled"
+          and body.get("period_end", "") > "2027" and canceled_at > "2026-")
+    try:
+        lag = abs(time.time() - calendar.timegm(time.strptime(canceled_at[:19], "%Y-%m-%dT%H:%M:%S")))
+    except ValueError:
+        lag = 1e9
+    check("canceled_at 即时（now±120s）", lag < 120)
+
+    st, body, _ = c4.json_req("GET", "/api/me")
+    ent = body.get("entitlements", {})
+    check("取消后 tier=free + readonly + 90 天导出窗", ent.get("tier") == "free" and ent.get("access_mode") == "readonly"
+          and ent.get("export_until", "") > time.strftime("%Y-", time.localtime(time.time() + 89 * 86400)))
+    st, body, _ = c4.json_req("GET", "/api/auth/session")
+    u = (body or {}).get("user") or {}
+    check("取消后 session：plan=free + subscription.status=canceled",
+          u.get("plan") == "free" and (u.get("subscription") or {}).get("status") == "canceled")
+
+    # 取消后 [会话·写] 403 READ_ONLY + 恢复订阅入口
+    st, body, _ = c4.json_req("PATCH", "/api/me", {"callsign": "KE0XYZ"}, headers=origin)
+    check("取消后 PATCH /api/me 403 READ_ONLY + upgrade 入口",
+          st == 403 and body["error"]["code"] == "READ_ONLY" and body["error"].get("action", {}).get("kind") == "upgrade")
+
+    # 幂等：重复取消 200 原样
+    st, body, _ = c4.json_req("POST", "/api/billing/cancel", headers=origin)
+    check("重复 cancel 幂等 200 同 canceled_at", st == 200 and body.get("canceled_at") == canceled_at)
+
+    st, body, _ = c4.json_req("POST", "/api/auth/logout", headers=origin)
+    st, body, _ = c4.json_req("GET", "/api/auth/session")
+    check("登出后 session 回游客态 401", st == 401 and body["error"]["code"] == "UNAUTHENTICATED")
+
     print(f"\n== billing selftest: {PASS} passed, {FAIL} failed ==")
     return 1 if FAIL else 0
 
 
 def body_user_id(c: Client) -> int:
     st, body, _ = c.json_req("GET", "/api/me")
-    return body["user"]["id"]
+    return body["id"]
 
 
 if __name__ == "__main__":

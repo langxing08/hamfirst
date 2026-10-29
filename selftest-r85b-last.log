@@ -1,0 +1,81 @@
+== R8.5 billing selftest ==
+  ok 01 - health ok
+  ok 02 - plans 200
+  ok 03 - pricing $4.9/$49/$9.9/$99 逐字一致
+  ok 04 - default billing cycle = yearly
+  ok 05 - save phrase = Save 17% annually
+  ok 06 - refund window 7 days on plans
+  ok 07 - no free-promise / unlimited wording in plans payload
+  ok 08 - me 未登录 401 LOGIN_REQUIRED
+  ok 09 - google/start 302 → mock consent（凭据未到位）
+  ok 10 - state issued (64hex)
+  ok 11 - oauth state cookie set (HttpOnly SameSite=Lax)
+  ok 12 - mock consent page 200 + email form
+  ok 13 - consent POST 302 → callback (code+state)
+  ok 14 - consent POST 无同源头 → 403 CSRF_REJECTED
+  ok 15 - callback 302 → next 站内路径
+  ok 16 - 会话 cookie hf_sess 下发
+  ok 17 - state 一次性：consent 重放 400
+  ok 18 - state 一次性：callback 重放 400
+  ok 19 - callback 无 state cookie → 400（CSRF/重放拒）
+  ok 20 - me 200 + email
+  ok 21 - entitlements free/full（无订阅）
+  ok 22 - 额度静默：me 响应无任何配额计数字段
+  ok 23 - checkout 非法档位 400
+  ok 24 - checkout 默认年付（mock url 下发）
+  ok 25 - checkout 无同源头 → 403 CSRF_REJECTED
+  ok 26 - mock 收银台页 200（tier/price/auto-renew 展示）
+  ok 27 - mock confirm 302 → /
+  ok 28 - 订阅后 tier=basic/full
+  ok 29 - auto_renew 默认勾选留痕
+  ok 30 - period_end 已落库（约 365 天）
+  ok 31 - webhook 无签名头 → 403 SIGNATURE_INVALID
+  ok 32 - webhook 伪签名 → 403
+  ok 33 - webhook 过期时间戳（>5min）→ 403
+  ok 34 - webhook body 篡改 → 403
+  ok 35 - refund-quote 200 eligible（7 天内）
+  ok 36 - 退款扣手续费 = 3.9%+$0.50（49→fee 2.41→net 46.59）
+  ok 37 - days_used 当日计入（=1）
+  ok 38 - dev 注入 canceled 事件 ok
+  ok 39 - 取消后 tier=free（立即掉档）
+  ok 40 - 取消后 access_mode=readonly
+  ok 41 - 导出窗口 90 天（export_until ≈ now+90d）
+  ok 42 - 订阅行 status=canceled
+  ok 43 - 取消后 7 天内退款报价仍可出（eligible 不受取消影响）
+  ok 44 - webhook 正签名 200 ok（pro 月付 created）
+  ok 45 - webhook 重复投递幂等 duplicate:true
+  ok 46 - webhook 同步 entitlements：tier=pro/full
+  ok 47 - auto_renew=false 留痕（勾选可改不续订）
+  ok 48 - users.plan 缓存同步=pro
+  ok 49 - dev 注入 refunded ok
+  ok 50 - refunded 后 tier=free/readonly
+  ok 51 - refunded_at 留痕
+  ok 52 - logout ok
+  ok 53 - 登出后 me 401
+  ok 54 - session 游客态 401 UNAUTHENTICATED（非错误态）
+  ok 55 - session 非 GET/HEAD → 405
+  ok 56 - R8.5b 账户登录成功（hf_sess 下发）
+  ok 57 - session 200 {user: FullUser}
+  ok 58 - FullUser 形状：grid/license/subscription/has_migrated 齐备
+  ok 59 - PATCH 呼号过短 400 CALLSIGN_INVALID
+  ok 60 - PATCH 呼号含空格/符号 400 CALLSIGN_INVALID
+  ok 61 - PATCH 网格越界字母 400 GRID_INVALID
+  ok 62 - PATCH 网格 3 字符 400 GRID_INVALID
+  ok 63 - PATCH 执照枚举外 400 LICENSE_INVALID
+  ok 64 - PATCH 无同源头 403 CSRF_REJECTED
+  ok 65 - PATCH 200 返回平铺 User（大写化）
+  ok 66 - PATCH 响应即 User 本体（前端 session.ts 口径，无 user 包裹键）
+  ok 67 - PATCH 真实落库（session 复查 KE0ABC/DN70/GENERAL）
+  ok 68 - cancel 无订阅 409 NO_SUBSCRIPTION
+  ok 69 - cancel 非 POST 405
+  ok 70 - 订阅后 session.user.subscription={plan:basic,status:active}
+  ok 71 - cancel 无同源头 403 CSRF_REJECTED
+  ok 72 - cancel 200 {status:canceled, period_end, canceled_at}
+  ok 73 - canceled_at 即时（now±120s）
+  ok 74 - 取消后 tier=free + readonly + 90 天导出窗
+  ok 75 - 取消后 session：plan=free + subscription.status=canceled
+  ok 76 - 取消后 PATCH /api/me 403 READ_ONLY + upgrade 入口
+  ok 77 - 重复 cancel 幂等 200 同 canceled_at
+  ok 78 - 登出后 session 回游客态 401
+
+== billing selftest: 78 passed, 0 failed ==

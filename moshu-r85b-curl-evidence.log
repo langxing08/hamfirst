@@ -1,0 +1,42 @@
+# R8.5b 三端点 curl 证据（wrangler dev @127.0.0.1:8813, ENV_NAME=dev, mock OAuth/mock 收银台）
+# 时间: 2026-10-29T14:11:41Z
+
+## 1) GET /api/auth/session 游客态
+{"error":{"code":"UNAUTHENTICATED","message":"Not signed in."}}
+[HTTP 401]
+mock OAuth callback [HTTP 302] -> http://127.0.0.1:8813/
+
+## 2) GET /api/auth/session 登录态（{user: FullUser}）
+{"user":{"id":10,"email":"r85b-evidence-26127@example.com","name":"Ev Tester","callsign":null,"grid":null,"license_class":null,"plan":"free","subscription":null,"has_migrated":false}}
+[HTTP 200]
+
+## 3) PATCH /api/me 负例（呼号过短 → 400 CALLSIGN_INVALID）
+{"error":{"code":"CALLSIGN_INVALID","message":"Callsign must be 3-10 letters and digits, e.g. KE0ABC."}}
+[HTTP 400]
+
+## 4) PATCH /api/me 正例（ke0abc/dn70/general → 大写化落库，返回平铺 User）
+{"id":10,"email":"r85b-evidence-26127@example.com","name":"Ev Tester","callsign":"KE0ABC","grid":"DN70","license_class":"GENERAL","plan":"free","subscription":null,"has_migrated":false}
+[HTTP 200]
+
+## 5) POST /api/billing/cancel 无订阅 → 409 NO_SUBSCRIPTION
+{"error":{"code":"NO_SUBSCRIPTION","message":"No subscription to cancel."}}
+[HTTP 409]
+mock checkout confirm [HTTP 302]
+
+## 6) 订阅后 session.user.subscription
+{'plan': 'basic', 'status': 'active', 'period_end': '2027-10-29T14:11:41.749Z', 'canceled_at': None}
+
+## 7) POST /api/billing/cancel → 200 {status:canceled, period_end, canceled_at}（mock 立即生效）
+{"status":"canceled","period_end":"2027-10-29T14:11:41.749Z","canceled_at":"2026-10-29T14:11:41.909Z"}
+[HTTP 200]
+
+## 8) 取消后 /api/me entitlements：tier=free + readonly + export_until=+90d
+{'tier': 'free', 'access_mode': 'readonly', 'export_until': '2027-01-27T14:11:41.909Z'}
+
+## 9) 取消后 PATCH /api/me → 403 READ_ONLY + action upgrade /pricing
+{"error":{"code":"READ_ONLY","message":"Your account is read-only after cancellation. Resubscribe to keep editing.","action":{"kind":"upgrade","url":"/pricing"}}}
+[HTTP 403]
+
+## 10) 重复 cancel 幂等（同 canceled_at）
+{"status":"canceled","period_end":"2027-10-29T14:11:41.749Z","canceled_at":"2026-10-29T14:11:41.909Z"}
+[HTTP 200]

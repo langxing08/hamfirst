@@ -92,8 +92,10 @@
 ### POST /api/waitlist  `{email, source:"exam_result"|"log_placeholder"|"journey"}`
 v1 契约原样：非法 400 `EMAIL_INVALID`/`SOURCE_INVALID`；频控 429；重复邮箱幂等 200（首次 201，响应体一致不暴露存在性）。source=journey 为 v1.5 W2 预留（PRD §2.4）。
 
-### 账号（R8.5 已实做：Google OAuth 真+mock 同码）
-- `GET /api/me` → 200 `{user:{id,email,name,plan,license_class,callsign}, entitlements:{tier,access_mode,export_until,subscription}}`｜未登录 401 + action login
+### 账号（R8.5 已实做：Google OAuth 真+mock 同码；R8.5b 补用户侧三端点）
+- `GET /api/auth/session`（公开，R8.5b）→ 200 `{user:User}` ｜游客 401 `UNAUTHENTICATED`（**游客态非错误态**，前端 session.ts 按此降级，勿进 error 三态）｜非 GET/HEAD=405。User=`{id,email,name,callsign,grid,license_class:"TECHNICIAN"|"GENERAL"|"EXTRA"|null,plan,subscription:{plan,status,period_end,canceled_at}|null,has_migrated}`（license API 大写枚举↔DB 小写互转；has_migrated=users.meta 非空，migration 0006，local-migration 端点本体属待定项#2）
+- `GET /api/me`（登录）→ 200 `{...User 平铺, entitlements:{…}}`（User 字段平铺在顶层；entitlements 为既有消费者附加键）｜未登录 401 `LOGIN_REQUIRED`+action login
+- `PATCH /api/me`（登录·写+CSRF）`{callsign?,grid?,license_class?}` → 200 更新后 User（**平铺本体，无 user 包裹键**——前端 `res.json() as User` 口径）。400：`CALLSIGN_INVALID`（trim+大写化后 `^[A-Z0-9]{3,10}$`）/`GRID_INVALID`（`^[A-R]{2}\d{2}([A-X]{2})?$`）/`LICENSE_INVALID`（枚举；null/""=清除）。取消后（readonly）→ 403 `READ_ONLY`+action upgrade `/pricing`（§10.2：[会话·写] 统一拒）。空 body/无字段=400 `VALIDATION_FAILED`
 - `POST /api/auth/logout` → 200（清会话；mutating 需同源头）
 - `GET /api/auth/google/start?next=/path` → 302 Google authorize（state+PKCE S256+nonce；`hf_oauth_state` HttpOnly SameSite=Lax 10 分钟一次性）
   - **mock 模式**：`GOOGLE_CLIENT_ID` 缺位且 ENV_NAME=dev → 302 `/api/auth/mock/consent?state=…`（站内模拟 consent 页：email/name 表单→发 code→同形 callback 交换）。staging/prod 缺凭据=501 `NOT_READY`。真凭据到位=只改 env 零改码
@@ -107,6 +109,14 @@ v1 契约原样：非法 400 `EMAIL_INVALID`/`SOURCE_INVALID`；频控 429；重
 - `POST /api/webhooks/waffo`（无 CSRF，安全=HMAC 验签）：头 `Waffo-Signature: t=<unix_ts>,v1=<hmac_sha256_hex(t+"."+raw_body)>`，5 分钟时钟窗，`WAFFO_WEBHOOK_SECRET` 强制；缺 secret（凭据未配）=501。事件 `{id,type,created_at,data:{waffo_sub_id,user_id,tier?,billing_cycle?,period_end?,auto_renew?,refunded_at?}}`，type=`subscription.created|renewed|canceled|refunded`；按 id 幂等（重复 200 `{ok:true,duplicate:true}`）→ subscriptions 落库 + users.plan 缓存同步 + entitlements 即时生效
 - `GET /api/billing/refund-quote`（登录）：`{eligible,window_days:7,days_used,charged_amount,fee:{rate_percent:3.9,fixed:0.5,amount},refund_net,currency:"USD",subscription_status,access_mode,export_until}`——7 天窗口按已过完整天数（`elapsed < 7d`），days_used=当日计入（floor(elapsed)+1）；手续费=3.9%+$0.50/笔（老板 10-25 终裁）。无扣款留痕=404
 - `POST /api/dev/waffo-event {type, waffo_sub_id|user_id}`（dev only+CSRF）：注入 renewed/canceled/refunded 事件走同一 apply 链路（自测/联调用，不经签名）
+- `POST /api/billing/cancel`（登录+CSRF，R8.5b）→ 200 `{status:"canceled", period_end, canceled_at}`；无订阅=409 `NO_SUBSCRIPTION`；非 POST=405。**mock 模式（无 WAFFO_API_KEY 且 dev）立即生效**：与 webhook `subscription.canceled` 同一落地函数 `applyWaffoEvent`（同一幂等表留痕）→ tier free + readonly + export_until=canceled_at+90 天；已取消重复调用=200 原样（幂等，防双击）。真 `WAFFO_API_KEY` 环境=501 `NOT_READY`（取消转发 Waffo API 属 R11 联调落地）
+
+**R8.5b 契约差异说明（moshu-backend-contract-v1.md §3/§4/§8 对照）**
+1. `GET /api/me` 返回 `{...User 平铺, entitlements}`：契约 §4 为纯平铺 User；实做为**平铺 User + 附加 entitlements 键**（R8.5 既有消费者保留，平铺字段与契约逐字段一致）。`PATCH /api/me` 严格契约（纯平铺 User）
+2. 401 码双轨：`/api/auth/session` 用契约 §3 `UNAUTHENTICATED`（游客态专用）；其余会话端点沿用既有 `LOGIN_REQUIRED`+action login（ham-api-v1 既有口径，前端 401 一律按需登录处理）
+3. 取消后写拒绝码=契约 §8 `READ_ONLY`（带 action upgrade `/pricing`）；R8.7 日志工作台侧另有同义码 `READONLY_MODE`（未提交态），两码语义相同，R10 联调前收敛为一
+4. `has_migrated`：migration 0006 先落 `users.meta` 列作派生源（meta 非空=true）；local-migration 端点本体（§4.1）属待定项#2 后续任务
+5. 真 `WAFFO_API_KEY` 下 `POST /api/billing/cancel`=501：取消需转发 Waffo 取消 API，挂 R11 凭据联调；mock（dev）取消已全链路可用
 
 **entitlements 口径（前后端共同事实）**
 - 档位唯一事实源=`subscriptions` 表；`users.plan` 仅展示缓存（webhook 同步）。active→付费档全量；past_due→宽限至 period_end（工程口径）；canceled/refunded→**立即掉档 free + access_mode=readonly + export_until=canceled_at+90 天**（红线 §10.2）
