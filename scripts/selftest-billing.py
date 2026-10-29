@@ -232,11 +232,11 @@ def main() -> int:
     run_id = str(int(time.time()))
     ev = {"id": f"whsig_pos_{run_id}", "type": "subscription.created",
           "created_at": "2026-10-29T12:00:00Z",
-          "data": {"waffo_sub_id": "waffo_sig_real_sub_1", "user_id": uid, "tier": "pro",
+          "data": {"waffo_sub_id": f"waffo_sig_real_{run_id}", "user_id": uid, "tier": "pro",
                    "billing_cycle": "monthly", "period_end": "2026-11-29T00:00:00Z", "auto_renew": False}}
     raw = json.dumps(ev)
     st, r1, _ = c.json_req("POST", "/api/webhooks/waffo", json.loads(raw), headers={"Waffo-Signature": sig(raw)})
-    check("webhook 正签名 200 ok（pro 月付 created）", st == 200 and r1.get("ok") is True)
+    check("webhook 正签名 200 ok（pro 月付 created）", st == 200 and r1.get("ok") is True, f"st={st} r1={r1}")
     st, r2, _ = c.json_req("POST", "/api/webhooks/waffo", json.loads(raw), headers={"Waffo-Signature": sig(raw)})
     check("webhook 重复投递幂等 duplicate:true", st == 200 and r2.get("duplicate") is True)
 

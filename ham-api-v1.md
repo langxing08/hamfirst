@@ -1,8 +1,8 @@
-# hamfirst API v1（考证引擎阶段）— 墨枢 R8.1
+# hamfirst API v1（考证引擎+工具+账号订阅）— 墨枢 R8.1/R8.4/R8.5
 
-- 日期：2026-10-29｜卡：t_ff0fa669｜代码库：`/root/projects/hamfirst/`（Worker 源 `src/`，schema `migrations/`，题池 `data/pools/`）
+- 日期：2026-10-29｜卡：t_ff0fa669（R8.1）/t_c2982698（R8.4）/t_fad72d37（R8.5）｜代码库：`/root/projects/hamfirst/`（Worker 源 `src/`，schema `migrations/`，题池 `data/pools/`）
 - 真源：PRD `moce-prd-ham-v0.4.md`（§0-2 考试结构／§0-6~0-8 freemium+SEO+分档铁律／§2.4 waitlist／§2.5 配额／§4 数据模型／§6 架构）；v1 契约 `moshu-backend-contract-v1.md` §0/§1（waitlist/错误体/CSRF 原样承接）
-- 自测：`bash scripts/selftest.sh`（typecheck + migrate + seed + wrangler dev + 56 项断言全绿；证据 `selftest-evidence.log`）
+- 自测：`bash scripts/selftest.sh`（typecheck + migrate + seed + wrangler dev + R8.1 56 / R8.4 46 / R8.5 53 项断言全绿；证据 `selftest-*-last.log`）
 
 ## 0 全局约定
 
@@ -92,15 +92,30 @@
 ### POST /api/waitlist  `{email, source:"exam_result"|"log_placeholder"|"journey"}`
 v1 契约原样：非法 400 `EMAIL_INVALID`/`SOURCE_INVALID`；频控 429；重复邮箱幂等 200（首次 201，响应体一致不暴露存在性）。source=journey 为 v1.5 W2 预留（PRD §2.4）。
 
-### 账号（预告位，账号阶段实做）
-- `GET /api/me` → 200 `{user:{id,email,name,plan,license_class,callsign}}`｜未登录 401
-- `POST /api/auth/logout` → 200（清会话）
-- `GET /api/auth/google/start`、`GET /api/auth/google/callback` → 账号阶段上线（PRD §6 契约补丁预告）
-- `POST /api/dev/login {email,name}` → **仅 dev 环境**（staging/prod 404）：建桩用户+发会话，供前后端联调；桩用户 google_sub=`dev:<email>`，接真 OAuth 时同一行升级不迁移
+### 账号（R8.5 已实做：Google OAuth 真+mock 同码）
+- `GET /api/me` → 200 `{user:{id,email,name,plan,license_class,callsign}, entitlements:{tier,access_mode,export_until,subscription}}`｜未登录 401 + action login
+- `POST /api/auth/logout` → 200（清会话；mutating 需同源头）
+- `GET /api/auth/google/start?next=/path` → 302 Google authorize（state+PKCE S256+nonce；`hf_oauth_state` HttpOnly SameSite=Lax 10 分钟一次性）
+  - **mock 模式**：`GOOGLE_CLIENT_ID` 缺位且 ENV_NAME=dev → 302 `/api/auth/mock/consent?state=…`（站内模拟 consent 页：email/name 表单→发 code→同形 callback 交换）。staging/prod 缺凭据=501 `NOT_READY`。真凭据到位=只改 env 零改码
+- `GET /api/auth/callback?code&state` → 验 state（cookie 三方一致+KV 一次性）→ code 交换（真=Google token endpoint + id_token RS256/JWKS 验签 + iss/aud/exp/nonce/email_verified；mock=KV 一次性票据）→ upsert users（google_sub 唯一键；mock 账户=`mock:<email>`）→ 发 `hf_sess`（HttpOnly SameSite=Lax 30 天）→ 302 `next`（仅站内路径，防 open redirect）
+- `POST /api/dev/login {email,name}` → **仅 dev 环境**（staging/prod 404）：建桩用户+发会话；桩用户 google_sub=`dev:<email>`
+- 频控：auth 端点 10/min/IP
+
+### 订阅与计费（R8.5：定价真源+entitlements+Waffo 骨架）
+- `GET /api/billing/plans`（公开，定价唯一出口）：`{plans:{free:{price:0},basic:{price:4.9,unit:"USD/month",yearly_price:49},pro:{price:9.9,…,yearly_price:99}}, default_billing_cycle:"yearly", save_phrase:"Save 17% annually", refund:{window_days:7,fee_note:"processing fee applies"}}`——前端价格展示一律取此，不得本地写死（PRD §0-3 终值逐字一致）
+- `POST /api/billing/checkout {tier:"basic"|"pro", billing_cycle?, auto_renew?}`（登录+CSRF）：cycle 缺省=yearly、auto_renew 缺省=true（老板 10-25 终裁，勾选留痕入库）；→ 200 `{checkout_url, mock}`。真模式=`WAFFO_API_KEY` 就位后走 Waffo checkout API（R11 实测）；mock 模式=dev only 收银台页 `/api/billing/mock/checkout?token=`（15 分钟一次性票据），确认 POST `/api/billing/mock/checkout/confirm?token=` 按真实事件口径激活订阅
+- `POST /api/webhooks/waffo`（无 CSRF，安全=HMAC 验签）：头 `Waffo-Signature: t=<unix_ts>,v1=<hmac_sha256_hex(t+"."+raw_body)>`，5 分钟时钟窗，`WAFFO_WEBHOOK_SECRET` 强制；缺 secret（凭据未配）=501。事件 `{id,type,created_at,data:{waffo_sub_id,user_id,tier?,billing_cycle?,period_end?,auto_renew?,refunded_at?}}`，type=`subscription.created|renewed|canceled|refunded`；按 id 幂等（重复 200 `{ok:true,duplicate:true}`）→ subscriptions 落库 + users.plan 缓存同步 + entitlements 即时生效
+- `GET /api/billing/refund-quote`（登录）：`{eligible,window_days:7,days_used,charged_amount,fee:{rate_percent:3.9,fixed:0.5,amount},refund_net,currency:"USD",subscription_status,access_mode,export_until}`——7 天窗口按已过完整天数（`elapsed < 7d`），days_used=当日计入（floor(elapsed)+1）；手续费=3.9%+$0.50/笔（老板 10-25 终裁）。无扣款留痕=404
+- `POST /api/dev/waffo-event {type, waffo_sub_id|user_id}`（dev only+CSRF）：注入 renewed/canceled/refunded 事件走同一 apply 链路（自测/联调用，不经签名）
+
+**entitlements 口径（前后端共同事实）**
+- 档位唯一事实源=`subscriptions` 表；`users.plan` 仅展示缓存（webhook 同步）。active→付费档全量；past_due→宽限至 period_end（工程口径）；canceled/refunded→**立即掉档 free + access_mode=readonly + export_until=canceled_at+90 天**（红线 §10.2）
+- 权限位集中 `src/billing/entitlements.ts` `can(ent, feature)`，v1 位集：explanations_unlimited/wrong_question_loop/study_plan_14d/favorites_cloud_sync/streak/tools_advanced/freq_full_view=Basic；logbook_workbench/sync_services/voice_logging/rf_report/feedline_planning/poster_pdf=Pro（v1.5 接管消费）；adif_export=全档免费永不付费墙（AC3；readonly 模式开放至 export_until）
+- 深度解析门控已切 entitlements：basic/pro=无限；free=30 条/自然月（§2.5 口径不变）
 
 ## 3 数据与工程
 
-- D1 migrations：`0001_waitlist`（v1 承接）→ `0002_exam_engine`（users/sessions/anon_devices/pools/questions/exams/exam_answers/explanation_usage）→ `0003_reserved_v15`（qsos/sync_state/credentials/journeys/subscriptions/voice_usage/webhook_events 预留，列定义按 PRD §4.1 定稿，本阶段零读写）
+- D1 migrations：`0001_waitlist`（v1 承接）→ `0002_exam_engine`（users/sessions/anon_devices/pools/questions/exams/exam_answers/explanation_usage）→ `0003_reserved_v15`（qsos/sync_state/credentials/journeys/subscriptions/voice_usage/webhook_events，列定义按 PRD §4.1 定稿）→ `0004_billing`（R8.5：subscriptions 启用，补 last_charged_at/price_paid/refunded_at 扣款与退款留痕）
 - 题池导入管线：官方 PDF →（`frontend-src/pools/parse_pools.py`，三重校验 exit0）→ `data/pools/*.json` → `scripts/gen-seed.mjs` → `data/seed.sql` → `scripts/seed.sh`（本地；远端 R11 `--remote`）
 - R2：binding 已留（`BUCKET`），本阶段无对象写入（v1.5 语音速记/LoTW 大证书）
 - wrangler 三环境：base=dev；`[env.staging]` 独立 Worker+独立 D1（ADR-9）；`[env.production]` routes 注释锁定至 R10.5 老板闸口；`package.json deploy=exit 1`（勿改）；全部 id=PLACEHOLDER_R11
@@ -109,10 +124,11 @@ v1 契约原样：非法 400 `EMAIL_INVALID`/`SOURCE_INVALID`；频控 429；重
 ## 4 已知 TODO（不阻塞本阶段）
 
 1. 深度解析内容全池 NULL（501 口径已就位，写多少放多少，不计数）
-2. Google OAuth 实端点（账号阶段，PRD 开发顺序 #3）；L0→L1 localStorage→云迁移向导同阶段
-3. plan=basic/pro 的真实来源=Waffo 订阅 webhook（v1.5）；当前 plan 字段已就位，dev/staging 可 SQL 改档联调
+2. ~~Google OAuth 实端点~~ R8.5 已实做（真+mock 同码，凭据到位只改 env）；L0→L1 localStorage→云迁移向导归前端阶段
+3. ~~plan=basic/pro 的真实来源~~ R8.5 已切 Waffo webhook→subscriptions→entitlements（users.plan=缓存）；Waffo 真 checkout API 对账与订阅周期扣款实测=R11 凭据就位后（PRD §13-14 开口项）
 4. R11 回填 database_id/KV id/R2 bucket、申请 NOAA/pskreporter（墨帅清单）
 5. 未登录体验卷的 10 题计数以服务端设备 Cookie 为准（清 Cookie 可重置，与 PRD「localStorage 每设备、清缓存可重置，接受」口径一致；两端计数不互通由前端自行兜底显示）
+6. Waffo webhook 事件 schema 以 R11 实测为准微调（当前骨架 schema 已冻结自测口径；对不上只调 parseEvent 映射层）
 
 ## 5 bug 归属速查
 

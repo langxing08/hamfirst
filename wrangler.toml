@@ -99,3 +99,7 @@ run_worker_first = ["/api/*"]
 
 # Secrets（R11 经 wrangler secret put 注入，勿写进本文件；本地开发放 .dev.vars，已 gitignore）：
 #   RATELIMIT_SALT —— 频控加盐哈希（新盐，勿复用 .dev.vars 自测盐）
+#   GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET —— Google OAuth（R8.5；缺位 dev=mock client，staging/prod=501）
+#   GOOGLE_REDIRECT_URI —— 可选，缺省=请求 origin+/api/auth/callback（定域后可显式固定）
+#   WAFFO_WEBHOOK_SECRET —— Waffo webhook HMAC 验签（R8.5；缺位 webhook 501，有值强制验签）
+#   WAFFO_API_KEY / WAFFO_API_BASE —— Waffo checkout API（R8.5；缺位 dev=mock 收银台，staging/prod=501）
