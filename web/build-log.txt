@@ -1,3 +1,53 @@
+== build-log 2026-10-29T22:20:00+08:00 == R8.8 日志工作台（18 屏组态）==
+
+7 路由 + 3 组态分支（常态/满额/空态）= 冻结设计 logbook-v2 九组态 18 屏，全部可跑（mock 数据）。
+
+== 交付范围 ==
+- /logbook/（OVERVIEW：一行式+RECENT QSOS；?demo=seed|full|empty 触发冻结组态，真实首访=空态）
+- /logbook/new-entry/（FULL FORM / QUICK LINE / VOICE LOGGING [PRO] 三式，语音 mock 可演示）
+- /logbook/adif/（拖放解析预览+去重标记；EXPORT=就地真实下载 ADIF 3.1.4）
+- /logbook/sync/（四服务卡+SYNC ALL；LoTW/QRZ/eQSL/ClubLog 逐字）
+- /logbook/stats/（抽象热力网格+BANDS 条+DXCC+免费层入口卡）
+- /logbook/awards/（DXCC/WAS/POTA 进度条+入口卡）
+- /logbook/first-30-days/（里程碑列+当前周任务+Repeaterbook 深链新窗）
+- /log/、/log/first-30-days/、/log/* 客户端承接 → /logbook/（服务端 301 归 R9/R10 部署层）
+- 顶导 Logbook/footer TOOLS 组改指 /logbook/；顶导当前页高亮（wash 底+主色字+1px 描边）全站生效
+
+== typecheck / verify / build ==
+tsc --noEmit PASS（strict+noUnusedLocals）
+verify 三 PASS（硬编码色值 0 / 禁词 0 / Layout 单源）
+✓ built in 7.61s（css 58.58 kB / js 409.41 kB）
+
+== impeccable（双模式）==
+detect src/（regex）：74 files 无发现
+detect --cdp 9333（dev server 实渲染，root 无沙箱用外挂 headless chrome 绕行）：
+  首轮 10 项 → 字号 9 项已修（字段标签/表头/SOURCE 小标 10px→11px）
+  终轮仅剩 kicker-above-heading「LOGBOOK」，豁免：kicker+H1 为冻结设计包逐字结构且全站同构（R8.3/R8.6 同款 eyebrow-tag）
+
+== 视口溢出（CDP 1280/390 × 9 组态）==
+18/18 scrollWidth==clientWidth 零溢出。修复一处真实溢出：手机端 .wb 网格未换单列致 chips 行外溢（+max-width:899px 单列断点）。
+
+== 徽标计数（可见徽标 DOM 口径，设计包 §10 断言）==
+overview=3 entry=5 adif=4 sync=8 stats=4 awards=4 first30=3 full=4 empty=4 → 9/9 全等；手机抽查 overview/sync 同值。
+禁词+价格扫描：9 组态 innerText 零命中（free forever/always free/unlimited/guarantee/money-back/coming soon/$）。
+
+== 交互实测（console 0 错误）==
+一行式 Enter → 列表顶就地新行（7.200→40m 自动推波段，SOURCE=QUICK）；行点击展开补全字段
+VOICE 段 RECORD→LISTENING→DRAFT QSO→CONFIRM ✓；MORE ADIF FIELDS 折叠开合
+ADIF 真实样本预览：PARSED 2 QSOS · 1 FLAGGED AS DUPLICATES（call+date+time+band 命中）
+/log/* 三条承接实测；footer Logbook→/logbook/；First30 勾选 localStorage 持久化+Repeaterbook 新窗
+
+== 截图 ==
+web/screenshots/logbook/ 18 张（9 组态 × 1280/390，full-page @2x）
+
+== 与任务卡的偏差（以冻结设计包为准，已记录）==
+「SVG 世界图」→ 冻结稿=抽象热力网格（无地图无国界）；满额卡徽标任务卡写 BASIC → 冻结稿=PRO；
+统计/奖状数字=冻结 mock（本地计算管线随 R8.7 API 联调替换）；First30 Week1 文案=PRD §3.3 清单级最小落笔、Week3/4 无冻结任务文案仅示标题。
+
+== 遗留 ==
+云同步按钮（BASIC 徽标）与真实 OAuth/同步状态=阶段五接 R8.7 API；dist 本轮不随 commit（工作树含并行 lane 的 pricing 文案改动，防夹带，待其落地后统一重建）；服务端 /log/ 301 归部署层。
+
+════════════════════════
 == build-log 2026-10-29T19:40:00+08:00 == R8.3 工具簇（本轮收口）==
 
 本轮接续 run 152（页面实现完，迭代耗尽）：溢出修复 + RF 百分比精度 + 全量双视口截图 + 抽算复验。

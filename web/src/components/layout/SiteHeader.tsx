@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { NAV_GROUPS } from './nav'
 
 /**
@@ -6,9 +7,21 @@ import { NAV_GROUPS } from './nav'
  * 桌面=单行三分组（mono 组标签 + 菜单项链接）；
  * 手机=字标 + Sign in with Google + 汉堡（v8i 裁决：登录与汉堡并列顶栏，
  * 登录不收进抽屉）；抽屉=右 78% 宽白底 + 55% 遮罩。
+ * 当前页高亮（日志工作台设计包 §0 起全站生效）：wash 底+主色字+1px 主色描边。
  */
+function useCurrentHref(): string {
+  const { pathname } = useLocation()
+  return pathname
+}
+
+function isCurrent(pathname: string, href: string): boolean {
+  if (href === '/') return pathname === '/'
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
+
 export function SiteHeader() {
   const [open, setOpen] = useState(false)
+  const pathname = useCurrentHref()
 
   useEffect(() => {
     if (!open) return
@@ -36,7 +49,9 @@ export function SiteHeader() {
                 {g.items.map((it, i) => (
                   <span key={it.href}>
                     {i > 0 && <span className="sep">, </span>}
-                    <a href={it.href}>{it.label}</a>
+                    <a href={it.href} className={isCurrent(pathname, it.href) ? 'is-current' : ''}>
+                      {it.label}
+                    </a>
                   </span>
                 ))}
               </span>

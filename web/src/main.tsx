@@ -9,6 +9,7 @@ import './styles/ui.css'
 import './styles/home.css'
 import './styles/tools.css'
 import './styles/pricing.css'
+import './styles/logbook.css'
 import { HomePage } from './pages/HomePage'
 import { CalculatorsHub } from './pages/calculators/CalculatorsHub'
 import { DipolePage } from './pages/calculators/DipolePage'
@@ -36,6 +37,14 @@ import { PricingPage } from './pages/PricingPage'
 import { CheckoutPage } from './pages/CheckoutPage'
 import { AccountPage } from './pages/account/AccountPage'
 import { SubscriptionPage } from './pages/account/SubscriptionPage'
+import { OverviewPage } from './pages/logbook/OverviewPage'
+import { NewEntryPage } from './pages/logbook/NewEntryPage'
+import { AdifPage } from './pages/logbook/AdifPage'
+import { SyncPage } from './pages/logbook/SyncPage'
+import { StatsPage } from './pages/logbook/StatsPage'
+import { AwardsPage } from './pages/logbook/AwardsPage'
+import { First30Page } from './pages/logbook/First30Page'
+import { Navigate } from 'react-router-dom'
 
 const router = createBrowserRouter([
   { path: '/', element: <HomePage /> },
@@ -69,6 +78,17 @@ const router = createBrowserRouter([
   { path: '/checkout/', element: <CheckoutPage /> },
   { path: '/account/', element: <AccountPage /> },
   { path: '/account/subscription/', element: <SubscriptionPage /> },
+  // —— 日志工作台（R8.8；/log/ 旧占位路由 301 承接，跳转注释 v1 §1）——
+  { path: '/logbook/', element: <OverviewPage /> },
+  { path: '/logbook/new-entry/', element: <NewEntryPage /> },
+  { path: '/logbook/adif/', element: <AdifPage /> },
+  { path: '/logbook/sync/', element: <SyncPage /> },
+  { path: '/logbook/stats/', element: <StatsPage /> },
+  { path: '/logbook/awards/', element: <AwardsPage /> },
+  { path: '/logbook/first-30-days/', element: <First30Page /> },
+  { path: '/log/', element: <Navigate to="/logbook/" replace /> },
+  { path: '/log/first-30-days/', element: <Navigate to="/logbook/first-30-days/" replace /> },
+  { path: '/log/*', element: <Navigate to="/logbook/" replace /> },
   { path: '*', element: <NotFoundPage /> },
 ])
 

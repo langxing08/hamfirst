@@ -61,8 +61,19 @@
   font-weight: 600;
   color: var(--color-text);
 }
-.nav-group__items a { text-decoration: none; transition: color 0.15s ease; }
+.nav-group__items a {
+  text-decoration: none;
+  transition: color 0.15s ease;
+  /* 当前页高亮（wash 底+主色字+1px 描边）：所有链接恒定同盒位，高亮不跳版 */
+  padding: 3px 8px;
+  border: 1px solid transparent;
+}
 .nav-group__items a:hover { color: var(--color-primary-text); }
+.nav-group__items a.is-current {
+  background: var(--color-wash);
+  color: var(--color-primary-text);
+  border-color: var(--color-primary);
+}
 .nav-group__items .sep { color: var(--color-muted); font-weight: 500; margin: 0 2px; }
 
 /* 顶栏右侧 */

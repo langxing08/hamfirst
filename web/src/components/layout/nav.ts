@@ -28,7 +28,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Frequencies', href: '/ham-radio/frequencies/' },
       { label: 'Band Plan', href: '/ham-radio/band-plan/' },
       { label: 'Propagation', href: '/propagation/' },
-      { label: 'Logbook', href: '/log/' },
+      { label: 'Logbook', href: '/logbook/' },
     ],
   },
   {
@@ -66,6 +66,7 @@ export const FOOTER_GROUPS: FooterGroup[] = [
       { label: 'Phonetic', href: '/phonetic-alphabet/' },
       { label: 'Frequencies', href: '/ham-radio/frequencies/' },
       { label: 'Band Plan', href: '/ham-radio/band-plan/' },
+      { label: 'Logbook', href: '/logbook/' },
     ],
   },
   {
