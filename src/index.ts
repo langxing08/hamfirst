@@ -18,6 +18,7 @@ import { handleStats } from "./logbook/stats";
 import { handleAdifExport, handleAdifImport } from "./logbook/adif-api";
 import { handleSyncOverview, handleSyncQueue, handleSyncRun, handleSyncCredPut, handleSyncCredDelete, SYNC_SERVICES } from "./logbook/sync";
 import { handleVoiceUsage } from "./logbook/voice";
+import { handleSitemap, handleRobots } from "./seo/sitemap";
 import {
   handlePools,
   handleExamStart,
@@ -51,6 +52,9 @@ const SYNC_CRED_RE = /^\/api\/logbook\/sync\/credentials\/([a-z]+)$/;
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const path = new URL(request.url).pathname;
+    // --- R9.2 SEO：sitemap/robots 由 Worker 按环境生成（run_worker_first 已含此二路径） ---
+    if (path === "/sitemap.xml") return await handleSitemap(request, env);
+    if (path === "/robots.txt") return await handleRobots(request, env);
     if (!path.startsWith("/api/")) {
       // 静态层兜底（正常情况下 assets 层先行，此处仅 run_worker_first 未覆盖时的安全网）
       return env.ASSETS.fetch(request);

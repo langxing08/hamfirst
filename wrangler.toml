@@ -32,7 +32,7 @@ VERSION = "dev-local"
 [assets]
 directory = "./public"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/sitemap.xml", "/robots.txt"]
 
 # ---- staging（独立 Worker + 独立 D1，ADR-9 工程红线）----
 [env.staging]
@@ -63,7 +63,7 @@ VERSION = "staging-r8"
 [env.staging.assets]
 directory = "./public"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/sitemap.xml", "/robots.txt"]
 
 # ---- production（R10.5 老板闸口 + 域名 DNS 就绪后才可部署）----
 [env.production]
@@ -92,11 +92,12 @@ bucket_name = "hamfirst-assets"
 [env.production.vars]
 ENV_NAME = "production"
 VERSION = "prod-unreleased"
+SITE_BASE_URL = "https://hamfirst.com"   # R9.2：sitemap <loc>/robots Sitemap 绝对域名（dev/staging 缺位=请求 origin）
 
 [env.production.assets]
 directory = "./public"
 not_found_handling = "404-page"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/sitemap.xml", "/robots.txt"]
 
 # Secrets（R11 经 wrangler secret put 注入，勿写进本文件；本地开发放 .dev.vars，已 gitignore）：
 #   RATELIMIT_SALT —— 频控加盐哈希（新盐，勿复用 .dev.vars 自测盐）

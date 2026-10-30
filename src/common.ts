@@ -19,6 +19,9 @@ export interface Env {
   VERSION?: string;
   /** R8.7 同步中心：凭据加密主密钥（Workers Secret；缺位 dev=本地派生桩自测，staging/prod=501） */
   SYNC_MASTER_KEY?: string;
+  /** R9.2 SEO：<loc>/Sitemap 绝对域名；生产 [env.production.vars] 注入 https://hamfirst.com，
+   *  dev/staging 缺位 → 用请求 origin（staging workers.dev 自动正确） */
+  SITE_BASE_URL?: string;
   ASSETS: Fetcher;
 }
 
