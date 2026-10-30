@@ -5,8 +5,8 @@ import { PRIMARY_NAV, type NavEntry, type NavItem } from './nav'
 /**
  * 顶部导航 · 全站唯一实现（R8.2 起；R8.13 依 R8.12 墨影 IA 表重构）
  * 桌面（≥900px）= logo + 一级 5 项（Tools/Learn hover+click 下拉）+
- *   右 Sign in with Google + Start free test CTA；
- * 手机 = logo + Sign in with Google + 汉堡（v8i：登录不收进抽屉）；
+ *   右 Sign in + Start free test CTA；
+ * 手机 = logo + Sign in + 汉堡（v8i：登录不收进抽屉）；
  *   抽屉 78% 右滑 + 手风琴分组 + 底部 Start free test 全宽 CTA。
  * 当前页高亮（全站约定）：wash 底+主色字+1px 主色描边。
  */
@@ -240,13 +240,14 @@ function NavDrawer({ onClose, pathname }: { onClose: () => void; pathname: strin
 }
 
 /**
- * Sign in with Google · 全站唯一登录入口（登录/注册合一，站内不出现独立注册流程字样）。
+ * Sign in · 全站唯一登录入口（登录/注册合一，站内不出现独立注册流程字样）。
  * R8.6 起接契约端点 /api/auth/google/start（302 → Google 授权页；后端 R8 阶段三接入）。
+ * R8.13b：入口文案仅 “Sign in”（老板 10-30 裁定）；Google 品牌留在点开后的登录卡/授权页。
  */
 export function SignInButton() {
   return (
     <a className="btn btn--signin" data-signin="" href="/api/auth/google/start">
-      Sign in with Google
+      Sign in
     </a>
   )
 }
