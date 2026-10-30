@@ -504,7 +504,11 @@ function QuizScreen({
               <span className="q-cite__answer">
                 Answer: {correctOpt} — {correctOpt ? q.options[correctOpt] : null}
               </span>
-              <span className="q-cite__ref">Per FCC rules (47 CFR §{a.ref})</span>
+              <span className="q-cite__ref">
+                {(a.ref ?? '').trim()
+                  ? `Per FCC rules (47 CFR §${a.ref})`
+                  : 'Per FCC rules (47 CFR Part 97)'}
+              </span>
             </div>
           </>
         ) : null}

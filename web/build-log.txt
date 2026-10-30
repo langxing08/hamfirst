@@ -247,3 +247,22 @@ account/subscription：游客态诚实渲染（无后端不造数据）；页头
      "Could not load this exam."（不造数据；后端上线后 401 走登录墙分支）
    · /practice-exam/ → /practice-exam/technician/ 重定向 ✓
 遗留：后端 /api/exams*、/api/readiness、explanation 端点联调（R9+）；sitemap 三 URL 归 SEO 卡。
+追加（R8.10 收口，含后端联调实测）：
+6) wrangler dev 本地全栈实测（D1 本地已 migrations+seed：tech 409/gen 423/extra 599）：
+   · 未登录 10 题全流程：Start→逐题作答（判定+Answer+条文出处）→交卷→结果屏
+     score "2 / 10 CORRECT"（盲选 A）、对照块逐字
+     "35 QUESTIONS|FCC POOL T1–T0|26 TO PASS|MINIMUM THRESHOLD|74% NEEDED|STANDARD BENCHMARK"
+     +脚注 "Passing line per FCC rules (47 CFR §97.503)"、弱章槽游客冻结文案、
+     Practice session 标签、复盘链接 exam_id 透传 ✓
+   · 条文出处 ref 空串回退：题库 1237/1431 题无 ref，实测同卷出现
+     "§97.301(e)"/"§97.3(a)(13)" 与回退 "Part 97" 两态 ✓（本卡修复：
+     ExamPage/ExamReviewPage 空引用落 47 CFR Part 97 总引，不出空 §）
+   · 二次开卷 → 401 TRIAL_USED → 交互后落墙 "Sign in to keep practicing"
+     （TRIAL RUN COMPLETE + 三 benefits + free account · no credit card）✓
+   · 复盘页游客 → 401 LOGIN_REQUIRED → 登录墙 "Sign in to see your review"
+     （REVIEW IS A MEMBER FEATURE）✓
+   · CSRF（Origin 同源）浏览器态全通过，curl 无 Origin 被拒=预期
+7) 截图 web/screenshots/r8-10/ 7 张：tech start/q1 判定+解析锁/TRIAL_USED 墙/结果屏/
+   review 登录墙、extra start 桌面、general start 390px 移动。
+8) 复验：npx tsc --noEmit exit 0；npm run build PASS；verify 三 PASS；check-links DEAD=0。
+遗留：登录态 readiness ok 态与解析配额 403 态需 R9 OAuth 联调后复验（游客态三墙已实测）。

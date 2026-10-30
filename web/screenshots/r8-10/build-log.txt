@@ -1,0 +1,3 @@
+更正：p-tech-review-notfound.png 为无考试 cookie 的 404 态（后端 loadExamForCaller 先于鉴权，
+游客无该卷即 404 → 前端错误条）；登录墙 401 LOGIN_REQUIRED 态为带卷 cookie 的交互会话 DOM 实测
+（title "Sign in to see your review"），无头 CLI 无 cookie 不可复现该态。

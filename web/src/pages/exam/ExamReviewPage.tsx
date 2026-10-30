@@ -12,6 +12,12 @@ import { getReview, type ReviewResult } from '../../lib/examApi'
  * 未带 exam_id 的直达访问：不算内容墙（页面能索引），但无内容可放，引导回考试页。
  */
 
+/** 条文出处行：题库 ref 多为空串（1237/1431），空则落到 Part 97 总引 */
+function refLine(ref: string | null | undefined): string {
+  const r = (ref ?? '').trim()
+  return r ? `Per FCC rules (47 CFR §${r})` : 'Per FCC rules (47 CFR Part 97)'
+}
+
 export function ExamReviewPage() {
   const { level: levelParam } = useParams()
   const level: ExamLevel = isExamLevel(levelParam) ? levelParam : 'technician'
@@ -164,7 +170,7 @@ function ReviewBody({ level, data }: { level: ExamLevel; data: ReviewResult }) {
               <span className="q-cite__answer">
                 Answer: {q.correct_option} — {q.options[q.correct_option]}
               </span>
-              <span className="q-cite__ref">Per FCC rules (47 CFR §{q.ref})</span>
+              <span className="q-cite__ref">{refLine(q.ref)}</span>
             </div>
           </section>
         )
