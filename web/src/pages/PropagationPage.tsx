@@ -5,38 +5,58 @@ import { SectionHead, ChipGroup } from '../components/ui/Tools'
 import { useImeInput } from '../lib/ime'
 import {
   BAND_BOARD,
-  BOARD_UPDATED,
   SOLAR_NUMBERS,
   TECH_GO_ROWS,
   TECH_GO_FOOTNOTE,
   GENERAL_GO_ROWS,
   GENERAL_GO_FOOTNOTE,
   type BandBoardRow,
-  type LicenseGoRow,
+  type BandState,
   type SolarNumber,
-  type PropagationPayload,
+  type PropagationApiPayload,
 } from '../data/propagation'
 
 type License = 'TECHNICIAN' | 'GENERAL' | 'EXTRA'
+type LiveStatus = 'loading' | 'live' | 'sample'
 
-/** /api/propagation（R7 契约）拉取；失败回退 R5.15 静态冻结值 */
-async function loadBoard(): Promise<{
+/** fetched_at ISO → "HH:MM UTC"（保留 API 的真实更新时间展示） */
+function fmtUpdated(iso: string | null): string | null {
+  if (!iso) return null
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  const hh = String(d.getUTCHours()).padStart(2, '0')
+  const mm = String(d.getUTCMinutes()).padStart(2, '0')
+  return `${hh}:${mm} UTC`
+}
+
+/**
+ * /api/propagation（src/api/propagation.ts R8.4 实现）拉真数据：
+ * bands→Band Board 13 行（Open/Fair/Closed→OPEN/FAIR/CLOSED，reason 作 WHY NOW），
+ * indices→SOLAR FLUX / K-INDEX / A-INDEX 真值。缺字段（null）以 '—' 占位。
+ * 请求失败或 bands 缺失 → 返回 null，页面回落静态样张并明确标注非实时。
+ */
+async function loadLive(): Promise<{
   board: BandBoardRow[]
   solar: SolarNumber[]
-  techRows: LicenseGoRow[]
-  generalRows: LicenseGoRow[]
+  updatedAt: string | null
 } | null> {
   try {
     const res = await fetch('/api/propagation', { headers: { Accept: 'application/json' } })
     if (!res.ok) return null
-    const data = (await res.json()) as PropagationPayload
-    if (!Array.isArray(data.board) || data.board.length === 0) return null
-    return {
-      board: data.board,
-      solar: data.solar ?? SOLAR_NUMBERS,
-      techRows: data.techRows ?? TECH_GO_ROWS,
-      generalRows: data.generalRows ?? GENERAL_GO_ROWS,
-    }
+    const data = (await res.json()) as PropagationApiPayload
+    if (!Array.isArray(data.bands) || data.bands.length === 0) return null
+    const board: BandBoardRow[] = data.bands.map((b) => ({
+      band: b.band,
+      state: b.state.toUpperCase() as BandState,
+      why: b.reason,
+    }))
+    const idx = data.indices
+    const vals: (number | null)[] = idx ? [idx.sfi, idx.kIndex, idx.aIndex] : [null, null, null]
+    const solar: SolarNumber[] = SOLAR_NUMBERS.map((s, i) => ({
+      ...s,
+      value: vals[i] === null || vals[i] === undefined ? '—' : String(vals[i]),
+    }))
+    return { board, solar, updatedAt: data.fetched_at }
   } catch {
     return null
   }
@@ -49,20 +69,23 @@ function StateDot({ state }: { state: string }) {
 export function PropagationPage() {
   const [board, setBoard] = useState<BandBoardRow[]>(BAND_BOARD)
   const [solar, setSolar] = useState<SolarNumber[]>(SOLAR_NUMBERS)
-  const [techRows, setTechRows] = useState<LicenseGoRow[]>(TECH_GO_ROWS)
-  const [generalRows, setGeneralRows] = useState<LicenseGoRow[]>(GENERAL_GO_ROWS)
   const [license, setLicense] = useState<License>('TECHNICIAN')
+  const [liveStatus, setLiveStatus] = useState<LiveStatus>('loading')
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null)
     const [gridSet, setGridSet] = useState('')
-  const gridInput = useImeInput({ clean: (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, '') })
+    const gridInput = useImeInput({ clean: (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, '') })
 
   useEffect(() => {
     let alive = true
-    void loadBoard().then((d) => {
-      if (alive && d) {
+    void loadLive().then((d) => {
+      if (!alive) return
+      if (d) {
         setBoard(d.board)
         setSolar(d.solar)
-        setTechRows(d.techRows)
-        setGeneralRows(d.generalRows)
+        setUpdatedAt(d.updatedAt)
+        setLiveStatus('live')
+      } else {
+        setLiveStatus('sample')
       }
     })
     return () => {
@@ -70,7 +93,7 @@ export function PropagationPage() {
     }
   }, [])
 
-  const rows = license === 'TECHNICIAN' ? techRows : license === 'GENERAL' ? generalRows : generalRows
+  const rows = license === 'TECHNICIAN' ? TECH_GO_ROWS : license === 'GENERAL' ? GENERAL_GO_ROWS : GENERAL_GO_ROWS
   const footnote =
     license === 'TECHNICIAN' ? TECH_GO_FOOTNOTE : license === 'GENERAL' ? GENERAL_GO_FOOTNOTE : null
 
@@ -109,7 +132,13 @@ export function PropagationPage() {
                 ))}
               </tbody>
             </table>
-            <p className="table-note mono">{BOARD_UPDATED}</p>
+            {liveStatus === 'live' ? (
+              <p className="table-note mono">
+                {updatedAt ? `Updated ${fmtUpdated(updatedAt)} · refreshes every 30 min.` : 'Updated every 30 min.'}
+              </p>
+            ) : liveStatus === 'sample' ? (
+              <p className="table-note mono">Live data unavailable - showing a sample board, not current conditions.</p>
+            ) : null}
           </div>
         </div>
 

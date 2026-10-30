@@ -146,7 +146,7 @@ export function FrequencyCard(props: {
 export function Readout(props: {
   active: boolean
   resonant?: boolean
-  cells: { label: string; ft: string; m: string; sub?: string }[]
+  cells: { label: string; ft: string; m: string; sub?: string; unit?: string }[]
   emptyHint?: string
   statusOverride?: string
 }) {
@@ -165,7 +165,9 @@ export function Readout(props: {
             <p className="readout-cell__label mono">{c.label}</p>
             <p className="readout-cell__ft mono">
               {c.ft}
-              {c.ft !== '—' ? <span className="readout-cell__unit"> ft</span> : null}
+              {c.ft !== '—' && c.unit !== '' ? (
+                <span className="readout-cell__unit"> {c.unit ?? 'ft'}</span>
+              ) : null}
             </p>
             {c.sub ? <p className="readout-cell__sub mono">{c.sub}</p> : <p className="readout-cell__m mono">{c.m}</p>}
           </div>

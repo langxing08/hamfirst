@@ -67,10 +67,26 @@ export const GENERAL_GO_ROWS: LicenseGoRow[] = [
 export const GENERAL_GO_FOOTNOTE =
   'General and Extra work the full board above - Extra adds 160 m, 60 m and the low ends.'
 
-/** /api/propagation 返回体（R7 契约）——与上方静态值同构 */
-export interface PropagationPayload {
-  board: BandBoardRow[]
-  solar: SolarNumber[]
-  techRows: LicenseGoRow[]
-  generalRows: LicenseGoRow[]
+/** /api/propagation 实际返回体（src/api/propagation.ts R8.4 实现，R9.1 对齐） */
+export interface SolarIndicesPayload {
+  sfi: number | null
+  kIndex: number | null
+  aIndex: number | null
+  fetchedAt: string
+}
+
+export interface BandConditionPayload {
+  band: string
+  state: 'Open' | 'Fair' | 'Closed'
+  reason: string
+}
+
+export interface PropagationApiPayload {
+  fetched_at: string | null
+  indices: SolarIndicesPayload | null
+  bands: BandConditionPayload[] | null
+  cached?: boolean
+  stale?: boolean
+  degraded?: boolean
+  notice?: string
 }

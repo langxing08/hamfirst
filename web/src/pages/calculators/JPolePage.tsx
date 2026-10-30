@@ -96,14 +96,16 @@ export function JPolePage() {
               },
               {
                 label: 'FEEDPOINT ABOVE BASE',
-                ft: result ? `${result.feedpointFromBottomIn.toFixed(2)} in` : '—',
+                ft: result ? result.feedpointFromBottomIn.toFixed(2) : '—',
                 m: '',
+                unit: 'in',
                 sub: 'λ/40 — starting point',
               },
               {
                 label: 'ELEMENT SPACING',
-                ft: result ? '45 mm' : '—',
+                ft: result ? '45' : '—',
                 m: '',
+                unit: 'mm',
                 sub: 'not critical · 45 mm on 2 m',
               },
             ]}
