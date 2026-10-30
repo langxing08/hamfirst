@@ -1,0 +1,19 @@
+== 0. 生成器 freshness（重跑生成器后 git diff 必须为空） ==
+  ok  gen-public-routes rerun
+  ok  manifest fresh (no drift vs web/src/main.tsx)
+== 1. 起 wrangler dev ==
+== 2. /sitemap.xml ==
+  ok  Content-Type is xml
+  ok  urlset skeleton
+  ok  loc count == 43 (manifest)
+  ok  loc uses request origin (dev default)
+  ok  no private/trade path in sitemap
+  ok  every loc returns 200 (43 URLs)
+== 3. /robots.txt ==
+  ok  robots Content-Type text/plain
+  ok  robots Sitemap absolute URL (env origin)
+  ok  robots Sitemap line NOT commented
+  ok  robots allows all + disallows private
+  ok  static robots.txt removed (served by worker only)
+
+== selftest-seo: 13 pass / 0 fail ==
