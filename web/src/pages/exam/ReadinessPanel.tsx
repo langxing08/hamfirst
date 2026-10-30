@@ -88,7 +88,7 @@ export function ReadinessPanel({ level, plan }: { level: ExamLevel; plan: Plan }
                 Upgrade to Basic →
               </a>
               <p className="rd-guide__micro">
-                Your latest score and the passing line stay free.
+                Your latest score and the passing line remain visible on every plan.
               </p>
             </div>
           ) : null}

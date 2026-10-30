@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { Button } from '../../components/ui/Button'
@@ -8,6 +8,7 @@ import {
   chapterOf,
   findChapter,
   isExamLevel,
+  structureLine,
   type ExamLevel,
 } from '../../data/exams'
 import { fetchSessionState, SIGNIN_URL, type SessionState } from '../../lib/session'
@@ -16,6 +17,7 @@ import {
   createExam,
   finishExam,
   getExplanation,
+  type AnswerJudge,
   type FinishResult,
   type OptionKey,
   type QuestionOut,
@@ -147,11 +149,7 @@ export function ExamPage() {
     }
     setBusy(true)
     try {
-      const judge = (await answerQuestion(exam.id, q.id, opt)) as {
-        correct: boolean
-        correct_option: OptionKey
-        ref: string
-      }
+      const judge = (await answerQuestion(exam.id, q.id, opt)) as AnswerJudge
       setAnswers((a) => ({
         ...a,
         [q.id]: {
@@ -352,7 +350,7 @@ function StartScreen({
               </Button>
             </div>
           </div>
-          <p className="exam-structure">{`Real FCC exam format: ${def.questions} questions, ${def.passMark} to pass`}</p>
+          <p className="exam-structure">{structureLine(level)}</p>
 
           <div id="chapters">
             <p className="chapters-head">PRACTICE BY CHAPTER — 10 CHAPTERS</p>
@@ -417,6 +415,7 @@ function QuizScreen({
   const judged = Boolean(a?.correctOption)
   const last = idx === exam.questions.length - 1
   const chapter = findChapter(level, chapterOf(q.id))
+  const correctOpt = judged ? (a.correctOption as OptionKey) : null
   const mm = String(Math.floor(elapsed / 60)).padStart(2, '0')
   const ss = String(elapsed % 60).padStart(2, '0')
 
@@ -503,7 +502,7 @@ function QuizScreen({
             </div>
             <div className="q-cite">
               <span className="q-cite__answer">
-                Answer: {a.correctOption} — {q.options[a.correctOption]}
+                Answer: {correctOpt} — {correctOpt ? q.options[correctOpt] : null}
               </span>
               <span className="q-cite__ref">Per FCC rules (47 CFR §{a.ref})</span>
             </div>
@@ -556,7 +555,7 @@ function ExplanationPanel({ qid, session }: { qid: string; session: SessionState
       .catch((err) => {
         const fail = (err as { fail?: { code?: string; message?: string } }).fail
         if (!alive || !fail) return
-        if (fail.code === 'QUOTA_EXCEEDED') setQuotaMsg(fail.message)
+        if (fail.code === 'QUOTA_EXCEEDED') setQuotaMsg(fail.message ?? 'Monthly limit reached.')
         // NOT_READY（501，解析未写）不计数不展示——面板隐藏，不留占位残渣
       })
     return () => {
@@ -692,7 +691,7 @@ function ResultsScreen({
           Review wrong answers
         </a>
         <button type="button" className="btn exam-btn-quiet" onClick={onShare}>
-          Share result{shared ? '' : ''}
+          Share result
         </button>
         {shared ? <span className="copied-note">Copied ✓</span> : null}
         <button type="button" className="btn exam-btn-quiet" onClick={onRetry}>
@@ -714,6 +713,19 @@ function WeakChaptersSlot({
   isGuest: boolean
 }) {
   const def = LEVEL_DEFS[level]
+  const rows = finished.per_sub
+    .map((s) => {
+      const ch = findChapter(level, s.sub)
+      return {
+        sub: s.sub,
+        name: ch?.name ?? '',
+        accuracy: s.answered ? s.correct / s.answered : 0,
+        answered: s.answered,
+      }
+    })
+    .filter((r) => r.answered > 0)
+    .sort((a, b) => a.accuracy - b.accuracy)
+
   if (isGuest) {
     return (
       <section className="weak-slot" aria-label="Weak chapters">
@@ -733,23 +745,6 @@ function WeakChaptersSlot({
       </section>
     )
   }
-
-  const rows = useMemo(
-    () =>
-      finished.per_sub
-        .map((s) => {
-          const ch = findChapter(level, s.sub)
-          return {
-            sub: s.sub,
-            name: ch?.name ?? '',
-            accuracy: s.answered ? s.correct / s.answered : 0,
-            answered: s.answered,
-          }
-        })
-        .filter((r) => r.answered > 0)
-        .sort((a, b) => a.accuracy - b.accuracy),
-    [finished, level],
-  )
 
   return (
     <section className="weak-slot" aria-label="Chapter breakdown">

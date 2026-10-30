@@ -175,3 +175,51 @@ typecheck/build PASS、verify 三项 PASS、impeccable regex 0 findings、渲染
 ### 遗留
 - 登录态页面（账户表单/订阅管理已登录态）需 R9 联调后端 OAuth 后复验；当前静态预览渲染游客态
 - Waffo checkout_url 跳转、取消 API 落库：待墨枢阶段三实现后联调
+
+# R8.10 增补 — 考试模拟器三级页前端（2026-10-30，t_c644cdda）
+
+## A7. 新增路由（main.tsx「考试模拟器」段）
+| 路由 | 页面 | 说明 |
+|---|---|---|
+| /practice-exam/:level/ | ExamPage | level=technician\|general\|extra（非法值回退 technician）；单页三态：未开始→做题中→结果 |
+| /practice-exam/:level/review/ | ExamReviewPage | ?exam_id=… 登录专属复盘；401 LOGIN_REQUIRED=页内登录墙（真实独立路由，非 SPA fallback 墙） |
+| /practice-exam/ | Navigate | 301 承接到 /practice-exam/technician/（hero/导航既有入口直达） |
+
+做题态不新开 URL、?mode= 不做（防 SEO 碎片，跳转注释 v1 口径）。
+
+## A8. 新增源码
+- src/data/exams.ts —— 三级数据唯一真源：章码/池数/考题数/及格线全部冻结（practice-exam-v2 +
+  ge-design-package-v1 §2.2；47 CFR §97.503：Tech/Gen 35-26 / Extra 50-37，均 74%）。
+  桌面章卡=池有效题数（pool），手机行=每章考题数（examQs，求和=整卷题数）——两数字含义不同，字段显式区分。
+- src/lib/examApi.ts —— 考试引擎客户端（ham-api-v1.md 全端点）：错误信封 {error:{code,message,action}}
+  统一抛 ExamApiError；额度静默硬性（无 remaining/count_used 展示）。
+- src/pages/exam/ExamPage.tsx —— 三态主页面：模式双卡（35/50 题整卷 vs 按章训练）、十章索引
+  （桌面 5×2 卡 / 手机行式双布局）、答题（trial/practice 即时判定+条文出处；exam 盲作答+计时读数）、
+  结果屏（就绪度仪表+成绩卡+对照块+弱章槽+复盘/分享）。游客=10 题体验卷；TRIAL_USED 401=
+  交互后落墙（冻结文案），非 URL 墙。
+- src/pages/exam/ReadinessPanel.tsx —— 就绪度仪表三态：ok=YOU 游标+26 TO PASS 刻度+白话结论+
+  弱章锚点；locked（<3 场）=虚线槽+"Practice N more exams to unlock"（不虚标）；
+  Score history/Chapter detail 前置 BASIC 徽标：free 点击=升级引导卡（禁暗门），basic/pro=就地展开。
+- src/pages/exam/ExamReviewPage.tsx —— 逐题回放（对错标记+Answer+47 CFR 条文出处）。
+- src/styles/exam.css —— 考试簇样式（零色值全 token，零圆角，<768px 显式双视口声明）。
+
+## A9. 交互/契约口径
+- 解析面板：游客=模糊占位+登录锁；登录=按题取 GET /api/questions/:id/explanation，
+  501 NOT_READY=未写不计数→面板整体隐藏（不留占位残渣）；403 QUOTA_EXCEEDED=后端 message+升级按钮。
+- 结果屏对照块逐字：{N} QUESTIONS/FCC POOL T1–T0、{passMark} TO PASS/MINIMUM THRESHOLD、
+  74% NEEDED/STANDARD BENCHMARK；脚注 Passing line per FCC rules (47 CFR §97.503)。
+- 弱章槽：游客=登录引导（冻结文案"Sign in to see which of the 10 chapters…"）；登录=本场逐章热力
+  （finish.per_sub，<75% 红 / 75–89% 主色 / ≥90% 绿）。
+- Share= navigator.share 回退剪贴板 + Copied ✓ 2s（轻反馈，无确认弹窗）。
+- 禁词扫描注意：guide 卡微文案不得写 "stay free"（check-tokens BANNED，已改 "remain visible on every plan"）。
+
+## A10. R8.10 验证
+见 build-log.txt「R8.10」段：typecheck 0 错（含修净 master 带入的 ExamPage WIP L506/L559 两处 TS 红）、
+build PASS、verify 三 PASS、check-links DEAD=0（:param 路由匹配升级，PENDING 豁免已删）、
+浏览器实测 4 屏（Tech/General/Extra start 双视口 + review 墙 + /practice-exam/ 重定向）。
+
+## A11. 遗留/移交
+- 全流程联调：需后端 /api/exams* /api/readiness /api/questions/:id/explanation 上线后复验
+  （当前静态预览为游客态诚实降级）。
+- ReadinessPanel 的 plan 取自 session.user.plan；订阅档位回显依赖 /api/me 契约字段（R9 联调）。
+- sitemap/robots 的 /practice-exam/* 三 URL：归 SEO 卡（本卡仅路由落地 + 站内链接全通）。

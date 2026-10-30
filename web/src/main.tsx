@@ -11,6 +11,7 @@ import './styles/tools.css'
 import './styles/pricing.css'
 import './styles/logbook.css'
 import './styles/docs.css'
+import './styles/exam.css'
 import { HomePage } from './pages/HomePage'
 import { CalculatorsHub } from './pages/calculators/CalculatorsHub'
 import { DipolePage } from './pages/calculators/DipolePage'
@@ -49,6 +50,8 @@ import { SyncPage } from './pages/logbook/SyncPage'
 import { StatsPage } from './pages/logbook/StatsPage'
 import { AwardsPage } from './pages/logbook/AwardsPage'
 import { First30Page } from './pages/logbook/First30Page'
+import { ExamPage } from './pages/exam/ExamPage'
+import { ExamReviewPage } from './pages/exam/ExamReviewPage'
 import { AboutPage } from './pages/legal/AboutPage'
 import { ContactPage } from './pages/legal/ContactPage'
 import { DisclaimersPage } from './pages/legal/DisclaimersPage'
@@ -104,6 +107,10 @@ const router = createBrowserRouter([
   { path: '/log/', element: <Navigate to="/logbook/" replace /> },
   { path: '/log/first-30-days/', element: <Navigate to="/logbook/first-30-days/" replace /> },
   { path: '/log/*', element: <Navigate to="/logbook/" replace /> },
+  // —— 考试模拟器三级页（R8.10；复习=登录专属页，非 URL 墙）——
+  { path: '/practice-exam/:level/', element: <ExamPage /> },
+  { path: '/practice-exam/:level/review/', element: <ExamReviewPage /> },
+  { path: '/practice-exam/', element: <Navigate to="/practice-exam/technician/" replace /> },
   // —— 信任簇六页（R8.11；冻结文案见各页头注）——
   { path: '/legal/about/', element: <AboutPage /> },
   { path: '/legal/contact/', element: <ContactPage /> },

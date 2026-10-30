@@ -221,3 +221,29 @@ account/subscription：游客态诚实渲染（无后端不造数据）；页头
   仲裁改档（ham-bands.ts/band-plan.ts 同源联动）。
 - 法律页服务端真实路由（非 SPA fallback）：R9/R10 dist 预渲染时必须为
   /legal/* 生成独立 HTML。
+
+================ R8.10 考试模拟器三级页（2026-10-30，t_c644cdda） ================
+范围：/practice-exam/:level/（Tech/Gen/Extra 三态单页）+ review 复盘页 + readiness 仪表 + 重写 exam 簇。
+修复：master ff72181 带入的 ExamPage.tsx WIP 两处 TS 红（L506 a.correctOption 索引、L559 setQuotaMsg
+      接收 string|undefined）——已修净。
+
+1) npx tsc --noEmit            → exit 0（0 错误；vite build 前置同跑，另独立实跑复验）
+2) npm run build               → tsc --noEmit && vite build ✓ 130 modules，dist 产物 css 78.40 kB / js 458.94 kB
+3) bash scripts/check-tokens.sh → 三 PASS
+   PASS 组件/页面硬编码色值 = 0（唯一色值文件 src/styles/tokens.css）
+   PASS 禁词扫描 = 0 命中（初版 guide 卡 "stay free" 命中 STAY FREE 禁词 → 已改 "remain visible on every plan"）
+   PASS Layout 单源（页头/页脚仅 src/components/layout/ 一处实现）
+4) python3 scripts/check-links.py → routes=50 internal-link-targets=52 DEAD LINKS = 0 ✓
+   （升级：新增 :param 路由匹配；删除 /practice-exam PENDING 豁免——簇已落地，死链口径全量收严）
+5) 浏览器实测（vite preview :4173 构建产物，无头 Chromium）：
+   · /practice-exam/technician/ 桌面：h1=Technician Practice Exam；tabs=[Technician*, General, Extra]；
+     模式卡 2（35-question timed exam / Drill one chapter at a time）；结构行
+     "Real FCC exam format: 35 questions, 26 to pass"；章卡 10；首卡 "T1 | 68 | Commission's Rules" ✓
+   · /practice-exam/extra/ 桌面：h1=Amateur Extra Practice Exam；结构行 50/37；章卡 10；
+     手机行 N Qs 求和=50 ✓（E0 Safety 1 Qs）
+   · /practice-exam/general/ 390px 移动视口：chapters-grid display=none / chapters-rows display=block；
+     exam-modes 单列；首行 "G1 · Commission Rules 5 Qs" ✓
+   · /practice-exam/technician/review/?exam_id=x：页渲染，静态预览无 API → 诚实降级错误条
+     "Could not load this exam."（不造数据；后端上线后 401 走登录墙分支）
+   · /practice-exam/ → /practice-exam/technician/ 重定向 ✓
+遗留：后端 /api/exams*、/api/readiness、explanation 端点联调（R9+）；sitemap 三 URL 归 SEO 卡。

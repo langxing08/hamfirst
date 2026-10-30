@@ -886,6 +886,19 @@
   letter-spacing: 0.08em;
 }
 
+/* 次级按钮（白底描边，区别于 btn--outline 的反色填充悬停） */
+.exam-btn-quiet {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.exam-btn-quiet:hover { background: var(--color-sunken); }
+
 /* ---------- 手机折叠（<768px 显式声明，双视口对等） ---------- */
 @media (max-width: 767px) {
   .exam-modes { grid-template-columns: 1fr; }

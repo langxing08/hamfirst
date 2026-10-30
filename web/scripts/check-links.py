@@ -11,6 +11,20 @@ routes = set(re.findall(r"path:\s*'([^']+)'", main))
 routes.add('/log/*')
 wildcards = [r for r in routes if r.endswith('*')]
 
+def route_match(path: str) -> bool:
+    """literal / :param 段 / * 通配 三种路由模式匹配（R8.10 起 :level 路由落地）"""
+    if path in routes:
+        return True
+    for r in routes:
+        if ':' not in r:
+            continue
+        rx = '^' + '/'.join(
+            ('[^/]+' if seg.startswith(':') else re.escape(seg)) for seg in r.split('/')
+        ) + '/?$'
+        if re.match(rx, path):
+            return True
+    return any(w != '*' and (path == w.rstrip('*') or path.startswith(w.rstrip('*'))) for w in wildcards)
+
 links = {}  # href -> [file:line]
 for f in sorted(src.rglob('*')):
     if f.suffix not in ('.ts', '.tsx') or f.name == 'main.tsx':
@@ -20,28 +34,16 @@ for f in sorted(src.rglob('*')):
             links.setdefault(m.group(1), []).append(f'{f.relative_to(src)}:{i}')
 
 dead = []
-# 前站已知缺口：模拟器簇（/practice-exam/*）前端属另一张 R8 派工卡，未落地前为已知待建项，
-# 不计入本卡死链口径（本卡新增页面/链接不得出现在本列表之外）。
-PENDING_PREFIX = ('/practice-exam',)
-pending = []
+# R8.10 起 /practice-exam/* 路由已落地，不再有 PENDING 豁免——死链必须=0。
 for href, where in sorted(links.items()):
     if href.startswith(('http', 'mailto:', 'tel:', '#', 'data:', '/api/')):
         continue
     path = href.split('#')[0].rstrip('*')
-    if href in routes or path in routes:
-        continue
-    if any(w != '*' and (path == w.rstrip('*') or path.startswith(w.rstrip('*'))) for w in wildcards):
-        continue
-    if href.startswith(PENDING_PREFIX):
-        pending.append((href, where))
+    if route_match(path):
         continue
     dead.append((href, where))
 
 print(f'routes={len(routes)} internal-link-targets={len(links)}')
-if pending:
-    print(f'PENDING (pre-existing, exam cluster card) = {len(pending)}')
-    for h, w in pending:
-        print(' ·', h, '<-', ', '.join(w[:3]))
 if dead:
     print(f'DEAD LINKS = {len(dead)}')
     for h, w in dead:
