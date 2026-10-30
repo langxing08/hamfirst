@@ -70,33 +70,35 @@ run_worker_first = ["/api/*", "/sitemap.xml", "/robots.txt"]
 name = "hamfirst"
 workers_dev = false
 
-# 解开前提：1) R10.5 通过  2) hamfirst.com DNS 托管至 CF  3) R11 回填下方全部占位 id
-# [env.production.routes]
-# route = { pattern = "hamfirst.com", custom_domain = true }
-# route = { pattern = "www.hamfirst.com", custom_domain = true }
+# R10.5 老板已批（2026-10-30「做好准备工作后我批准上线」）
+routes = [
+  { pattern = "hamfirst.com", custom_domain = true },
+  { pattern = "www.hamfirst.com", custom_domain = true },
+]
 
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "hamfirst-db"
-database_id = "PLACEHOLDER_R11_PROD"
+database_id = "8b5fab28-4537-4171-b80d-1a1c2ddb4bf7"
 migrations_dir = "migrations"
 
 [[env.production.kv_namespaces]]
 binding = "WL_KV"
-id = "PLACEHOLDER_R11_PROD_KV"
+id = "7a6d02caecda492492d5a6a5c1ef14c4"
 
-[[env.production.r2_buckets]]
-binding = "BUCKET"
-bucket_name = "hamfirst-assets"
+# R2 未开通（同 staging，code 10042），无对象写入暂不绑定；R11 开通后回填
+# [[env.production.r2_buckets]]
+# binding = "BUCKET"
+# bucket_name = "hamfirst-assets"
 
 [env.production.vars]
 ENV_NAME = "production"
-VERSION = "prod-unreleased"
+VERSION = "prod-v1"
 SITE_BASE_URL = "https://hamfirst.com"   # R9.2：sitemap <loc>/robots Sitemap 绝对域名（dev/staging 缺位=请求 origin）
 
 [env.production.assets]
 directory = "./public"
-not_found_handling = "404-page"
+not_found_handling = "single-page-application"   # SPA 深链兜底（staging 教训：必须两处 assets 段一致）
 run_worker_first = ["/api/*", "/sitemap.xml", "/robots.txt"]
 
 # Secrets（R11 经 wrangler secret put 注入，勿写进本文件；本地开发放 .dev.vars，已 gitignore）：
