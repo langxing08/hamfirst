@@ -302,3 +302,21 @@ wordmark-inline-light）；index.html favicon link 全套 7 条（dark 按 prefe
      （logo/CTA 蓝 #1D4ED8 存在、下拉白面板、CTA 蓝块 56k px、scrim 55% 墨）
 3) favicon：curl 首页 7 条 link 命中；public/ 8 件品牌资产 + dist 构建含全部。
 遗留：无（部署配合按 R11 流程走 preview）。
+
+## R8.13c（2026-10-30 墨界）Sign in 弹登录引导卡 + 无凭据友好降级 + 页头按钮同高
+- 改动：SiteHeader SignInButton 改点击弹卡（非直跳 API）；新增 SignInModal（甜头三条
+  30 解析/月·成绩历史·跨设备同步 + Google 品牌按钮[G 标 /brand/google-g.svg]）；
+  Google 按钮 redirect:'manual' 探测 /api/auth/google/start——真 302→顶级导航，
+  NOT_READY/错误/网络失败→卡内「Sign-in is coming soon」+ Back to home（不渲染原始 JSON）；
+  已登录（/api/auth/session 返回 user）入口显 Account→/account/。
+- 页头按钮同高（老板 10-30 抓错）：.site-header__acct 内 Sign in/CTA 统一 40px/14px，
+  移动端 Sign in 与汉堡同 40px。
+- 验证：npm run build PASS（tsc+vite，131 modules）；npm run verify 三 PASS
+  （零硬编码色值/禁词 0/Layout 单源）。
+- DOM 实测（wrangler dev 8787 mock OAuth + vite preview 5181 无后端，真实浏览器）：
+  · 桌面页头 Sign in 40px/14px，CTA 40px/14px（高差 0px ≤2px）
+  · 手机 375px：Sign in 40px/14px，汉堡 40px
+  · 点 Sign in→弹卡（role=dialog；三条甜头；Sign in with Google + G 标在场）
+  · 点 Google→302 站内 mock consent（真授权路径）；mock 登录后页头 Account|/account/|40px
+  · 无后端点 Google→「Sign-in is coming soon」+ Back to home，页面无 NOT_READY 原始 JSON
+- 截图：web/screenshots/r8_13c/ 01 弹卡 / 02 降级卡 / 03 手机页头 / 04 Account 态

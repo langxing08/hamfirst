@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { PRIMARY_NAV, type NavEntry, type NavItem } from './nav'
+import { SignInModal } from './SignInModal'
+import { fetchSessionState, type SessionState } from '../../lib/session'
 
 /**
  * 顶部导航 · 全站唯一实现（R8.2 起；R8.13 依 R8.12 墨影 IA 表重构）
@@ -241,13 +243,40 @@ function NavDrawer({ onClose, pathname }: { onClose: () => void; pathname: strin
 
 /**
  * Sign in · 全站唯一登录入口（登录/注册合一，站内不出现独立注册流程字样）。
- * R8.6 起接契约端点 /api/auth/google/start（302 → Google 授权页；后端 R8 阶段三接入）。
+ * R8.13c：点击弹登录引导卡（SignInModal），非直跳 API；卡内 Google 品牌按钮才发
+ *   /api/auth/google/start（契约 §3：302 授权页；无凭据时前端友好降级，不渲染原始 JSON）。
  * R8.13b：入口文案仅 “Sign in”（老板 10-30 裁定）；Google 品牌留在点开后的登录卡/授权页。
+ * 已登录（hf_sess 有效，/api/auth/session 返回 user）：入口显 Account → /account/。
  */
 export function SignInButton() {
+  const [session, setSession] = useState<SessionState>({ kind: 'guest' })
+  const [open, setOpen] = useState(false)
+
+  // 静态预览/后端未接入时 fetchSessionState 降级游客态，不抛错打断渲染
+  useEffect(() => {
+    let alive = true
+    fetchSessionState().then((s) => {
+      if (alive) setSession(s)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  if (session.kind === 'user') {
+    return (
+      <a className="btn btn--signin" data-account="" href="/account/">
+        Account
+      </a>
+    )
+  }
+
   return (
-    <a className="btn btn--signin" data-signin="" href="/api/auth/google/start">
-      Sign in
-    </a>
+    <>
+      <button type="button" className="btn btn--signin" data-signin="" onClick={() => setOpen(true)}>
+        Sign in
+      </button>
+      {open && <SignInModal onClose={() => setOpen(false)} />}
+    </>
   )
 }
