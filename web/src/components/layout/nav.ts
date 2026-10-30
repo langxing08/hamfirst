@@ -1,7 +1,11 @@
 /**
  * 全站导航数据 · 唯一真源
- * 顶部导航（=面包屑菜单）与手机抽屉、页脚均从此取数；
+ * 顶部导航（桌面一级+下拉 / 手机抽屉手风琴）与页脚均从此取数；
  * 页面禁止自写页头页脚（R8 派工简报硬性纪律）。
+ *
+ * R8.13 顶部导航重构（依 R8.12 墨影 IA 表，老板已批目标形态）：
+ * 一级 5 项 = Practice Exams / Tools▾ / Learn▾ / Logbook / Pricing；
+ * 原三组 9 链接全保留、URL 零变化；Propagation 归 Tools▾（查的决策链）。
  */
 
 export interface NavItem {
@@ -9,40 +13,36 @@ export interface NavItem {
   href: string
 }
 
-export interface NavGroup {
-  /** mono 大写组标签：GET LICENSED / OPERATE / EXPLORE */
-  cat: string
-  items: NavItem[]
-}
+/** 一级项：直链 或 下拉（children） */
+export type NavEntry =
+  | NavItem
+  | { label: string; children: NavItem[] }
 
-/** 顶部导航三分组（桌面单行 + 手机抽屉同源） */
-export const NAV_GROUPS: NavGroup[] = [
+/** 顶部导航一级序列（桌面单行 + 手机抽屉手风琴同源） */
+export const PRIMARY_NAV: NavEntry[] = [
+  { label: 'Practice Exams', href: '/practice-exam/' },
   {
-    cat: 'Get licensed',
-    items: [{ label: 'Practice Exams', href: '/practice-exam/' }],
-  },
-  {
-    cat: 'Operate',
-    items: [
+    label: 'Tools',
+    children: [
       { label: 'Calculators', href: '/calculators/' },
       { label: 'Frequencies', href: '/ham-radio/frequencies/' },
       { label: 'Band Plan', href: '/ham-radio/band-plan/' },
       { label: 'Propagation', href: '/propagation/' },
-      { label: 'Logbook', href: '/logbook/' },
     ],
   },
   {
-    cat: 'Explore',
-    items: [
+    label: 'Learn',
+    children: [
       { label: 'Morse Code', href: '/morse-code/' },
       { label: 'Phonetics', href: '/phonetic-alphabet/' },
-      { label: 'Pricing', href: '/pricing/' },
     ],
   },
+  { label: 'Logbook', href: '/logbook/' },
+  { label: 'Pricing', href: '/pricing/' },
 ]
 
-/** 页脚三组（hero-final-v8 终态：三组且仅三组，无底行；
- *  Resources 含 FAQ 依 2026-10-29 全站收官版页脚） */
+/** 页脚三组（hero-final-v8 终态：三组且仅三组，无底行；R8.13 不动）。
+ *  Resources 含 FAQ 依 2026-10-29 全站收官版页脚 */
 export interface FooterGroup {
   title: string
   items: (NavItem & { external?: boolean })[]

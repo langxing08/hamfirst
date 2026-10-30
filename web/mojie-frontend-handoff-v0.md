@@ -14,7 +14,8 @@ web/
 ├── index.html              # 唯一入口（title/description/canonical/favicon）
 ├── scripts/check-tokens.sh # 静态断言（verify 脚本，见 §6）
 ├── public/
-│   ├── favicon.svg
+│   ├── favicon.svg / favicon-dark.svg / favicon-16|32.png / favicon-dark-16|32.png / apple-touch-icon.png  # R8.9b 终版天线图标全套（R8.13）
+│   └── brand/wordmark-inline-light.svg  # 页头字标（天线+HamFirst 双色，转曲线）
 │   └── fonts/*.woff2       # IBM Plex Sans/Mono latin 子集，自托管 8 个文件
 └── src/
     ├── main.tsx            # 入口（样式按 tokens→base→layout→ui→home 顺序引入）
@@ -28,9 +29,9 @@ web/
     │   └── fonts.css       # @font-face（指向 /fonts/*.woff2，无外链）
     ├── components/
     │   ├── layout/
-    │   │   ├── nav.ts          # NAV_GROUPS + FOOTER_GROUPS 唯一真源
+    │   │   ├── nav.ts          # PRIMARY_NAV（一级 5 项+两级下拉）+ FOOTER_GROUPS 唯一真源（R8.13 重构）
     │   │   ├── Layout.tsx      # skip-link + header + main#main + footer
-    │   │   ├── SiteHeader.tsx  # 桌面三分组导航 + Sign in + 手机抽屉
+    │   │   ├── SiteHeader.tsx  # 桌面一级+Tools/Learn 下拉(hover/click/a11y) + Sign in + CTA + 手机手风琴抽屉（R8.13）
     │   │   └── SiteFooter.tsx  # 三组页脚（Resources 组含 FAQ+法律链接）
     │   ├── ui/             # Button / Badge / Card / Input（零色值，全 token）
     │   └── home/           # Hero / QuizCard / Journey / Toolkit
@@ -55,13 +56,13 @@ npm run verify     # 静态断言三连（见 §6，实测全 PASS）
   - Operate：`/calculators/`、`/ham-radio/frequencies/`、`/ham-radio/band-plan/`、`/propagation/`、`/log/`
   - Explore：`/morse-code/`、`/phonetic-alphabet/`
   - 法律页：`/terms/`、`/privacy/`（页脚 Resources 组列尾，external 标记者除外链）
-- 路由真源：`src/components/layout/nav.ts`（NAV_GROUPS / FOOTER_GROUPS），页面禁止自写页头页脚（断言 §6-3 已固化）。
+- 路由真源：`src/components/layout/nav.ts`（PRIMARY_NAV 两级 / FOOTER_GROUPS），页面禁止自写页头页脚（断言 §6-3 已固化）。R8.13：一级 5 项=Practice Exams/Tools▾/Learn▾/Logbook/Pricing，9 链接 URL 零变化；页脚三组不动。
 - R8.3 部署提示（实测坑）：`/root/projects/hamfirst/wrangler.toml` 是 R8.1 Worker 配置；在 `web/` 内跑 `wrangler pages dev` 会向上继承该 toml 导致端口被 Worker 占用语义错乱。实测有效做法：把 `dist/` 放到无 toml 上级目录（本次 scratch 目录实测：`/`=200，`/practice-exam/technician/` 直接返回 SPA HTML，Pages 自动 SPA fallback）。CI/部署时同理隔离，或用 `--project-name` 且显式避开 config 继承。
 
 ## 4. 静态资源
 
 - 字体：`public/fonts/*.woff2`（IBM Plex Sans 400/500/600/700 + IBM Plex Mono 400/500/600/700，latin 子集）。`fonts.css` 无任何外链（大陆可访问红线）；浏览器实测 8 文件全部 200。
-- favicon：`public/favicon.svg`（自绘，无外链图标）。
+- favicon：`public/` R8.9b 全套（svg + 16/32 png + dark 三态 + apple-touch 180），index.html 7 条 link，dark 变体按 prefers-color-scheme 生效（R8.13）。
 
 ## 5. 配色 token 架构（老板硬性要求的落实）
 

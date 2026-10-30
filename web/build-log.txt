@@ -266,3 +266,39 @@ account/subscription：游客态诚实渲染（无后端不造数据）；页头
    review 登录墙、extra start 桌面、general start 390px 移动。
 8) 复验：npx tsc --noEmit exit 0；npm run build PASS；verify 三 PASS；check-links DEAD=0。
 遗留：登录态 readiness ok 态与解析配额 403 态需 R9 OAuth 联调后复验（游客态三墙已实测）。
+
+================================================================================
+R8.13 墨界｜顶部导航重构 + favicon/字标落地（t_798af11a，2026-10-30）
+================================================================================
+改动：SiteHeader.tsx 重构（一级 5 项+Tools/Learn 下拉+右 Sign in+Start free test CTA；
+手机抽屉手风琴+底部全宽 CTA）；nav.ts 三组→两级 PRIMARY_NAV（9 链接全保留、URL 零变化、
+页脚三组不动）；layout.css 头部/抽屉段重写（头高 56/64 双断点、logo 24/30/22 三态）；
+R8.9b 品牌资产落地 public/（favicon svg/32/16 + dark 三态 + apple-touch 180 + 字标
+wordmark-inline-light）；index.html favicon link 全套 7 条（dark 按 prefers-color-scheme）。
+顺手修：isCurrent 尾斜杠拼接漏配（/practice-exam/technician/ 在旧逻辑下不高亮，历史遗留）。
+
+1) 构建/静态验证（真实输出）：
+   · npx tsc --noEmit → exit 0（TSC-OK）
+   · npm run build → ✓ built in 5.6s（130 modules；css 79.44kB / js 461.14kB gzip 131.31kB）
+   · npm run verify → 三 PASS（硬编码色值=0 / 禁词=0 / Layout 单源仅 layout/ 一处）
+   · python3 scripts/check-links.py → routes=50 targets=52 DEAD LINKS = 0 ✓
+2) 浏览器实测（vite preview :4173，CDP 双视口）：
+   · 桌面 1280：头高 64、logo 30px（/brand/wordmark-inline-light.svg）、一级
+     Practice Exams/Tools▾/Learn▾/Logbook/Pricing、aria-haspopup+aria-expanded 齐备；
+     Tools 下拉 4 项（Calculators/Frequencies/Band Plan/Propagation→URL 逐字对），
+     面板 rect 不溢出视口（right 634 < 1280；900px 断点实测 right 459 fits）；
+     右侧 Sign in with Google→/api/auth/google/start + Start free test→/practice-exam/
+   · 键盘走查：Tab/Enter 开合下拉、focus-visible outline solid 2px、Esc 关闭并把焦点
+     还给触发钮（data-nav-trigger 复焦实测）、点下拉外收起、同时只开一个下拉 ✓
+   · 全站跳转复测：9 条导航链接+CTA 全部实测可达（/practice-exam/ 落重定向
+     /practice-exam/technician/ 为 R8.10 既有行为）；is-current 高亮 9/9：
+     直链页亮直链、子页亮父级（calculators→Tools▾、morse-code/learn→Learn▾、
+     practice-exam/technician→Practice Exams）✓
+   · 手机 390：顶栏 56px+logo 24px+Sign in with Google+汉堡（nav 隐藏、CTA 隐藏、
+     无横向溢出）；抽屉 304px(78%)+遮罩、Tools 默认展开 4 子项、Learn 收起、
+     单开手风琴切换 ✓、直达行/子项/底部 Start free test 全宽 CTA 点击全部可达、
+     路由变化自动关抽屉、Esc 关抽屉、抽屉内无溢出 ✓
+   · 截图 4 张 screenshots/r8_13/（桌面闭/开下拉、手机顶栏/抽屉开）+ PIL 像素抽验
+     （logo/CTA 蓝 #1D4ED8 存在、下拉白面板、CTA 蓝块 56k px、scrim 55% 墨）
+3) favicon：curl 首页 7 条 link 命中；public/ 8 件品牌资产 + dist 构建含全部。
+遗留：无（部署配合按 R11 流程走 preview）。
