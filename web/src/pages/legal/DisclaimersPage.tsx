@@ -4,8 +4,10 @@
  * moying-logbook-trust-design-package-v1.md §2 口径），其余逐字保留。
  */
 import { DocPage, DocSection } from '../../components/legal/Doc'
+import { useSEO } from '../../seo'
 
 export function DisclaimersPage() {
+  useSEO('/legal/disclaimers/')
   return (
     <DocPage
       kicker="DISCLAIMERS"

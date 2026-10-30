@@ -4,6 +4,7 @@ import { SectionHead, GateFlow, TierBadge } from '../../components/ui/Tools'
 import { CalcPageShell, CALC_LINKS, FREQ_PRESETS } from '../../components/calc/CalcShell'
 import { ChipGroup } from '../../components/ui/Tools'
 import { coaxLoss } from '@calc/coaxLoss'
+import { useSEO } from '../../seo'
 
 const CABLES = ['RG-174', 'RG-58', 'RG-8X', 'RG-213', 'LMR-195', 'LMR-240', 'LMR-400', 'LMR-600']
 
@@ -40,6 +41,7 @@ const ANCHORS: [string, string, string][] = [
 ]
 
 export function CoaxLossPage() {
+  useSEO('/calculators/coax-loss/')
   const [cable, setCable] = useState('LMR-600')
   const [lengthFt, setLengthFt] = useState('100')
   const [freq, setFreq] = useState('146.520')

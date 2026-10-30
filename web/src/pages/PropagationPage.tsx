@@ -15,6 +15,7 @@ import {
   type SolarNumber,
   type PropagationApiPayload,
 } from '../data/propagation'
+import { useSEO } from '../seo'
 
 type License = 'TECHNICIAN' | 'GENERAL' | 'EXTRA'
 type LiveStatus = 'loading' | 'live' | 'sample'
@@ -67,6 +68,7 @@ function StateDot({ state }: { state: string }) {
 }
 
 export function PropagationPage() {
+  useSEO('/propagation/')
   const [board, setBoard] = useState<BandBoardRow[]>(BAND_BOARD)
   const [solar, setSolar] = useState<SolarNumber[]>(SOLAR_NUMBERS)
   const [license, setLicense] = useState<License>('TECHNICIAN')

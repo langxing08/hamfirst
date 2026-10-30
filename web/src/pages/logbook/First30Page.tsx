@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Layout } from '../../components/layout/Layout'
 import { WorkbenchShell } from '../../components/logbook/WorkbenchShell'
 import { FIRST30_WEEKS, type First30Week } from '../../data/logbook-demo'
+import { useSEO } from '../../seo'
 
 /**
  * First-30-Days 向导（lb2-13/14）：周里程碑列 + 当前周任务清单。
@@ -22,6 +23,7 @@ function loadTaskState(): Record<string, boolean> {
 }
 
 export function First30Page() {
+  useSEO('/logbook/first-30-days/')
   const [week, setWeek] = useState<First30Week>(FIRST30_WEEKS.find((w) => w.status === 'current')!)
   const [done, setDone] = useState<Record<string, boolean>>(() => {
     const saved = loadTaskState()

@@ -10,6 +10,7 @@ import {
   type SessionState,
 } from '../../lib/session'
 import { ACCOUNT_COPY } from '../../data/pricing'
+import { useSEO } from '../../seo'
 
 /**
  * 账户设置 /account/（R8.6 任务 3）
@@ -20,6 +21,7 @@ import { ACCOUNT_COPY } from '../../data/pricing'
 const LICENSES: LicenseClass[] = ['TECHNICIAN', 'GENERAL', 'EXTRA']
 
 export function AccountPage() {
+  useSEO('/account/')
   const [session, setSession] = useState<SessionState>({ kind: 'loading' })
   const [gate, setGate] = useState(false)
 

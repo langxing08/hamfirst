@@ -2,6 +2,7 @@ import { Layout } from '../../components/layout/Layout'
 import { WorkbenchShell } from '../../components/logbook/WorkbenchShell'
 import { TierBadge } from '../../components/ui/Tools'
 import { CLOUD_ENTRY_COPY, STATS_MOCK } from '../../data/logbook-demo'
+import { useSEO } from '../../seo'
 
 /**
  * 统计+地图 STATS & MAPS（lb2-9/10）。
@@ -10,6 +11,7 @@ import { CLOUD_ENTRY_COPY, STATS_MOCK } from '../../data/logbook-demo'
  * 冻结数字为 mock；本地计算管线随 R8.7 API 接入替换。
  */
 export function StatsPage() {
+  useSEO('/logbook/stats/')
   return (
     <Layout>
       <WorkbenchShell title="Where your log has been." current="/logbook/stats/">

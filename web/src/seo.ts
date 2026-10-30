@@ -1,0 +1,413 @@
+/**
+ * SEO 单源模块（R9.3）
+ * ---------------------------------------------------------------
+ * - SEO_ROUTES：每路由 title/description 清单（title ≤60 字符、description ≤160、
+ *   每页唯一；路由切换由 useSEO 挂载到 document.head）。
+ * - canonical/og:url 域名按环境唯一出口 siteOrigin()：
+ *     1) 构建/运行时 VITE_SITE_ORIGIN 显式指定（测试用）；
+ *     2) 当前站点是 *.workers.dev（staging 预览）→ 用当前 origin；
+ *     3) 其余一律生产 https://hamfirst.com 。
+ * - og:image 用 /og-image.png（1200×630 品牌占位，TODO 待品牌终版主视觉替换）。
+ * - 结构化数据（单源派生，不手抄文案）：
+ *     faqJsonLd()       → FAQPage（/legal/faq/，问题对直接取页面 FAQ 数据前 8 条）
+ *     breadcrumbJsonLd()→ BreadcrumbList（关键页：首页/工具 hub/详情页三层）
+ * - SPA 无 SSR：url 原始 HTML 保持 SPA 壳属预期；本模块只保证路由切换后
+ *   DOM 里的 title/description/canonical/og 每页独立且正确。
+ */
+import { useEffect } from 'react'
+
+/** 面包屑一跳：展示名 + 站内路径（带尾斜杠，与路由表一致） */
+export interface Crumb {
+  name: string
+  path: string
+}
+
+export interface SeoMeta {
+  title: string
+  description: string
+  /** 有关键层级的页面（hub/详情）注入 BreadcrumbList */
+  crumbs?: Crumb[]
+}
+
+/** useSEO 的动态覆盖项（动态路由如 /practice-exam/:level/ 传实际值） */
+export interface SeoOverrides extends Partial<SeoMeta> {
+  /** canonical 实际路径，默认取 routeKey 本身 */
+  path?: string
+}
+
+export const SITE_NAME = 'HamFirst'
+
+/** TODO(brand): 1200×630 占位品牌图（天线图标+字标），待品牌终版主视觉替换 */
+const OG_IMAGE_PATH = '/og-image.png'
+
+const HOME: Crumb = { name: 'Home', path: '/' }
+const CR_CALC: Crumb = { name: 'Antenna Calculators', path: '/calculators/' }
+const CR_FREQ: Crumb = { name: 'Ham Radio Frequencies', path: '/ham-radio/frequencies/' }
+const CR_MORSE: Crumb = { name: 'Morse Code', path: '/morse-code/' }
+const CR_LOG: Crumb = { name: 'Logbook', path: '/logbook/' }
+
+/** 每路由 SEO 清单 —— 全站唯一出处；文案禁免费承诺禁词 */
+export const SEO_ROUTES: Record<string, SeoMeta> = {
+  '/': {
+    title: 'Ham Radio Practice Exams, Calculators & Tools | HamFirst',
+    description:
+      'Ham radio practice exams with real FCC questions, plus calculators, frequency charts and a CW trainer. From your first dit to your first contact.',
+  },
+  // —— 计算器簇 ——
+  '/calculators/': {
+    title: 'Ham Radio Antenna & Coax Calculators | HamFirst',
+    description:
+      'Cut antennas that resonate: dipoles, inverted-Vs, EFHW, J-poles and verticals, plus RF exposure and coax loss calculators for every ham band.',
+    crumbs: [HOME, CR_CALC],
+  },
+  '/calculators/dipole/': {
+    title: 'Dipole Antenna Calculator | HamFirst',
+    description:
+      'Enter any frequency and get both dipole leg lengths in feet or meters, with common band sizes and the 468/f formula behind the math.',
+    crumbs: [HOME, CR_CALC, { name: 'Dipole', path: '/calculators/dipole/' }],
+  },
+  '/calculators/inverted-v/': {
+    title: 'Inverted-V Antenna Calculator | HamFirst',
+    description:
+      'One mast, two sloping legs: inverted-V leg lengths and apex guidance for any frequency, plus how it differs from a flat dipole.',
+    crumbs: [HOME, CR_CALC, { name: 'Inverted-V', path: '/calculators/inverted-v/' }],
+  },
+  '/calculators/efhw/': {
+    title: 'End-Fed Half-Wave (EFHW) Calculator | HamFirst',
+    description:
+      'EFHW wire length and 49:1 matching transformer specs for any frequency, with common band sizes and the math behind this one-wire antenna.',
+    crumbs: [HOME, CR_CALC, { name: 'EFHW', path: '/calculators/efhw/' }],
+  },
+  '/calculators/j-pole/': {
+    title: 'J-Pole Antenna Calculator | HamFirst',
+    description:
+      'Half-wave J-pole dimensions for VHF and UHF — long side, short side and feedpoint for any frequency, in ladder line or copper pipe.',
+    crumbs: [HOME, CR_CALC, { name: 'J-Pole', path: '/calculators/j-pole/' }],
+  },
+  '/calculators/quarter-wave-vertical/': {
+    title: 'Quarter-Wave Vertical Calculator | HamFirst',
+    description:
+      'Quarter-wave vertical element length and radial counts for any frequency, with common band sizes and the formula behind this ground-mounted workhorse.',
+    crumbs: [HOME, CR_CALC, { name: 'Quarter-Wave Vertical', path: '/calculators/quarter-wave-vertical/' }],
+  },
+  '/calculators/ground-plane/': {
+    title: 'Ground Plane Antenna Calculator | HamFirst',
+    description:
+      'Vertical element plus four drooping radials at 45° — ground plane dimensions for any VHF or UHF frequency, and why the droop matters.',
+    crumbs: [HOME, CR_CALC, { name: 'Ground Plane', path: '/calculators/ground-plane/' }],
+  },
+  '/calculators/rf-exposure/': {
+    title: 'RF Exposure Check — FCC OET-65 | HamFirst',
+    description:
+      'Estimate MPE compliance distance from power, frequency, antenna gain and duty cycle under the FCC OET-65 method before you run high power.',
+    crumbs: [HOME, CR_CALC, { name: 'RF Exposure', path: '/calculators/rf-exposure/' }],
+  },
+  '/calculators/coax-loss/': {
+    title: 'Coax Loss Calculator (dB per 100 ft) | HamFirst',
+    description:
+      'See what actually reaches your antenna: coax loss per 100 ft for common cables, plus total run loss and the watts delivered at the far end.',
+    crumbs: [HOME, CR_CALC, { name: 'Coax Loss', path: '/calculators/coax-loss/' }],
+  },
+  // —— 频率簇 ——
+  '/ham-radio/frequencies/': {
+    title: 'Ham Radio Frequencies & Band Chart | HamFirst',
+    description:
+      'Every US ham band at a glance — privileges by license class, permitted modes, and where Technicians can operate right away, from 160 m through 70 cm.',
+    crumbs: [HOME, CR_FREQ],
+  },
+  '/ham-radio/band-plan/': {
+    title: 'US Ham Radio Band Plan Chart | HamFirst',
+    description:
+      'The full US amateur band plan — band edges, license privileges and mode segments from 160 meters to 70 centimeters, printable for the shack wall.',
+    crumbs: [HOME, CR_FREQ, { name: 'Band Plan', path: '/ham-radio/band-plan/' }],
+  },
+  '/ham-radio/frequencies/2-meter/': {
+    title: '2 Meter Band Plan (144–148 MHz) | HamFirst',
+    description:
+      'The 2 meter band laid out segment by segment — repeater sub-bands, the 600 kHz offset rule, simplex calling, and what each license class can use.',
+    crumbs: [HOME, CR_FREQ, { name: '2 Meters', path: '/ham-radio/frequencies/2-meter/' }],
+  },
+  '/ham-radio/frequencies/70-centimeter/': {
+    title: '70 cm Band Plan (420–450 MHz) | HamFirst',
+    description:
+      'The 70 centimeter band segment by segment — repeater outputs, the +5.0 MHz offset rule, simplex and FM/ATV slices, and where each class can operate.',
+    crumbs: [HOME, CR_FREQ, { name: '70 Centimeters', path: '/ham-radio/frequencies/70-centimeter/' }],
+  },
+  '/ham-radio/frequencies/10-meter/': {
+    title: '10 Meter Band Plan (28–29.7 MHz) | HamFirst',
+    description:
+      'The 10 meter band segment by segment — the Technician SSB window at 28.300–28.500 MHz, CW and data slices, and how the band opens with the sun.',
+    crumbs: [HOME, CR_FREQ, { name: '10 Meters', path: '/ham-radio/frequencies/10-meter/' }],
+  },
+  '/ham-radio/frequencies/6-meter/': {
+    title: '6 Meter Band Plan (50–54 MHz) | HamFirst',
+    description:
+      'The magic band segment by segment — CW and SSB windows near 50.1 MHz, FM and repeater slices, and why 6 meters rewards the patient operator.',
+    crumbs: [HOME, CR_FREQ, { name: '6 Meters', path: '/ham-radio/frequencies/6-meter/' }],
+  },
+  '/ham-radio/frequencies/60-meter/': {
+    title: '60 Meter Band Plan — 5 Channels | HamFirst',
+    description:
+      'The five channelized 60 meter channels with exact center frequencies, permitted modes and power limits — the US ham band you tune by channel, not edge.',
+    crumbs: [HOME, CR_FREQ, { name: '60 Meters', path: '/ham-radio/frequencies/60-meter/' }],
+  },
+  // —— 摩斯簇 ——
+  '/morse-code/': {
+    title: 'Morse Code & CW Trainer, Chart & Tools | HamFirst',
+    description:
+      'Learn Morse code the ham way — a CW trainer, printable code chart, translator, abbreviations and a step-by-step learn track from first dit to solid copy.',
+    crumbs: [HOME, CR_MORSE],
+  },
+  '/morse-code/learn/': {
+    title: 'Learn Morse Code Step by Step | HamFirst',
+    description:
+      'A guided path from the alphabet to full words — grouped practice, prosigns and numbers, with the Morse code chart one click away.',
+    crumbs: [HOME, CR_MORSE, { name: 'Learn', path: '/morse-code/learn/' }],
+  },
+  '/morse-code/trainer/': {
+    title: 'CW Trainer — Practice Morse Code by Ear | HamFirst',
+    description:
+      'Generate random character and word groups at your target WPM, tune tone and spacing, and build real copy speed with timed practice sessions.',
+    crumbs: [HOME, CR_MORSE, { name: 'CW Trainer', path: '/morse-code/trainer/' }],
+  },
+  '/morse-code/chart/': {
+    title: 'Morse Code Chart (Printable) | HamFirst',
+    description:
+      'The full Morse code chart — letters, numbers, punctuation and prosigns — in a clean printable layout for the shack wall.',
+    crumbs: [HOME, CR_MORSE, { name: 'Chart', path: '/morse-code/chart/' }],
+  },
+  '/morse-code/translator/': {
+    title: 'Morse Code Translator — Text to CW | HamFirst',
+    description:
+      'Type text and hear or read it in Morse; paste CW and see the words. Includes tone playback at adjustable speed for ear training.',
+    crumbs: [HOME, CR_MORSE, { name: 'Translator', path: '/morse-code/translator/' }],
+  },
+  '/morse-code/abbreviations/': {
+    title: 'CW Abbreviations & Q-Codes | HamFirst',
+    description:
+      'The shorthand of the air — common CW abbreviations, Q-codes and procedural signals hams actually use, with an ear check to test your copy.',
+    crumbs: [HOME, CR_MORSE, { name: 'Abbreviations', path: '/morse-code/abbreviations/' }],
+  },
+  '/morse-code/alphabet/': {
+    title: 'Morse Code Alphabet — Letters & Numbers | HamFirst',
+    description:
+      'Every letter and number in Morse code with dit-dah patterns, sized for quick scans between practice runs.',
+    crumbs: [HOME, CR_MORSE, { name: 'Alphabet', path: '/morse-code/alphabet/' }],
+  },
+  // —— 其他工具 ——
+  '/phonetic-alphabet/': {
+    title: 'NATO Phonetic Alphabet for Ham Radio | HamFirst',
+    description:
+      'Alpha, Bravo, Charlie — the full NATO phonetic alphabet hams use on phone, plus standard number pronunciations and saved callsign practice.',
+    crumbs: [HOME, { name: 'Phonetic Alphabet', path: '/phonetic-alphabet/' }],
+  },
+  '/propagation/': {
+    title: 'Ham Radio Propagation Band Board | HamFirst',
+    description:
+      'A band-by-band propagation board — which ham bands tend to be open by day and by night, and where your signal can realistically go today.',
+    crumbs: [HOME, { name: 'Propagation', path: '/propagation/' }],
+  },
+  // —— 定价/付款/账号 ——
+  '/pricing/': {
+    title: "Pricing — Basic, Pro & What's Included | HamFirst",
+    description:
+      'Simple pricing for the exam simulator and logbook: what each tier includes, how the trial works, and what stays available when a plan ends.',
+  },
+  '/checkout/': {
+    title: 'Checkout | HamFirst',
+    description:
+      'Review your plan and pay securely — upgrade or renew your HamFirst subscription in a few clicks.',
+  },
+  '/account/': {
+    title: 'Your Account | HamFirst',
+    description: 'Manage your callsign, email and sign-in settings for your HamFirst account.',
+  },
+  '/account/subscription/': {
+    title: 'Your Subscription | HamFirst',
+    description: 'See your current plan and renewal status, and manage your HamFirst subscription.',
+  },
+  // —— 日志工作台 ——
+  '/logbook/': {
+    title: 'Online Ham Radio Logbook | HamFirst',
+    description:
+      'Log contacts, track bands and modes, and watch your log grow — a clean workbench for every contact from your first QSO onward.',
+    crumbs: [HOME, CR_LOG],
+  },
+  '/logbook/new-entry/': {
+    title: 'Log a Ham Radio Contact | HamFirst',
+    description:
+      'Enter a QSO in seconds — callsign, band, mode, signal report and notes, with instant validation and ADIF-ready fields.',
+    crumbs: [HOME, CR_LOG, { name: 'New Entry', path: '/logbook/new-entry/' }],
+  },
+  '/logbook/adif/': {
+    title: 'ADIF Import & Export | HamFirst',
+    description:
+      'Bring your log from any program and take it anywhere — standard ADIF import and export keeps your ham radio logbook portable.',
+    crumbs: [HOME, CR_LOG, { name: 'ADIF', path: '/logbook/adif/' }],
+  },
+  '/logbook/sync/': {
+    title: 'Logbook Sync Services | HamFirst',
+    description:
+      'One status board for syncing your log with partner services — connect accounts and see the state of every sync job.',
+    crumbs: [HOME, CR_LOG, { name: 'Sync', path: '/logbook/sync/' }],
+  },
+  '/logbook/stats/': {
+    title: 'Logbook Stats & Trends | HamFirst',
+    description:
+      'Where your log has been — contacts by band, mode and month, plus the numbers behind your operating habits.',
+    crumbs: [HOME, CR_LOG, { name: 'Stats', path: '/logbook/stats/' }],
+  },
+  '/logbook/awards/': {
+    title: 'Ham Radio Awards Progress | HamFirst',
+    description:
+      'Track progress toward WAS, DXCC and other classic ham radio awards, straight from the contacts already in your log.',
+    crumbs: [HOME, CR_LOG, { name: 'Awards', path: '/logbook/awards/' }],
+  },
+  '/logbook/first-30-days/': {
+    title: 'Your First 30 Days on the Air | HamFirst',
+    description:
+      'A guided first month for new hams — what to do each week after the license arrives, from first contact to first award check.',
+    crumbs: [HOME, CR_LOG, { name: 'First 30 Days', path: '/logbook/first-30-days/' }],
+  },
+  // —— 考试模拟器（动态路由：页面按 level 传 overrides）——
+  '/practice-exam/:level/': {
+    title: 'Practice Exam | HamFirst',
+    description:
+      'Take a full ham radio practice exam built from the current NCVEC question pool — timed, instantly scored, with review of every question.',
+  },
+  '/practice-exam/:level/review/': {
+    title: 'Exam Review | HamFirst',
+    description:
+      'Review every question from your practice exam — what you missed, why, and the explanation behind the right answer.',
+  },
+  // —— 信任簇 ——
+  '/legal/about/': {
+    title: 'About | HamFirst',
+    description: 'Who builds HamFirst, why it exists, and what ships next on the roadmap.',
+    crumbs: [HOME, { name: 'About', path: '/legal/about/' }],
+  },
+  '/legal/contact/': {
+    title: 'Contact | HamFirst',
+    description:
+      'One inbox, checked by a human — corrections, questions and launch notifications all go to hello@hamfirst.com.',
+  },
+  '/legal/disclaimers/': {
+    title: 'Disclaimers | HamFirst',
+    description:
+      'Exam-simulator and calculator limitations, external-link policy and the fine print that keeps HamFirst honest.',
+  },
+  '/legal/faq/': {
+    title: 'Frequently Asked Questions | HamFirst',
+    description:
+      'Subscriptions, refunds, your data and the question pools — the questions hams actually ask, answered plainly.',
+  },
+  '/legal/privacy/': {
+    title: 'Privacy Policy | HamFirst',
+    description:
+      'What HamFirst collects, what stays in your browser, and how your log and account data are handled.',
+  },
+  '/legal/terms/': {
+    title: 'Terms of Service | HamFirst',
+    description:
+      'The ground rules for using HamFirst — accounts, subscriptions, refunds and acceptable use in plain language.',
+  },
+  // —— 404 ——
+  '*': {
+    title: 'Page Not Found | HamFirst',
+    description: "That page isn't built yet — or the address slipped a digit. Head back to the homepage.",
+  },
+}
+
+/** 站点 origin —— canonical/og:url/og:image 的域名唯一出口（按环境） */
+export function siteOrigin(): string {
+  const envOrigin = import.meta.env.VITE_SITE_ORIGIN as string | undefined
+  if (envOrigin && envOrigin.length > 0) return envOrigin.replace(/\/+$/, '')
+  if (typeof window !== 'undefined' && window.location.hostname.endsWith('.workers.dev')) {
+    return window.location.origin
+  }
+  return 'https://hamfirst.com'
+}
+
+function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`)
+  if (!el) {
+    el = document.createElement('meta')
+    el.setAttribute(attr, key)
+    document.head.appendChild(el)
+  }
+  el.setAttribute('content', content)
+}
+
+function upsertCanonical(href: string): void {
+  let el = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+  if (!el) {
+    el = document.createElement('link')
+    el.setAttribute('rel', 'canonical')
+    document.head.appendChild(el)
+  }
+  el.setAttribute('href', href)
+}
+
+function upsertBreadcrumbLd(meta: SeoMeta, canonical: string): void {
+  document.head.querySelectorAll('script[type="application/ld+json"][data-seo="breadcrumb"]').forEach((n) => n.remove())
+  if (!meta.crumbs || meta.crumbs.length === 0) return
+  const script = document.createElement('script')
+  script.setAttribute('type', 'application/ld+json')
+  script.setAttribute('data-seo', 'breadcrumb')
+  script.textContent = JSON.stringify(breadcrumbJsonLd(meta.crumbs, canonical))
+  document.head.appendChild(script)
+}
+
+/**
+ * 路由级 SEO 挂载：title / meta description / canonical / og 四件 + 面包屑 ld+json。
+ * 动态路由（/practice-exam/:level/ 等）传 overrides 覆盖文案与实际 path。
+ */
+export function useSEO(routeKey: string, overrides?: SeoOverrides): void {
+  useEffect(() => {
+    const base = SEO_ROUTES[routeKey] ?? SEO_ROUTES['*']
+    const meta: SeoMeta = {
+      title: overrides?.title ?? base.title,
+      description: overrides?.description ?? base.description,
+      crumbs: 'crumbs' in (overrides ?? {}) ? overrides?.crumbs : base.crumbs,
+    }
+    const path = overrides?.path ?? routeKey
+    const canonical = /^https?:\/\//.test(path) ? path : siteOrigin() + path
+    document.title = meta.title
+    upsertMeta('name', 'description', meta.description)
+    upsertCanonical(canonical)
+    upsertMeta('property', 'og:title', meta.title)
+    upsertMeta('property', 'og:description', meta.description)
+    upsertMeta('property', 'og:url', canonical)
+    upsertMeta('property', 'og:image', siteOrigin() + OG_IMAGE_PATH)
+    upsertMeta('property', 'og:type', 'website')
+    upsertMeta('property', 'og:site_name', SITE_NAME)
+    upsertMeta('name', 'twitter:card', 'summary_large_image')
+    upsertBreadcrumbLd(meta, canonical)
+  }, [routeKey, overrides?.title, overrides?.description, overrides?.path, JSON.stringify(overrides?.crumbs)])
+}
+
+/** FAQPage 结构化数据：问题对直接取页面 FAQ 单源数据（前 8 条），不手抄文案 */
+export function faqJsonLd(groups: { items: { q: string; a: string }[] }[]): object {
+  const items = groups.flatMap((g) => g.items).slice(0, 8)
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map((it) => ({
+      '@type': 'Question',
+      name: it.q,
+      acceptedAnswer: { '@type': 'Answer', text: it.a },
+    })),
+  }
+}
+
+/** BreadcrumbList 结构化数据（首页/hub/详情三层） */
+export function breadcrumbJsonLd(crumbs: Crumb[], canonical?: string): object {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, i) => {
+      const item = i === crumbs.length - 1 && canonical ? canonical : siteOrigin() + c.path
+      return { '@type': 'ListItem', position: i + 1, name: c.name, item }
+    }),
+  }
+}

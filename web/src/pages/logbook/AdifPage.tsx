@@ -4,6 +4,7 @@ import { WorkbenchShell } from '../../components/logbook/WorkbenchShell'
 import { useLogbook } from '../../components/logbook/useLogbook'
 import { TierBadge } from '../../components/ui/Tools'
 import { downloadAdif, isDuplicate, parseAdif, type QsoEntry } from '../../lib/logbook'
+import { useSEO } from '../../seo'
 
 /**
  * ADIF 导入导出（lb2-5/6）。
@@ -12,6 +13,7 @@ import { downloadAdif, isDuplicate, parseAdif, type QsoEntry } from '../../lib/l
  * 90 天句=取消后导出窗口的唯一硬承诺句（PRD §10.2），按冻结稿常驻。
  */
 export function AdifPage() {
+  useSEO('/logbook/adif/')
   const { entries } = useLogbook(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<{ rows: QsoEntry[]; dupCount: number } | null>(null)

@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "verify": "bash scripts/check-tokens.sh"
+    "verify": "bash scripts/check-tokens.sh",
+    "verify:seo": "node scripts/check-seo.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

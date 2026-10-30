@@ -13,8 +13,10 @@ import {
   type Mode,
 } from '../../data/ham-bands'
 import { DEEP_DIVES, WALLET_PREVIEW, WALLET_GATE } from '../../data/band-plan'
+import { useSEO } from '../../seo'
 
 export function FrequenciesHub() {
+  useSEO('/ham-radio/frequencies/')
   // —— CAN I OPERATE HERE ——
   const check = useImeInput({ clean: (v) => v.replace(/[^\d.]/g, '') })
   const [checked, setChecked] = useState(false)

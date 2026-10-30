@@ -2,6 +2,7 @@ import { Layout } from '../../components/layout/Layout'
 import { WorkbenchShell } from '../../components/logbook/WorkbenchShell'
 import { TierBadge } from '../../components/ui/Tools'
 import { SYNC_SERVICES } from '../../data/logbook-demo'
+import { useSEO } from '../../seo'
 
 /**
  * 同步中心 SYNC（lb2-7/8）：四服务卡 2×2+SYNC ALL 行。
@@ -9,6 +10,7 @@ import { SYNC_SERVICES } from '../../data/logbook-demo'
  * 四服务名逐字：LoTW / QRZ / eQSL / ClubLog。
  */
 export function SyncPage() {
+  useSEO('/logbook/sync/')
   return (
     <Layout>
       <WorkbenchShell title="Four services, one status board." current="/logbook/sync/">

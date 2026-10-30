@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { SectionHead } from '../../components/ui/Tools'
 import { SIX_METER_ROWS } from '../../data/band-plan'
+import { useSEO } from '../../seo'
 
 const MAGIC_RULES = [
   '50.000 – 50.100 MHz is CW only — weak-signal territory.',
@@ -33,6 +34,7 @@ const NEXT = [
 ]
 
 export function SixMeterPage() {
+  useSEO('/ham-radio/frequencies/6-meter/')
   return (
     <Layout>
       <div className="page page--tool">

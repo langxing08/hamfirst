@@ -5,6 +5,7 @@ import { SectionHead } from '../../components/ui/Tools'
 import { useImeInput } from '../../lib/ime'
 import { cw, textToMorse } from '../../lib/cw'
 import { CW_ABBREVIATIONS, Q_SIGNALS, Q_NOTE, PROSIGNS, PROSIGN_NOTE, CQ_TABLE } from '../../data/morse-ref'
+import { useSEO } from '../../seo'
 
 const EAR_POOL = [
   { code: 'QTH', morse: '--.- - ....' },
@@ -26,6 +27,7 @@ function playRow(e: React.MouseEvent, text: string, wpm: number, farnsworth: boo
 }
 
 export function AbbreviationsPage() {
+  useSEO('/morse-code/abbreviations/')
   const [callsign, setCallsign] = useState('')
   const [wpm, setWpm] = useState(12)
   const [built, setBuilt] = useState(false)

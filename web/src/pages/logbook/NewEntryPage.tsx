@@ -16,6 +16,7 @@ import {
   type QsoEntry,
   type QsoMode,
 } from '../../lib/logbook'
+import { useSEO } from '../../seo'
 
 type Mode = 'full' | 'quick' | 'voice'
 
@@ -27,6 +28,7 @@ const BANDS = ['160m', '80m', '60m', '40m', '30m', '20m', '17m', '15m', '12m', '
  * Save QSO=回 OVERVIEW（列表顶新行）；语音速记=PRO 徽标贴控件，mock 可演示。
  */
 export function NewEntryPage() {
+  useSEO('/logbook/new-entry/')
   const [mode, setMode] = useState<Mode>('full')
   const { add } = useLogbook(false)
 

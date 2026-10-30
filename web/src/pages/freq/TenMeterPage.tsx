@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { SectionHead } from '../../components/ui/Tools'
 import { TEN_METER_ROWS } from '../../data/band-plan'
+import { useSEO } from '../../seo'
 
 const TECH_WINDOW = [
   'Technician: 28.000 – 28.300 MHz CW, RTTY and data at 200 W PEP.',
@@ -33,6 +34,7 @@ const NEXT = [
 ]
 
 export function TenMeterPage() {
+  useSEO('/ham-radio/frequencies/10-meter/')
   return (
     <Layout>
       <div className="page page--tool">

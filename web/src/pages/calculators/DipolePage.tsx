@@ -14,6 +14,7 @@ import {
 } from '../../components/calc/CalcShell'
 import { dipole } from '@calc/dipole'
 import { ftToM } from '@calc/units'
+import { useSEO } from '../../seo'
 
 const RELATED = [
   CALC_LINKS.invertedV,
@@ -50,6 +51,7 @@ const FORMULA_ITEMS = [
 ]
 
 export function DipolePage() {
+  useSEO('/calculators/dipole/')
   const [raw, setRaw] = useState('')
   const { mhz, error } = useFreq(raw)
   const result = useMemo(() => (mhz ? dipole(mhz) : null), [mhz])

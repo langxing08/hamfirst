@@ -5,6 +5,7 @@ import { SectionHead, GateFlow } from '../components/ui/Tools'
 import { useImeInput } from '../lib/ime'
 import { cw, MORSE } from '../lib/cw'
 import { NATO_LETTERS, NATO_DIGITS, NATO_SCENARIOS, PHONETIC_FOOTNOTE } from '../data/nato'
+import { useSEO } from '../seo'
 
 const NATO_MAP: Record<string, string> = {}
 for (const l of NATO_LETTERS) NATO_MAP[l.ch] = l.word
@@ -14,6 +15,7 @@ type PlaySpeed = 'SLOW' | 'NORMAL' | 'FAST'
 const SPEED_WPM: Record<PlaySpeed, number> = { SLOW: 5, NORMAL: 12, FAST: 25 }
 
 export function PhoneticAlphabetPage() {
+  useSEO('/phonetic-alphabet/')
   const cs = useImeInput({ clean: (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, '') })
   const [speed, setSpeed] = useState<PlaySpeed>('NORMAL')
   const [playing, setPlaying] = useState(false)

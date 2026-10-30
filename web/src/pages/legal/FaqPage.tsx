@@ -5,8 +5,11 @@
  * （设计包原稿 "Questions, answered" 已被该终裁覆盖）。
  */
 import { DocPage } from '../../components/legal/Doc'
+import { JsonLd } from '../../components/JsonLd'
+import { useSEO, faqJsonLd } from '../../seo'
 
-const GROUPS: { label: string; items: { q: string; a: string }[] }[] = [
+/** 页面 FAQ 单源数据：页面渲染与 FAQPage 结构化数据共用（R9.3，不手抄两份文案） */
+export const FAQ_GROUPS: { label: string; items: { q: string; a: string }[] }[] = [
   {
     label: 'SUBSCRIPTIONS',
     items: [
@@ -53,9 +56,12 @@ const GROUPS: { label: string; items: { q: string; a: string }[] }[] = [
 ]
 
 export function FaqPage() {
+  useSEO('/legal/faq/')
   return (
     <DocPage kicker="FAQ" title="Frequently Asked Questions">
-      {GROUPS.map((g) => (
+      {/* FAQPage 结构化数据：问题对取自本页单源 FAQ_GROUPS（前 8 条） */}
+      <JsonLd id="faq" data={faqJsonLd(FAQ_GROUPS)} />
+      {FAQ_GROUPS.map((g) => (
         <section key={g.label} className="faq-group">
           <p className="doc-sec__label mono">{g.label}</p>
           {g.items.map((it) => (

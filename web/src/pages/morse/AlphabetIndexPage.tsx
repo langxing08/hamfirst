@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { SectionHead } from '../../components/ui/Tools'
 import { cw, MORSE, CHAR_LIST } from '../../lib/cw'
+import { useSEO } from '../../seo'
 
 /**
  * Alphabet 索引页（36 字符可点读；每字符详情页属 SEO 批次，本页先承担入口，
  * 不虚构详情内容）。/morse-code/alphabet/{ch}/ 详情页待 SEO 批次补齐。
  */
 export function AlphabetIndexPage() {
+  useSEO('/morse-code/alphabet/')
   const handle = useRef<{ stop(): void } | null>(null)
   const play = (ch: string) => {
     handle.current?.stop()

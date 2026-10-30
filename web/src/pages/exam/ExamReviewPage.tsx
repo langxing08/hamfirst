@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { Button } from '../../components/ui/Button'
 import { LEVEL_DEFS, chapterOf, findChapter, isExamLevel, type ExamLevel } from '../../data/exams'
+import { useSEO } from '../../seo'
 import { SIGNIN_URL } from '../../lib/session'
 import { getReview, type ReviewResult } from '../../lib/examApi'
 
@@ -24,6 +25,10 @@ export function ExamReviewPage() {
   const def = LEVEL_DEFS[level]
   const [params] = useSearchParams()
   const examId = params.get('exam_id')
+  useSEO('/practice-exam/:level/review/', {
+    path: `/practice-exam/${level}/review/`,
+    title: `${def.label} Exam Review | HamFirst`,
+  })
 
   const [state, setState] = useState<
     | { kind: 'loading' }

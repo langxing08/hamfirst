@@ -4,8 +4,10 @@
  * （设计包原稿 "Privacy, in plain words" 已被该终裁覆盖）。
  */
 import { DocPage, DocSection } from '../../components/legal/Doc'
+import { useSEO } from '../../seo'
 
 export function PrivacyPage() {
+  useSEO('/legal/privacy/')
   return (
     <DocPage kicker="PRIVACY" title="Privacy Policy">
       <DocSection label="THE SHORT VERSION">

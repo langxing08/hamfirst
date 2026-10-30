@@ -11,6 +11,7 @@ import {
   FREQ_MAX,
 } from '../../components/calc/CalcShell'
 import { efhw } from '@calc/efhw'
+import { useSEO } from '../../seo'
 
 const RELATED = [
   CALC_LINKS.dipole,
@@ -59,6 +60,7 @@ const SIZES = [
 ]
 
 export function EfhwPage() {
+  useSEO('/calculators/efhw/')
   const [raw, setRaw] = useState('')
   const { mhz, error } = useFreq(raw)
   const result = useMemo(() => (mhz ? efhw(mhz) : null), [mhz])

@@ -10,6 +10,7 @@ import {
   type Cycle,
 } from '../data/pricing'
 import { fetchSessionState, type SessionState } from '../lib/session'
+import { useSEO } from '../seo'
 
 /**
  * 定价页 /pricing/（R8.6 · 冻结稿 design-screenshots/pricing 01/02/04/05）
@@ -19,6 +20,7 @@ import { fetchSessionState, type SessionState } from '../lib/session'
  * 已登录 → 付款页 /checkout/?tier=..&cycle=..
  */
 export function PricingPage() {
+  useSEO('/pricing/')
   const [cycle, setCycle] = useState<Cycle>('yearly')
   const [session, setSession] = useState<SessionState>({ kind: 'loading' })
   const [gate, setGate] = useState<null | { tier: 'basic' | 'pro' }>(null)

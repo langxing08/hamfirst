@@ -11,6 +11,7 @@ import {
   FREQ_MAX,
 } from '../../components/calc/CalcShell'
 import { jPole } from '@calc/jPole'
+import { useSEO } from '../../seo'
 
 const RELATED = [
   CALC_LINKS.dipole,
@@ -52,6 +53,7 @@ const MATRIX = [
 ]
 
 export function JPolePage() {
+  useSEO('/calculators/j-pole/')
   const [raw, setRaw] = useState('')
   const { mhz, error } = useFreq(raw)
   const result = useMemo(() => (mhz ? jPole(mhz) : null), [mhz])

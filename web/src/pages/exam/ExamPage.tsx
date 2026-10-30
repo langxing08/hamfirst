@@ -11,6 +11,7 @@ import {
   structureLine,
   type ExamLevel,
 } from '../../data/exams'
+import { useSEO } from '../../seo'
 import { fetchSessionState, SIGNIN_URL, type SessionState } from '../../lib/session'
 import {
   answerQuestion,
@@ -53,6 +54,11 @@ export function ExamPage() {
   const { level: levelParam } = useParams()
   const level: ExamLevel = isExamLevel(levelParam) ? levelParam : 'technician'
   const def = LEVEL_DEFS[level]
+  useSEO('/practice-exam/:level/', {
+    path: `/practice-exam/${level}/`,
+    title: `${def.h1} — Real FCC Questions | HamFirst`,
+    description: `Take a full ${def.label.toLowerCase()} license practice exam built from the current NCVEC question pool — timed, instantly scored, with review of every question.`,
+  })
 
   const [session, setSession] = useState<SessionState>({ kind: 'loading' })
   const [phase, setPhase] = useState<Phase>('start')

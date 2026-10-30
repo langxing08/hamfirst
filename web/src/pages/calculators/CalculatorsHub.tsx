@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { SectionHead, TierBadge } from '../../components/ui/Tools'
+import { useSEO } from '../../seo'
 
 const SECTIONS: {
   sec: string
@@ -77,6 +78,7 @@ const NEXT = [
 ]
 
 export function CalculatorsHub() {
+  useSEO('/calculators/')
   return (
     <Layout>
       <div className="page page--tool">

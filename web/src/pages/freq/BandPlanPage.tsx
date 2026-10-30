@@ -10,6 +10,7 @@ import {
   type BandClass,
   type BandPlanRow,
 } from '../../data/band-plan'
+import { useSEO } from '../../seo'
 
 type Filter = 'ALL' | 'TECHNICIAN' | 'GENERAL' | 'EXTRA'
 
@@ -30,6 +31,7 @@ function widthPct(row: BandPlanRow, lo: number, hi: number): number {
 }
 
 export function BandPlanPage() {
+  useSEO('/ham-radio/band-plan/')
   const [filter, setFilter] = useState<Filter>('ALL')
 
   const lit = (classes: BandClass[]) => {

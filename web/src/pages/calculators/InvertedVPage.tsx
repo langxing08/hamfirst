@@ -11,6 +11,7 @@ import {
   FREQ_MAX,
 } from '../../components/calc/CalcShell'
 import { invertedV } from '@calc/invertedV'
+import { useSEO } from '../../seo'
 
 const RELATED = [
   CALC_LINKS.dipole,
@@ -53,6 +54,7 @@ const SIZES = [
 ]
 
 export function InvertedVPage() {
+  useSEO('/calculators/inverted-v/')
   const [raw, setRaw] = useState('')
   const [apex, setApex] = useState(90)
   const { mhz, error } = useFreq(raw)

@@ -9,6 +9,7 @@ import {
   startCheckout,
   type SessionState,
 } from '../lib/session'
+import { useSEO } from '../seo'
 
 /**
  * 付款页 /checkout/?tier=basic|pro&cycle=monthly|yearly（R8.6 任务 2）
@@ -19,6 +20,7 @@ import {
 type Tier = 'basic' | 'pro'
 
 export function CheckoutPage() {
+  useSEO('/checkout/')
   const [params] = useSearchParams()
   const tierParam = params.get('tier')
   const tier: Tier = tierParam === 'pro' ? 'pro' : 'basic'

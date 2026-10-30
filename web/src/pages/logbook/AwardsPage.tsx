@@ -2,6 +2,7 @@ import { Layout } from '../../components/layout/Layout'
 import { WorkbenchShell } from '../../components/logbook/WorkbenchShell'
 import { AWARDS_MOCK } from '../../data/logbook-demo'
 import { CloudEntryCard } from './StatsPage'
+import { useSEO } from '../../seo'
 
 /**
  * 奖状架 AWARDS（lb2-11/12）：三奖状行（名称 mono+计数行+进度条）。
@@ -9,6 +10,7 @@ import { CloudEntryCard } from './StatsPage'
  * R8.7 API 的实体/州解析接入替换。
  */
 export function AwardsPage() {
+  useSEO('/logbook/awards/')
   return (
     <Layout>
       <WorkbenchShell title="Progress on the wall." current="/logbook/awards/">

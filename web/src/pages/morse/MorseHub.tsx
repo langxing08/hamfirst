@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { SectionHead } from '../../components/ui/Tools'
 import { cw } from '../../lib/cw'
+import { useSEO } from '../../seo'
 
 const LEARN = [
   {
@@ -63,6 +64,7 @@ const TOOLS = [
 ]
 
 export function MorseHub() {
+  useSEO('/morse-code/')
   const [playing, setPlaying] = useState(false)
   const handle = useRef<{ stop(): void } | null>(null)
 

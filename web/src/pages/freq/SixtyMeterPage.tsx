@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { SectionHead } from '../../components/ui/Tools'
 import { SIXTY_METER_CHANNELS } from '../../data/band-plan'
+import { useSEO } from '../../seo'
 
 const CHANNEL_RULES = [
   '60 m is channelized — five discrete channels, not a continuous band.',
@@ -35,6 +36,7 @@ const NEXT = [
 ]
 
 export function SixtyMeterPage() {
+  useSEO('/ham-radio/frequencies/60-meter/')
   return (
     <Layout>
       <div className="page page--tool">

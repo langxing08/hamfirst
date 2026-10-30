@@ -4,8 +4,10 @@
  * 法务固定串按禁词断言白名单整句豁免（见设计包 §3）。
  */
 import { DocPage, DocSection } from '../../components/legal/Doc'
+import { useSEO } from '../../seo'
 
 export function TermsPage() {
+  useSEO('/legal/terms/')
   return (
     <DocPage kicker="TERMS" title="Terms of Service">
       <DocSection label="1. THE SHORT VERSION">

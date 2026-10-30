@@ -4,8 +4,10 @@ import { Layout } from '../../components/layout/Layout'
 import { MonoTabs, SectionHead } from '../../components/ui/Tools'
 import { useImeInput } from '../../lib/ime'
 import { cw, textToMorse, morseToText } from '../../lib/cw'
+import { useSEO } from '../../seo'
 
 export function TranslatorPage() {
+  useSEO('/morse-code/translator/')
   const [tab, setTab] = useState<'T2M' | 'M2T'>('T2M')
   const [wpm, setWpm] = useState(12)
   const [farnsworth, setFarnsworth] = useState(true)

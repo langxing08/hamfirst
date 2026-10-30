@@ -5,8 +5,10 @@
  */
 import { Link } from 'react-router-dom'
 import { DocPage, DocSection } from '../../components/legal/Doc'
+import { useSEO } from '../../seo'
 
 export function ContactPage() {
+  useSEO('/legal/contact/')
   return (
     <DocPage kicker="CONTACT" title="Contact" sub="One inbox, checked by a human.">
       <div className="doc-grid">

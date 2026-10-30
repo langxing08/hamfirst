@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { SectionHead } from '../../components/ui/Tools'
 import { TWO_METER_ROWS } from '../../data/band-plan'
+import { useSEO } from '../../seo'
 
 const OFFSET_RULES = [
   '146.610 – 146.970 MHz: input is 600 kHz BELOW the output (−600).',
@@ -28,6 +29,7 @@ const NEXT = [
 ]
 
 export function TwoMeterPage() {
+  useSEO('/ham-radio/frequencies/2-meter/')
   return (
     <Layout>
       <div className="page page--tool">

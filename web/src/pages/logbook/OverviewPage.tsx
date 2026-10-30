@@ -5,12 +5,14 @@ import { QuickEntry } from '../../components/logbook/QuickEntry'
 import { useLogbook } from '../../components/logbook/useLogbook'
 import { type QsoEntry } from '../../lib/logbook'
 import { TierBadge } from '../../components/ui/Tools'
+import { useSEO } from '../../seo'
 
 /**
  * 工作台主视图 OVERVIEW（lb2-1/2 常态、lb2-15/16 满额、lb2-17/18 空态）。
  * 一行式 Log it=就地追加列表行；满额=50 条引导卡（不弹墙，额度静默）。
  */
 export function OverviewPage() {
+  useSEO('/logbook/')
   const { entries, add, full } = useLogbook()
   const [expanded, setExpanded] = useState<string | null>(null)
 

@@ -3,8 +3,10 @@
  * 注意：老板身份口径 — 不出现个人姓名/地址（about 用独立出版者中性表述，R8-v1 同源）。
  */
 import { DocPage, DocSection } from '../../components/legal/Doc'
+import { useSEO } from '../../seo'
 
 export function AboutPage() {
+  useSEO('/legal/about/')
   return (
     <DocPage kicker="ABOUT" title="About HamFirst">
       <DocSection label="WHAT THIS IS">

@@ -11,6 +11,7 @@ import {
   FREQ_MAX,
 } from '../../components/calc/CalcShell'
 import { groundPlane } from '@calc/groundPlane'
+import { useSEO } from '../../seo'
 
 const RELATED = [
   CALC_LINKS.dipole,
@@ -57,6 +58,7 @@ const SIZES = [
 ]
 
 export function GroundPlanePage() {
+  useSEO('/calculators/ground-plane/')
   const [raw, setRaw] = useState('')
   const { mhz, error } = useFreq(raw)
   const result = useMemo(() => (mhz ? groundPlane(mhz) : null), [mhz])

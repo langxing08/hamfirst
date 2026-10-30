@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { MonoTabs, SectionHead, TierBadge } from '../../components/ui/Tools'
 import { cw, MORSE, CHAR_LIST } from '../../lib/cw'
+import { useSEO } from '../../seo'
 
 const CONFUSABLES: Record<string, string[]> = {
   V: ['S', 'H', 'U'],
@@ -35,6 +36,7 @@ function ChartGrid({ onPlay }: { onPlay: (ch: string) => void }) {
 }
 
 export function ChartPage() {
+  useSEO('/morse-code/chart/')
   const [tab, setTab] = useState<'READ' | 'EAR'>('READ')
   const [wpm] = useState(12)
   const [farnsworth] = useState(true)

@@ -4,6 +4,7 @@ import { Layout } from '../../components/layout/Layout'
 import { ChipGroup, SectionHead, TierBadge } from '../../components/ui/Tools'
 import { useImeInput } from '../../lib/ime'
 import { cw, MORSE } from '../../lib/cw'
+import { useSEO } from '../../seo'
 
 type DrillMode = 'LETTERS' | 'WORDS' | 'QSO' | 'CUSTOM'
 
@@ -48,6 +49,7 @@ interface HistoryRow {
 }
 
 export function TrainerPage() {
+  useSEO('/morse-code/trainer/')
   const [mode, setMode] = useState<DrillMode>('LETTERS')
   const [wpm, setWpm] = useState(12)
   const [farnsworth, setFarnsworth] = useState(true)

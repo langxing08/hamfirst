@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { SectionHead } from '../../components/ui/Tools'
 import { SEVENTY_CM_ROWS } from '../../data/band-plan'
+import { useSEO } from '../../seo'
 
 const OFFSET_RULE = 'On 70 cm the standard split is +5.0 MHz: input 445.000 – 450.000, output 440.000 – 445.000.'
 
@@ -19,6 +20,7 @@ const NEXT = [
 ]
 
 export function SeventyCmPage() {
+  useSEO('/ham-radio/frequencies/70-centimeter/')
   return (
     <Layout>
       <div className="page page--tool">

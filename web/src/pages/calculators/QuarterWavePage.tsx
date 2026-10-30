@@ -11,6 +11,7 @@ import {
   FREQ_MAX,
 } from '../../components/calc/CalcShell'
 import { quarterWave } from '@calc/quarterWave'
+import { useSEO } from '../../seo'
 
 const RELATED = [
   CALC_LINKS.dipole,
@@ -57,6 +58,7 @@ const SIZES = [
 ]
 
 export function QuarterWavePage() {
+  useSEO('/calculators/quarter-wave-vertical/')
   const [raw, setRaw] = useState('')
   const { mhz, error } = useFreq(raw)
   const result = useMemo(() => (mhz ? quarterWave(mhz) : null), [mhz])

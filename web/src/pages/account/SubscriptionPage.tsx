@@ -8,6 +8,7 @@ import {
   type SubscriptionInfo,
 } from '../../lib/session'
 import { ACCOUNT_COPY } from '../../data/pricing'
+import { useSEO } from '../../seo'
 
 /**
  * 订阅管理 /account/subscription/（R8.6 任务 3）
@@ -16,6 +17,7 @@ import { ACCOUNT_COPY } from '../../data/pricing'
  * 取消流：确认弹窗（后果=立即只读+90 天导出，Keep 默认焦点）→ POST /api/billing/cancel。
  */
 export function SubscriptionPage() {
+  useSEO('/account/subscription/')
   const [session, setSession] = useState<SessionState>({ kind: 'loading' })
   const [gate, setGate] = useState(false)
 

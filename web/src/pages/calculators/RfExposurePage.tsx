@@ -3,6 +3,7 @@ import { Layout } from '../../components/layout/Layout'
 import { SectionHead, GateFlow } from '../../components/ui/Tools'
 import { CalcPageShell, CALC_LINKS, useFreq } from '../../components/calc/CalcShell'
 import { rfExposure } from '@calc/rfExposure'
+import { useSEO } from '../../seo'
 
 const RELATED = [
   CALC_LINKS.invertedV,
@@ -46,6 +47,7 @@ const ANTENNAS = [
 ]
 
 export function RfExposurePage() {
+  useSEO('/calculators/rf-exposure/')
   const [power, setPower] = useState('100')
   const [rawFreq, setRawFreq] = useState('')
   const { mhz, error } = useFreq(rawFreq)

@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import { Layout } from '../components/layout/Layout'
+import { useSEO } from '../seo'
 
 export function NotFoundPage() {
+  useSEO('*')
   return (
     <Layout>
       <div className="page page--tool">
