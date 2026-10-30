@@ -205,6 +205,35 @@ export const SEVENTY_CM_ROWS = [
   { range: '446.000 MHz', use: 'FM calling channel', license: 'All classes' },
 ]
 
+/* ---------- 10 m / 6 m / 60 m 段表（R8.11 深挖页三页） ----------
+ * 数值口径：ham-bands.ts SEGMENTS/ACTIVE（R8.4 冻结）+ frequency-data-v1.md
+ * （t_ffdf405c：6 m FM 呼叫 52.525、10 m FT8 28.074 Tech 可用、6 m CW 50.0–50.1）；
+ * 60 m 信道表=47 CFR §97.303(h)/ARRL 60 m 信道表（抑制载频=USB 指示频率，
+ * 信道中心=载频+1.5 kHz，CW/数字须置于信道中心）。
+ */
+export const TEN_METER_ROWS = [
+  { range: '28.000 – 28.300 MHz', use: 'CW, RTTY and data — Technician segment', license: 'Technician and up' },
+  { range: '28.074 MHz', use: 'FT8 calling frequency', license: 'Technician and up' },
+  { range: '28.300 – 28.500 MHz', use: 'SSB voice — Technician window', license: 'Technician and up' },
+  { range: '28.400 MHz', use: 'SSB calling frequency', license: 'All classes' },
+  { range: '28.500 – 29.700 MHz', use: 'SSB, FM, digital — full band', license: 'General and up' },
+  { range: '29.600 MHz', use: 'FM calling channel', license: 'General and up' },
+]
+
+export const SIX_METER_ROWS = [
+  { range: '50.000 – 50.100 MHz', use: 'CW only — weak signal', license: 'All classes' },
+  { range: '50.100 – 54.000 MHz', use: 'SSB, FM, digital', license: 'All classes' },
+  { range: '52.525 MHz', use: 'Primary FM simplex calling', license: 'All classes' },
+]
+
+export const SIXTY_METER_CHANNELS = [
+  { ch: 'CH 1', dial: '5330.5 kHz', center: '5332.0 kHz' },
+  { ch: 'CH 2', dial: '5346.5 kHz', center: '5348.0 kHz' },
+  { ch: 'CH 3', dial: '5357.0 kHz', center: '5358.5 kHz' },
+  { ch: 'CH 4', dial: '5371.5 kHz', center: '5373.0 kHz' },
+  { ch: 'CH 5', dial: '5403.5 kHz', center: '5405.0 kHz' },
+]
+
 /* ---------- 钱包卡（GO DEEPER，f15/f20 冻结） ---------- */
 export const WALLET_PREVIEW = [
   '2 m — 144–148 MHz — all modes',

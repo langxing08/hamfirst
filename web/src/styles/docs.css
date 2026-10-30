@@ -1,0 +1,215 @@
+/* ============================================================
+   文档型页面（信任簇 /legal/* + 摩斯教程 /morse-code/learn/）
+   依据：moying-logbook-trust-design-package-v1.md §2（冻结）
+   —— 文档列=桌面居中 760px / 手机全宽-40px；分节=mono 小标+hairline；
+   正文=站基字体；零新组件零新色（全部走 tokens.css 变量）。
+   ============================================================ */
+
+.page--doc {
+  width: 100%;
+  max-width: 820px; /* 列宽 + 卡内边距 ≈ 760px 正文列 */
+  margin: 0 auto;
+  padding: 40px 20px 72px;
+}
+
+/* —— 页头：kicker（mono）+ H1 + 副行 —— */
+.doc-hero {
+  margin-bottom: 32px;
+}
+.doc-hero .eyebrow-tag {
+  margin-bottom: 12px;
+}
+.doc-h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.doc-sub {
+  margin: 10px 0 0;
+  max-width: 60ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+/* —— 分节：mono 小标 + hairline —— */
+.doc-sec {
+  margin-top: 36px;
+}
+.doc-sec__label {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-hairline);
+  margin-bottom: 16px;
+}
+.doc-sec h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.doc-p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-text);
+}
+.doc-p + .doc-p,
+.doc-p + .doc-list,
+.doc-list + .doc-p {
+  margin-top: 12px;
+}
+.doc-p a {
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.doc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.doc-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-hairline);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text);
+}
+.doc-list li:last-child {
+  border-bottom: 0;
+}
+.doc-closing {
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-hairline);
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+/* —— FAQ 问答组 —— */
+.faq-group {
+  margin-top: 32px;
+}
+.faq-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-hairline);
+}
+.faq-item:last-child {
+  border-bottom: 0;
+}
+.faq-q {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.faq-a {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--color-muted);
+}
+
+/* —— 双栏（正文 + 侧栏；桌面双列，手机单列堆叠） —— */
+.doc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 24px;
+  align-items: start;
+}
+.doc-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.doc-aside .card--topbar::before {
+  background: var(--color-hairline);
+}
+.doc-aside-title {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+  margin-bottom: 10px;
+}
+.doc-aside-card h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.doc-aside-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+.doc-aside-card .btn {
+  margin-top: 12px;
+}
+.doc-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.doc-links li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-hairline);
+}
+.doc-links li:last-child {
+  border-bottom: 0;
+}
+.doc-links a {
+  font-size: 14px;
+  color: var(--color-primary-text);
+  text-decoration: none;
+}
+.doc-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* —— 摩斯教程页（/morse-code/learn/，v1 冻结结构：5 卡正文 + 侧栏） —— */
+.learn-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 24px;
+  align-items: start;
+}
+.learn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.learn-card h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.learn-card p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-text);
+}
+.learn-card p a {
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.learn-card b {
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .doc-grid,
+  .learn-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

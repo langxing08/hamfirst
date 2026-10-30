@@ -10,6 +10,7 @@ import './styles/home.css'
 import './styles/tools.css'
 import './styles/pricing.css'
 import './styles/logbook.css'
+import './styles/docs.css'
 import { HomePage } from './pages/HomePage'
 import { CalculatorsHub } from './pages/calculators/CalculatorsHub'
 import { DipolePage } from './pages/calculators/DipolePage'
@@ -24,12 +25,16 @@ import { FrequenciesHub } from './pages/freq/FrequenciesHub'
 import { BandPlanPage } from './pages/freq/BandPlanPage'
 import { TwoMeterPage } from './pages/freq/TwoMeterPage'
 import { SeventyCmPage } from './pages/freq/SeventyCmPage'
+import { TenMeterPage } from './pages/freq/TenMeterPage'
+import { SixMeterPage } from './pages/freq/SixMeterPage'
+import { SixtyMeterPage } from './pages/freq/SixtyMeterPage'
 import { MorseHub } from './pages/morse/MorseHub'
 import { TrainerPage } from './pages/morse/TrainerPage'
 import { ChartPage } from './pages/morse/ChartPage'
 import { TranslatorPage } from './pages/morse/TranslatorPage'
 import { AbbreviationsPage } from './pages/morse/AbbreviationsPage'
 import { AlphabetIndexPage } from './pages/morse/AlphabetIndexPage'
+import { LearnPage } from './pages/morse/LearnPage'
 import { PhoneticAlphabetPage } from './pages/PhoneticAlphabetPage'
 import { PropagationPage } from './pages/PropagationPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -44,6 +49,12 @@ import { SyncPage } from './pages/logbook/SyncPage'
 import { StatsPage } from './pages/logbook/StatsPage'
 import { AwardsPage } from './pages/logbook/AwardsPage'
 import { First30Page } from './pages/logbook/First30Page'
+import { AboutPage } from './pages/legal/AboutPage'
+import { ContactPage } from './pages/legal/ContactPage'
+import { DisclaimersPage } from './pages/legal/DisclaimersPage'
+import { FaqPage } from './pages/legal/FaqPage'
+import { PrivacyPage } from './pages/legal/PrivacyPage'
+import { TermsPage } from './pages/legal/TermsPage'
 import { Navigate } from 'react-router-dom'
 
 const router = createBrowserRouter([
@@ -63,8 +74,12 @@ const router = createBrowserRouter([
   { path: '/ham-radio/band-plan/', element: <BandPlanPage /> },
   { path: '/ham-radio/frequencies/2-meter/', element: <TwoMeterPage /> },
   { path: '/ham-radio/frequencies/70-centimeter/', element: <SeventyCmPage /> },
+  { path: '/ham-radio/frequencies/10-meter/', element: <TenMeterPage /> },
+  { path: '/ham-radio/frequencies/6-meter/', element: <SixMeterPage /> },
+  { path: '/ham-radio/frequencies/60-meter/', element: <SixtyMeterPage /> },
   // —— 摩斯簇 ——
   { path: '/morse-code/', element: <MorseHub /> },
+  { path: '/morse-code/learn/', element: <LearnPage /> },
   { path: '/morse-code/trainer/', element: <TrainerPage /> },
   { path: '/morse-code/chart/', element: <ChartPage /> },
   { path: '/morse-code/translator/', element: <TranslatorPage /> },
@@ -89,6 +104,13 @@ const router = createBrowserRouter([
   { path: '/log/', element: <Navigate to="/logbook/" replace /> },
   { path: '/log/first-30-days/', element: <Navigate to="/logbook/first-30-days/" replace /> },
   { path: '/log/*', element: <Navigate to="/logbook/" replace /> },
+  // —— 信任簇六页（R8.11；冻结文案见各页头注）——
+  { path: '/legal/about/', element: <AboutPage /> },
+  { path: '/legal/contact/', element: <ContactPage /> },
+  { path: '/legal/disclaimers/', element: <DisclaimersPage /> },
+  { path: '/legal/faq/', element: <FaqPage /> },
+  { path: '/legal/privacy/', element: <PrivacyPage /> },
+  { path: '/legal/terms/', element: <TermsPage /> },
   { path: '*', element: <NotFoundPage /> },
 ])
 

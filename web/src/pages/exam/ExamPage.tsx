@@ -1,0 +1,792 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { Layout } from '../../components/layout/Layout'
+import { Button } from '../../components/ui/Button'
+import {
+  EXAM_LEVELS,
+  LEVEL_DEFS,
+  chapterOf,
+  findChapter,
+  isExamLevel,
+  type ExamLevel,
+} from '../../data/exams'
+import { fetchSessionState, SIGNIN_URL, type SessionState } from '../../lib/session'
+import {
+  answerQuestion,
+  createExam,
+  finishExam,
+  getExplanation,
+  type FinishResult,
+  type OptionKey,
+  type QuestionOut,
+} from '../../lib/examApi'
+import { ReadinessPanel } from './ReadinessPanel'
+
+/**
+ * 三级考试页（R8.10，冻结设计 practice-exam-v2 + ge 数据差异表）。
+ * 三状态同页切换：未开始（模式双卡+十章索引）→ 做题中 → 结果（就绪度仪表+对照块+弱章槽）。
+ * 做题态不新开 URL（?mode= 参数不做，防 SEO 碎片——跳转注释 v1）。
+ * 登录墙仅此簇：交互后落墙（TRIAL_USED 401 → 墙卡），非 URL 墙。
+ * 额度静默：页面零剩余计数、零免费承诺（v2 §1.1）。
+ */
+
+type Phase = 'start' | 'quiz' | 'results'
+
+interface AnswerState {
+  selected: OptionKey
+  correct?: boolean
+  correctOption?: OptionKey
+  ref?: string
+}
+
+interface ExamSession {
+  id: string
+  mode: 'trial' | 'practice' | 'exam'
+  passMark: number
+  questions: QuestionOut[]
+  chapter: string | null
+}
+
+export function ExamPage() {
+  const { level: levelParam } = useParams()
+  const level: ExamLevel = isExamLevel(levelParam) ? levelParam : 'technician'
+  const def = LEVEL_DEFS[level]
+
+  const [session, setSession] = useState<SessionState>({ kind: 'loading' })
+  const [phase, setPhase] = useState<Phase>('start')
+  const [wall, setWall] = useState(false)
+  const [exam, setExam] = useState<ExamSession | null>(null)
+  const [answers, setAnswers] = useState<Record<string, AnswerState>>({})
+  const [idx, setIdx] = useState(0)
+  const [finished, setFinished] = useState<FinishResult | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [shared, setShared] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    fetchSessionState().then((s) => alive && setSession(s))
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  // exam 模式计时（读数展示，不做交卷强制）
+  const [elapsed, setElapsed] = useState(0)
+  const startedAt = useRef(0)
+  useEffect(() => {
+    if (phase !== 'quiz') return
+    const t = window.setInterval(() => {
+      setElapsed(Math.floor((Date.now() - startedAt.current) / 1000))
+    }, 1000)
+    return () => window.clearInterval(t)
+  }, [phase])
+
+  function resetToStart() {
+    setExam(null)
+    setAnswers({})
+    setIdx(0)
+    setFinished(null)
+    setError(null)
+    setShared(false)
+    setWall(false)
+    setPhase('start')
+  }
+
+  async function startExam(chapter: string | null) {
+    setBusy(true)
+    setError(null)
+    try {
+      const isGuest = session.kind !== 'user'
+      const created = await createExam(level, isGuest ? undefined : chapter ? 'practice' : 'exam')
+      const questions = chapter
+        ? created.questions.filter((q) => chapterOf(q.id) === chapter)
+        : created.questions
+      setExam({
+        id: created.exam_id,
+        mode: created.mode,
+        passMark: created.pass_mark,
+        questions,
+        chapter,
+      })
+      setAnswers({})
+      setIdx(0)
+      setFinished(null)
+      startedAt.current = Date.now()
+      setElapsed(0)
+      setPhase('quiz')
+    } catch (err) {
+      const code = (err as { fail?: { code?: string; message?: string } }).fail?.code
+      if (code === 'TRIAL_USED') {
+        setWall(true)
+      } else {
+        setError(
+          (err as { fail?: { message?: string } }).fail?.message ??
+            'Something went wrong. Try again.',
+        )
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function pick(opt: OptionKey) {
+    if (!exam) return
+    const q = exam.questions[idx]
+    if (answers[q.id]) return
+    if (exam.mode === 'exam') {
+      setAnswers((a) => ({ ...a, [q.id]: { selected: opt } }))
+      try {
+        await answerQuestion(exam.id, q.id, opt)
+      } catch (err) {
+        setError(
+          (err as { fail?: { message?: string } }).fail?.message ?? 'Answer not saved. Try again.',
+        )
+      }
+      return
+    }
+    setBusy(true)
+    try {
+      const judge = (await answerQuestion(exam.id, q.id, opt)) as {
+        correct: boolean
+        correct_option: OptionKey
+        ref: string
+      }
+      setAnswers((a) => ({
+        ...a,
+        [q.id]: {
+          selected: opt,
+          correct: judge.correct,
+          correctOption: judge.correct_option,
+          ref: judge.ref,
+        },
+      }))
+    } catch (err) {
+      setError(
+        (err as { fail?: { message?: string } }).fail?.message ?? 'Answer not saved. Try again.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function finish() {
+    if (!exam) return
+    setBusy(true)
+    try {
+      const res = await finishExam(exam.id)
+      setFinished(res)
+      setPhase('results')
+    } catch (err) {
+      setError(
+        (err as { fail?: { message?: string } }).fail?.message ?? 'Could not finish. Try again.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function share() {
+    if (!finished) return
+    const text = `I scored ${finished.score}/${finished.answered} on the HamFirst ${def.label} practice exam.`
+    try {
+      if (navigator.share) {
+        await navigator.share({ text })
+        return
+      }
+      await navigator.clipboard.writeText(text)
+      setShared(true)
+      window.setTimeout(() => setShared(false), 2000)
+    } catch {
+      /* 用户取消 share 不算错误 */
+    }
+  }
+
+  if (session.kind === 'loading') {
+    return (
+      <Layout>
+        <div className="page--exam">
+          <p className="exam-loading">Loading…</p>
+        </div>
+      </Layout>
+    )
+  }
+
+  return (
+    <Layout>
+      <div className="page--exam">
+        {phase === 'start' ? <StartScreen level={level} wall={wall} busy={busy} error={error} onStart={startExam} onDismissWall={() => setWall(false)} /> : null}
+
+        {phase === 'quiz' && exam ? (
+          <QuizScreen
+            level={level}
+            exam={exam}
+            answers={answers}
+            idx={idx}
+            busy={busy}
+            error={error}
+            elapsed={elapsed}
+            session={session}
+            onPick={pick}
+            onIdx={setIdx}
+            onFinish={finish}
+          />
+        ) : null}
+
+        {phase === 'results' && exam && finished ? (
+          <ResultsScreen
+            level={level}
+            exam={exam}
+            finished={finished}
+            session={session}
+            shared={shared}
+            onShare={share}
+            onRetry={resetToStart}
+          />
+        ) : null}
+      </div>
+    </Layout>
+  )
+}
+
+/* ================= 未开始屏 ================= */
+
+function StartScreen({
+  level,
+  wall,
+  busy,
+  error,
+  onStart,
+  onDismissWall,
+}: {
+  level: ExamLevel
+  wall: boolean
+  busy: boolean
+  error: string | null
+  onStart: (chapter: string | null) => void
+  onDismissWall: () => void
+}) {
+  const def = LEVEL_DEFS[level]
+  return (
+    <>
+      <header>
+        <p className="exam-eyebrow" style={{ margin: 0 }}>
+          PRACTICE EXAM
+        </p>
+        <h1 className="exam-h1">{def.h1}</h1>
+      </header>
+
+      <nav className="exam-tabs" aria-label="License level">
+        {EXAM_LEVELS.map((lv) => (
+          <Link key={lv} to={`/practice-exam/${lv}/`} className={lv === level ? 'is-current' : ''}>
+            {LEVEL_DEFS[lv].label}
+          </Link>
+        ))}
+      </nav>
+
+      {error ? (
+        <div className="exam-error" role="alert">
+          <p className="exam-error__msg">{error}</p>
+          <button type="button" className="btn btn--sm exam-btn-quiet" onClick={() => onStart(null)}>
+            Retry
+          </button>
+        </div>
+      ) : null}
+
+      {wall ? (
+        <div className="exam-wall" role="dialog" aria-label="Sign in to keep practicing">
+          <span className="exam-wall__tag">TRIAL RUN COMPLETE</span>
+          <h2 className="exam-wall__title">Sign in to keep practicing</h2>
+          <p className="exam-wall__body">
+            That’s the trial run done. Sign in to practice the full question pool, keep your
+            progress, and see your weak chapters.
+          </p>
+          <ul className="exam-wall__benefits">
+            <li>
+              <Check /> Save your progress
+            </li>
+            <li>
+              <Check /> Continue on any device
+            </li>
+            <li>
+              <Check /> See your weak areas at a glance
+            </li>
+          </ul>
+          <Button href={SIGNIN_URL} variant="primary">
+            Sign in with Google
+          </Button>
+          <button type="button" className="exam-wall__continue" onClick={onDismissWall}>
+            Continue to the exam structure ↓
+          </button>
+          <p className="exam-wall__micro">free account · no credit card</p>
+        </div>
+      ) : (
+        <>
+          <div className="exam-modes">
+            <div className="mode-card">
+              <div>
+                <p className="mode-card__tag">FULL PRACTICE EXAM</p>
+                <h2 className="mode-card__title">{def.cardATitle}</h2>
+                <p className="mode-card__desc">{def.cardADesc}</p>
+              </div>
+              <Button variant="primary" disabled={busy} onClick={() => onStart(null)}>
+                Start
+              </Button>
+            </div>
+            <div className="mode-card">
+              <div>
+                <p className="mode-card__tag">PRACTICE BY CHAPTER</p>
+                <h2 className="mode-card__title">Drill one chapter at a time</h2>
+                <p className="mode-card__desc">
+                  Instant feedback on every question, with the answer and FCC rule citation
+                  included.
+                </p>
+              </div>
+              <Button
+                variant="signin"
+                onClick={() =>
+                  document.getElementById('chapters')?.scrollIntoView({ behavior: 'smooth' })
+                }
+              >
+                Browse chapters
+              </Button>
+            </div>
+          </div>
+          <p className="exam-structure">{`Real FCC exam format: ${def.questions} questions, ${def.passMark} to pass`}</p>
+
+          <div id="chapters">
+            <p className="chapters-head">PRACTICE BY CHAPTER — 10 CHAPTERS</p>
+            <div className="chapters-grid">
+              {def.chapters.map((c) => (
+                <button type="button" key={c.code} className="chap-card" onClick={() => onStart(c.code)}>
+                  <span className="chap-card__top">
+                    <span className="chap-card__code">{c.code}</span>
+                    <span className="chap-card__count">{c.pool}</span>
+                  </span>
+                  <span className="chap-card__name">{c.name}</span>
+                </button>
+              ))}
+            </div>
+            <div className="chapters-rows">
+              {def.chapters.map((c) => (
+                <button type="button" key={c.code} onClick={() => onStart(c.code)}>
+                  <span>
+                    {c.code} · {c.short}
+                  </span>
+                  <span className="qs">{c.examQs} Qs</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  )
+}
+
+/* ================= 做题中屏 ================= */
+
+function QuizScreen({
+  level,
+  exam,
+  answers,
+  idx,
+  busy,
+  error,
+  elapsed,
+  session,
+  onPick,
+  onIdx,
+  onFinish,
+}: {
+  level: ExamLevel
+  exam: ExamSession
+  answers: Record<string, AnswerState>
+  idx: number
+  busy: boolean
+  error: string | null
+  elapsed: number
+  session: SessionState
+  onPick: (opt: OptionKey) => void
+  onIdx: (i: number) => void
+  onFinish: () => void
+}) {
+  const def = LEVEL_DEFS[level]
+  const q = exam.questions[idx]
+  const a = answers[q.id]
+  const judged = Boolean(a?.correctOption)
+  const last = idx === exam.questions.length - 1
+  const chapter = findChapter(level, chapterOf(q.id))
+  const mm = String(Math.floor(elapsed / 60)).padStart(2, '0')
+  const ss = String(elapsed % 60).padStart(2, '0')
+
+  return (
+    <>
+      <div className="exam-session">
+        <div className="exam-session__left">
+          <span className="exam-session__chapter">
+            {chapterOf(q.id)} · {(chapter?.name ?? '').toUpperCase()}
+          </span>
+          <span className="exam-session__sep" aria-hidden="true" />
+          <span className="exam-session__q">Question {idx + 1}</span>
+        </div>
+        {exam.mode === 'exam' ? (
+          <span className="exam-session__timer" aria-label="Elapsed time">
+            {mm}:{ss}
+          </span>
+        ) : null}
+      </div>
+
+      {error ? (
+        <div className="exam-error" role="alert">
+          <p className="exam-error__msg">{error}</p>
+        </div>
+      ) : null}
+
+      <section className="qcard" aria-label={`Question ${idx + 1}`}>
+        <div className="qcard__meta">
+          <span className="qchip">{q.id}</span>
+          <span className="qcard__chapter">
+            CHAPTER {chapterOf(q.id)} — {(chapter?.name ?? '').toUpperCase()}
+          </span>
+        </div>
+        <h2 className="qcard__text">{q.q}</h2>
+
+        <div className="qopts" role="group" aria-label="Answer choices">
+          {(['A', 'B', 'C', 'D'] as OptionKey[]).map((k) => {
+            const isCorrect = judged && a.correctOption === k
+            const isWrongPick = judged && !a.correct && a.selected === k
+            const isSelected = !judged && exam.mode === 'exam' && a?.selected === k
+            const cls = isCorrect
+              ? 'is-correct'
+              : isWrongPick
+                ? 'is-wrong'
+                : isSelected
+                  ? 'is-selected'
+                  : ''
+            return (
+              <button
+                key={k}
+                type="button"
+                className={`qopt ${cls}`.trim()}
+                disabled={busy || judged}
+                onClick={() => onPick(k)}
+              >
+                <span>
+                  {k}.&nbsp;&nbsp;{q.options[k]}
+                </span>
+                {isCorrect ? (
+                  <span className="qopt__mark qopt__mark--ok" aria-label="Correct">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
+                      <path d="M5 13l4 4L19 7" />
+                    </svg>
+                  </span>
+                ) : null}
+                {isWrongPick ? (
+                  <span className="qopt__mark qopt__mark--no" aria-label="Your answer">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                      <path d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </span>
+                ) : null}
+              </button>
+            )
+          })}
+        </div>
+
+        {judged ? (
+          <>
+            <div className="q-verdict">
+              <span className={`q-verdict__word ${a.correct ? 'q-verdict__word--ok' : 'q-verdict__word--no'}`}>
+                {a.correct ? 'CORRECT.' : 'NOT QUITE.'}
+              </span>
+            </div>
+            <div className="q-cite">
+              <span className="q-cite__answer">
+                Answer: {a.correctOption} — {q.options[a.correctOption]}
+              </span>
+              <span className="q-cite__ref">Per FCC rules (47 CFR §{a.ref})</span>
+            </div>
+          </>
+        ) : null}
+      </section>
+
+      {judged ? <ExplanationPanel qid={q.id} session={session} /> : null}
+
+      <div className="exam-nav">
+        <Button
+          variant="signin"
+          disabled={idx === 0}
+          onClick={() => onIdx(Math.max(0, idx - 1))}
+        >
+          Previous question
+        </Button>
+        {last ? (
+          <Button variant="primary" disabled={busy} onClick={onFinish}>
+            See my result
+          </Button>
+        ) : (
+          <Button variant="primary" disabled={busy} onClick={() => onIdx(idx + 1)}>
+            Next question
+          </Button>
+        )}
+      </div>
+
+      <p className="exam-structure">
+        {exam.mode === 'exam'
+          ? `${def.questions} questions · ${def.passMark} to pass`
+          : `Real FCC exam format: ${def.questions} questions, ${def.passMark} to pass`}
+      </p>
+    </>
+  )
+}
+
+/* ================= 解析面板 ================= */
+
+function ExplanationPanel({ qid, session }: { qid: string; session: SessionState }) {
+  const [text, setText] = useState<string | null>(null)
+  const [quotaMsg, setQuotaMsg] = useState<string | null>(null)
+  const isGuest = session.kind !== 'user'
+
+  useEffect(() => {
+    if (isGuest) return
+    let alive = true
+    getExplanation(qid)
+      .then((r) => alive && setText(r.explanation))
+      .catch((err) => {
+        const fail = (err as { fail?: { code?: string; message?: string } }).fail
+        if (!alive || !fail) return
+        if (fail.code === 'QUOTA_EXCEEDED') setQuotaMsg(fail.message)
+        // NOT_READY（501，解析未写）不计数不展示——面板隐藏，不留占位残渣
+      })
+    return () => {
+      alive = false
+    }
+  }, [qid, isGuest])
+
+  if (quotaMsg) {
+    return (
+      <section className="exp-panel" aria-label="Explanation">
+        <p className="exp-panel__tag">EXPLANATION</p>
+        <div className="exp-quota">
+          <p className="exp-quota__msg">{quotaMsg}</p>
+          <Button href="/pricing/" variant="primary" small>
+            Upgrade to Basic
+          </Button>
+        </div>
+      </section>
+    )
+  }
+
+  if (text) {
+    return (
+      <section className="exp-panel" aria-label="Explanation">
+        <p className="exp-panel__tag">EXPLANATION</p>
+        <p className="exp-panel__body">{text}</p>
+      </section>
+    )
+  }
+
+  if (isGuest) {
+    return (
+      <section className="exp-panel" aria-label="Explanation locked">
+        <p className="exp-panel__tag">EXPLANATION</p>
+        <div className="exp-blur" aria-hidden="true">
+          <p>████████████████████████████████████████████████████████</p>
+          <p>████████████████████████████████████████████████████████████████</p>
+          <p>████████████████████████████████████████████████</p>
+        </div>
+        <div className="exp-lock">
+          <span className="exp-lock__label">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+              <rect x="5" y="11" width="14" height="10" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+            Sign in to unlock explanations
+          </span>
+          <Button href={SIGNIN_URL} variant="signin">
+            Sign in with Google
+          </Button>
+        </div>
+      </section>
+    )
+  }
+
+  return null
+}
+
+/* ================= 结果屏 ================= */
+
+function ResultsScreen({
+  level,
+  exam,
+  finished,
+  session,
+  shared,
+  onShare,
+  onRetry,
+}: {
+  level: ExamLevel
+  exam: ExamSession
+  finished: FinishResult
+  session: SessionState
+  shared: boolean
+  onShare: () => void
+  onRetry: () => void
+}) {
+  const def = LEVEL_DEFS[level]
+  const isGuest = session.kind !== 'user'
+  const sessionLabel = exam.mode === 'exam' ? 'Mock exam' : 'Practice session'
+
+  return (
+    <>
+      <header className="exam-eyebrow-row" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <span className="exam-eyebrow">PRACTICE EXAM</span>
+        <span aria-hidden="true">•</span>
+        <span style={{ fontSize: '0.875rem', color: 'var(--color-muted)' }}>{def.label}</span>
+      </header>
+
+      {!isGuest && session.kind === 'user' ? (
+        <ReadinessPanel level={level} plan={session.user.plan} />
+      ) : null}
+
+      <div className="res-grid">
+        <div className="score-card">
+          <div>
+            <p className="res-tag">ASSESSMENT RESULT</p>
+            <p style={{ margin: 0 }}>
+              <span className="big-score">
+                {finished.score} / {finished.answered}
+              </span>
+              <span className="score-card__word">CORRECT</span>
+            </p>
+          </div>
+          <p className="score-card__session">{sessionLabel}</p>
+        </div>
+
+        <div className="compare-card">
+          <div>
+            <p className="res-tag">THE FULL EXAM</p>
+            <div className="cmp-row">
+              <span className="cmp-row__label">{def.questions} QUESTIONS</span>
+              <span className="cmp-row__note">FCC POOL {def.poolRange}</span>
+            </div>
+            <div className="cmp-row">
+              <span className="cmp-row__label">{def.passMark} TO PASS</span>
+              <span className="cmp-row__note">MINIMUM THRESHOLD</span>
+            </div>
+            <div className="cmp-row">
+              <span className="cmp-row__label">{def.percentNeeded} NEEDED</span>
+              <span className="cmp-row__note">STANDARD BENCHMARK</span>
+            </div>
+          </div>
+          <p className="compare-card__foot">Passing line per FCC rules (47 CFR §97.503).</p>
+        </div>
+      </div>
+
+      <div id="weak-chapters" />
+      <WeakChaptersSlot level={level} finished={finished} isGuest={isGuest} />
+
+      <div className="res-actions">
+        <a className="btn exam-btn-quiet" href={`/practice-exam/${level}/review/?exam_id=${exam.id}`}>
+          Review wrong answers
+        </a>
+        <button type="button" className="btn exam-btn-quiet" onClick={onShare}>
+          Share result{shared ? '' : ''}
+        </button>
+        {shared ? <span className="copied-note">Copied ✓</span> : null}
+        <button type="button" className="btn exam-btn-quiet" onClick={onRetry}>
+          Back to start
+        </button>
+      </div>
+    </>
+  )
+}
+
+/* 弱章槽：游客=登录引导（冻结文案）；登录=本场逐章热力（finish.per_sub） */
+function WeakChaptersSlot({
+  level,
+  finished,
+  isGuest,
+}: {
+  level: ExamLevel
+  finished: FinishResult
+  isGuest: boolean
+}) {
+  const def = LEVEL_DEFS[level]
+  if (isGuest) {
+    return (
+      <section className="weak-slot" aria-label="Weak chapters">
+        <div className="weak-slot__head">
+          <span className="res-tag" style={{ margin: 0 }}>
+            WEAK CHAPTERS
+          </span>
+        </div>
+        <p className="weak-slot__body">
+          Sign in to see which of the 10 chapters need work before exam day.
+        </p>
+        <div>
+          <Button href={SIGNIN_URL} variant="primary">
+            Sign in with Google
+          </Button>
+        </div>
+      </section>
+    )
+  }
+
+  const rows = useMemo(
+    () =>
+      finished.per_sub
+        .map((s) => {
+          const ch = findChapter(level, s.sub)
+          return {
+            sub: s.sub,
+            name: ch?.name ?? '',
+            accuracy: s.answered ? s.correct / s.answered : 0,
+            answered: s.answered,
+          }
+        })
+        .filter((r) => r.answered > 0)
+        .sort((a, b) => a.accuracy - b.accuracy),
+    [finished, level],
+  )
+
+  return (
+    <section className="weak-slot" aria-label="Chapter breakdown">
+      <div className="weak-slot__head">
+        <span className="res-tag" style={{ margin: 0 }}>
+          CHAPTER BREAKDOWN
+        </span>
+        <span className="exam-structure">This session · {def.chapters.length} chapters</span>
+      </div>
+      {rows.length ? (
+        <div className="heat-rows">
+          {rows.map((r) => {
+            const pct = Math.round(r.accuracy * 100)
+            const cls = r.accuracy < 0.75 ? 'weak' : r.accuracy >= 0.9 ? 'strong' : 'mid'
+            return (
+              <div className="heat-row" key={r.sub}>
+                <span className="heat-row__code">{r.sub}</span>
+                <span className="heat-row__name">{r.name}</span>
+                <span className="heat-row__track" aria-hidden="true">
+                  <span className={`heat-row__fill heat-row__fill--${cls}`} style={{ width: `${pct}%` }} />
+                </span>
+                <span className="heat-row__pct">{pct}%</span>
+              </div>
+            )
+          })}
+        </div>
+      ) : (
+        <p className="weak-slot__body">No chapters answered in this session.</p>
+      )}
+    </section>
+  )
+}
+
+function Check() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M5 13l4 4L19 7" />
+    </svg>
+  )
+}
