@@ -12,9 +12,22 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   GOOGLE_REDIRECT_URI?: string; // 缺省=请求 origin + /api/auth/callback（R11 定域后可显式覆盖）
-  WAFFO_WEBHOOK_SECRET?: string; // 缺位=webhook 501；有值一律强制 HMAC 验签
-  WAFFO_API_KEY?: string; // 缺位+dev → mock 收银台；staging/prod 缺位=501
-  WAFFO_API_BASE?: string;
+  /** R11.1 PayPal（Subscriptions API）：staging=sandbox key / production=live key
+   *  缺 PAYPAL_CLIENT_ID/SECRET（或 webhook 缺 PAYPAL_WEBHOOK_ID）→ checkout/webhook/cancel 501 NOT_READY；
+   *  dev 缺位 → mock 收银台（沿用 R8.5 降级模式）。已废弃：WAFFO_WEBHOOK_SECRET/WAFFO_API_KEY/WAFFO_API_BASE（R11.1 下线）*/
+  PAYPAL_MODE?: string; // "sandbox" | "live"（决定 api-m 域名）
+  PAYPAL_API_BASE?: string; // 可选上游覆盖（本地自测 mock，同 SWPC_BASE 纪律）
+  PAYPAL_CLIENT_ID?: string;
+  PAYPAL_CLIENT_SECRET?: string;
+  PAYPAL_WEBHOOK_ID?: string; // /v1/notifications/verify-webhook-signature 必填
+  PAYPAL_PLAN_BASIC_MONTHLY?: string; // scripts/paypal-setup.mjs 产出后回填（vars 非密）
+  PAYPAL_PLAN_BASIC_YEARLY?: string;
+  PAYPAL_PLAN_PRO_MONTHLY?: string;
+  PAYPAL_PLAN_PRO_YEARLY?: string;
+  /** 退款费率 env 配置（老板 2026-11-04 终裁：PayPal Checkout 3.49%+$0.49，退款不退原始手续费）；
+   *  缺省回落 pricing.ts 默认值（同为 3.49/0.49，代码不散写） */
+  REFUND_FEE_PERCENT?: string;
+  REFUND_FEE_FIXED?: string;
   ENV_NAME?: string;
   VERSION?: string;
   /** R8.7 同步中心：凭据加密主密钥（Workers Secret；缺位 dev=本地派生桩自测，staging/prod=501） */

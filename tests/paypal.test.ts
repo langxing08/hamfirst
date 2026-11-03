@@ -1,0 +1,627 @@
+/**
+ * R11.1 单测 — PayPal 支付集成（node:test，tsx --test 跑；沿用 R8.5 billing 78 断言风格补 PayPal 版）
+ * 覆盖：checkout approval_url / 降级 501 / webhook 证书验签（拒+过）/ ACTIVATED 升档 /
+ *       CANCELLED+EXPIRED 立即降档+90 天导出窗 / SUSPENDED past_due / SALE.COMPLETED 续期扣款 /
+ *       REFUNDED / 幂等重复投递 / 退款 quote 费率 env 配置（老板 2026-11-04 终裁 3.49%+$0.49）/
+ *       用户侧 cancel 真模式（远端取消+本地降档；远端失败不动本地）
+ * 纪律：不触真实 PayPal——globalThis.fetch 打桩；D1 为内存 Fake，SQL 逐句分派。
+ */
+import { test, beforeEach, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import {
+  applyBillingEvent,
+  cancelPayPalSubscription,
+  createPayPalSubscription,
+  handlePayPalWebhook,
+  parsePayPalWebhook,
+  refundFeeConfig,
+  refundQuote,
+  verifyPayPalSignature,
+} from "../src/billing/paypal";
+import { handleCheckout } from "../src/billing/checkout";
+import { handleCancel } from "../src/billing/cancel";
+import { getEntitlements } from "../src/billing/entitlements";
+import type { Env } from "../src/common";
+
+// ---------- 内存 FakeD1（覆盖被测路径的全部 SQL） ----------
+
+interface SubRow {
+  user_id: number; tier: string; billing_cycle: string; provider_sub_id: string;
+  status: string; auto_renew: number; period_end: string;
+  canceled_at: string | null; refunded_at: string | null; last_charged_at: string | null; price_paid: number | null;
+}
+
+class FakeDB {
+  webhookIds = new Set<string>();
+  users = new Map<number, { plan: string }>();
+  subs = new Map<string, SubRow>();
+  subByUser = new Map<number, string>();
+
+  prepare(sql: string) {
+    const s = sql.replace(/\s+/g, " ").trim();
+    const exec = (args: unknown[]) => this.dispatch(s, args);
+    return {
+      bind: (...args: unknown[]) => ({
+        run: async () => exec(args),
+        first: async () => exec(args),
+      }),
+      run: async () => exec([]),
+      first: async () => exec([]),
+    };
+  }
+
+  private async dispatch(s: string, args: unknown[]): Promise<unknown> {
+    if (s.startsWith("INSERT INTO webhook_events")) {
+      const id = args[0] as string;
+      if (this.webhookIds.has(id)) throw new Error("UNIQUE constraint failed: webhook_events.id");
+      this.webhookIds.add(id);
+      return { success: true };
+    }
+    if (s.startsWith("INSERT INTO subscriptions")) { // [userId, tier, cycle, subId, periodEnd, now]
+      const [userId, tier, cycle, subId, periodEnd, now] = args as [number, string, string, string, string, string];
+      const row: SubRow = {
+        user_id: userId, tier, billing_cycle: cycle, provider_sub_id: subId, status: "active", auto_renew: 1,
+        period_end: periodEnd, canceled_at: null, refunded_at: null, last_charged_at: now, price_paid: null,
+      };
+      this.subs.set(subId, row); this.subByUser.set(userId, subId);
+      return { success: true };
+    }
+    if (s === "SELECT user_id, tier, billing_cycle FROM subscriptions WHERE provider_sub_id = ?") {
+      return this.subs.get(args[0] as string) ?? null;
+    }
+    if (s === "SELECT tier, billing_cycle, period_end FROM subscriptions WHERE provider_sub_id = ?") {
+      return this.subs.get(args[0] as string) ?? null;
+    }
+    if (s.startsWith("UPDATE subscriptions SET status='active', period_end=?")) { // [periodEnd, now, subId]
+      const [periodEnd, now, subId] = args as [string, string, string];
+      const r = this.subs.get(subId); if (r) { r.status = "active"; r.period_end = periodEnd; r.last_charged_at = now; r.canceled_at = null; r.refunded_at = null; }
+      return { success: true };
+    }
+    if (s.startsWith("UPDATE subscriptions SET price_paid = ?")) { // [price, subId]
+      const r = this.subs.get(args[1] as string); if (r) r.price_paid = args[0] as number;
+      return { success: true };
+    }
+    if (s.includes("canceled_at=COALESCE(canceled_at, ?), refunded_at=COALESCE(refunded_at, ?)")) { // [now, refundedAt, subId]
+      const [now, refundedAt, subId] = args as [string, string, string];
+      const r = this.subs.get(subId); if (r) { r.status = "canceled"; r.canceled_at ??= now; r.refunded_at ??= refundedAt; }
+      return { success: true };
+    }
+    if (s.startsWith("UPDATE subscriptions SET status='canceled'")) { // [now, subId]
+      const r = this.subs.get(args[1] as string); if (r) { r.status = "canceled"; r.canceled_at ??= args[0] as string; }
+      return { success: true };
+    }
+    if (s.startsWith("UPDATE subscriptions SET status='past_due'")) { // [subId]
+      const r = this.subs.get(args[0] as string); if (r) r.status = "past_due";
+      return { success: true };
+    }
+    if (s.includes("WHERE id = (SELECT user_id FROM subscriptions WHERE provider_sub_id = ?)")) {
+      const r = this.subs.get(args[0] as string); if (r) this.users.set(r.user_id, { plan: "free" });
+      return { success: true };
+    }
+    if (s.startsWith("UPDATE users SET plan = 'free'")) { // [userId]
+      this.users.set(args[0] as number, { plan: "free" });
+      return { success: true };
+    }
+    if (s.startsWith("UPDATE users SET plan = ?, updated_at")) { // [plan, userId]
+      this.users.set(args[1] as number, { plan: args[0] as string });
+      return { success: true };
+    }
+    if (s === "SELECT tier, billing_cycle, status, period_end, auto_renew, canceled_at, refunded_at FROM subscriptions WHERE user_id = ?") {
+      const subId = this.subByUser.get(args[0] as number);
+      return subId ? this.subs.get(subId) ?? null : null;
+    }
+    if (s === "SELECT provider_sub_id, status, period_end, canceled_at FROM subscriptions WHERE user_id = ?") {
+      const subId = this.subByUser.get(args[0] as number);
+      return subId ? this.subs.get(subId) ?? null : null;
+    }
+    if (s === "SELECT period_end, canceled_at FROM subscriptions WHERE user_id = ?") {
+      const subId = this.subByUser.get(args[0] as number);
+      return subId ? this.subs.get(subId) ?? null : null;
+    }
+    if (s === "SELECT last_charged_at, price_paid, tier, billing_cycle, status FROM subscriptions WHERE user_id = ?") {
+      const subId = this.subByUser.get(args[0] as number);
+      return subId ? this.subs.get(subId) ?? null : null;
+    }
+    throw new Error(`FakeDB: unhandled SQL: ${s}`);
+  }
+}
+
+// ---------- env / fetch 打桩 ----------
+
+function makeEnv(db: FakeDB, over: Partial<Env> = {}): Env {
+  return {
+    DB: db as unknown as D1Database,
+    WL_KV: {
+      store: new Map<string, string>(),
+      async put(k: string, v: string) { this.store.set(k, v); },
+      async get(k: string) { return this.store.get(k) ?? null; },
+      async delete(k: string) { this.store.delete(k); },
+    } as unknown as KVNamespace,
+    BUCKET: {} as unknown as R2Bucket,
+    RATELIMIT_SALT: "test-salt",
+    ASSETS: {} as unknown as Fetcher,
+    ENV_NAME: "dev",
+    PAYPAL_CLIENT_ID: "cid",
+    PAYPAL_CLIENT_SECRET: "csecret",
+    PAYPAL_WEBHOOK_ID: "WH-TEST",
+    PAYPAL_API_BASE: "http://pp.mock",
+    PAYPAL_PLAN_BASIC_MONTHLY: "P-BM",
+    PAYPAL_PLAN_BASIC_YEARLY: "P-BY",
+    PAYPAL_PLAN_PRO_MONTHLY: "P-PM",
+    PAYPAL_PLAN_PRO_YEARLY: "P-PY",
+    REFUND_FEE_PERCENT: "3.49",
+    REFUND_FEE_FIXED: "0.49",
+    ...over,
+  } as Env;
+}
+
+const realFetch = globalThis.fetch;
+let calls: { url: string; init?: RequestInit }[] = [];
+
+function stubFetch(handler: (url: string, init?: RequestInit) => { status: number; body: unknown }) {
+  calls = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    calls.push({ url, init });
+    const { status, body } = handler(url, init);
+    return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+}
+
+beforeEach(() => { calls = []; });
+afterEach(() => { globalThis.fetch = realFetch; });
+
+async function readJson(r: Response): Promise<Record<string, unknown>> {
+  return JSON.parse(await r.text()) as Record<string, unknown>;
+}
+
+// PayPal 载荷构造
+const PP_HEADERS = {
+  "paypal-auth-algo": "SHA256withRSA",
+  "paypal-cert-url": "https://pp.mock/cert",
+  "paypal-transmission-id": "tid-1",
+  "paypal-transmission-sig": "sig-1",
+  "paypal-transmission-time": "2026-11-04T00:00:00Z",
+};
+
+function webhookRequest(body: unknown, headers: Record<string, string> = PP_HEADERS): Request {
+  return new Request("https://app.test/api/webhooks/paypal", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+
+function activatedBody(id: string, subId: string, planId: string, userId: number) {
+  return {
+    id, event_type: "BILLING.SUBSCRIPTION.ACTIVATED", create_time: new Date().toISOString(),
+    resource: {
+      id: subId, plan_id: planId, custom_id: String(userId), status: "ACTIVE",
+      start_time: new Date().toISOString(),
+      billing_info: { next_billing_time: new Date(Date.now() + 30 * 86400_000).toISOString() },
+    },
+  };
+}
+
+const okVerify = (url: string) =>
+  url.endsWith("/v1/notifications/verify-webhook-signature")
+    ? { status: 200, body: { verification_status: "SUCCESS" } }
+    : url.endsWith("/v1/oauth2/token") ? { status: 200, body: { access_token: "tok" } }
+    : { status: 200, body: {} };
+
+// ---------- 1. checkout ----------
+
+test("checkout 真模式：token+创建订阅 → approval link（checkout_url 形状不变）", async () => {
+  const env = makeEnv(new FakeDB());
+  stubFetch((url, init) => {
+    if (url.endsWith("/v1/oauth2/token")) return { status: 200, body: { access_token: "tok" } };
+    if (url.endsWith("/v1/billing/subscriptions")) return {
+      status: 201,
+      body: { id: "I-ABC123", status: "APPROVAL_PENDING", links: [
+        { href: "https://pp.mock/approve", rel: "approve" }, { href: "https://pp.mock/self", rel: "self" },
+      ] },
+    };
+    return { status: 404, body: {} };
+  });
+  const req = new Request("https://app.test/api/billing/checkout", {
+    method: "POST", headers: { "content-type": "application/json", origin: "https://app.test" },
+    body: JSON.stringify({ tier: "basic", billing_cycle: "monthly" }),
+  });
+  const r = await handleCheckout(req, env, 7);
+  const body = await readJson(r);
+  assert.equal(r.status, 200);
+  assert.equal(body.checkout_url, "https://pp.mock/approve");
+  assert.equal(body.mock, false);
+  assert.equal(body.subscription_id, "I-ABC123");
+  const create = calls.find((c) => c.url.endsWith("/v1/billing/subscriptions"));
+  assert.ok(create, "create subscription call made");
+  const sent = JSON.parse(String(create?.init?.body));
+  assert.equal(sent.plan_id, "P-BM");
+  assert.equal(sent.custom_id, "7"); // 事件回传定位用户
+  assert.equal(sent.application_context.shipping_preference, "NO_SHIPPING");
+});
+
+test("checkout 非法档位/周期 → 400（无上游调用）", async () => {
+  const env = makeEnv(new FakeDB());
+  stubFetch(() => ({ status: 200, body: {} }));
+  const mk = (b: unknown) => new Request("https://app.test/api/billing/checkout", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
+  assert.equal((await handleCheckout(mk({ tier: "enterprise" }), env, 7)).status, 400);
+  assert.equal((await handleCheckout(mk({ tier: "basic", billing_cycle: "weekly" }), env, 7)).status, 400);
+  assert.equal(calls.length, 0);
+});
+
+test("checkout 缺凭据：dev=mock 收银台；staging=501 NOT_READY", async () => {
+  const noCreds = makeEnv(new FakeDB(), { PAYPAL_CLIENT_ID: undefined, PAYPAL_CLIENT_SECRET: undefined });
+  const mk = () => new Request("https://app.test/api/billing/checkout", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tier: "basic" }) });
+  const rDev = await handleCheckout(mk(), noCreds, 7);
+  const devBody = await readJson(rDev);
+  assert.equal(rDev.status, 200);
+  assert.equal(devBody.mock, true);
+  assert.ok(String(devBody.checkout_url).startsWith("/api/billing/mock/checkout"));
+
+  const staging = makeEnv(new FakeDB(), {
+    PAYPAL_CLIENT_ID: undefined, PAYPAL_CLIENT_SECRET: undefined, ENV_NAME: "staging",
+  });
+  assert.equal((await handleCheckout(mk(), staging, 7)).status, 501);
+});
+
+test("checkout 有凭据但 plan_id 未回填 → 501 NOT_READY（不猜）", async () => {
+  const env = makeEnv(new FakeDB(), { PAYPAL_PLAN_PRO_YEARLY: undefined });
+  stubFetch((url) => url.endsWith("/v1/oauth2/token") ? { status: 200, body: { access_token: "tok" } } : { status: 200, body: {} });
+  const req = new Request("https://app.test/api/billing/checkout", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tier: "pro", billing_cycle: "yearly" }) });
+  assert.equal((await handleCheckout(req, env, 7)).status, 501);
+});
+
+test("createPayPalSubscription：PayPal 5xx → 抛错（checkout 映射 502）", async () => {
+  const env = makeEnv(new FakeDB());
+  stubFetch((url) => url.endsWith("/v1/oauth2/token")
+    ? { status: 200, body: { access_token: "tok" } }
+    : url.endsWith("/v1/billing/subscriptions") ? { status: 500, body: {} } : { status: 200, body: {} });
+  const req = new Request("https://app.test/api/billing/checkout", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tier: "basic" }) });
+  assert.equal((await handleCheckout(req, env, 7)).status, 502);
+});
+
+// ---------- 2. webhook 验签 ----------
+
+test("webhook 缺凭据/缺 webhook_id → 501 NOT_READY", async () => {
+  const db = new FakeDB();
+  assert.equal((await handlePayPalWebhook(webhookRequest({}, {}), makeEnv(db, { PAYPAL_CLIENT_ID: undefined, PAYPAL_CLIENT_SECRET: undefined }))).status, 501);
+  assert.equal((await handlePayPalWebhook(webhookRequest({}, {}), makeEnv(db, { PAYPAL_WEBHOOK_ID: undefined }))).status, 501);
+  assert.equal(calls.length, 0);
+});
+
+test("webhook 无签名头 → 403（不发起上游验证）", async () => {
+  stubFetch(okVerify);
+  const r = await handlePayPalWebhook(webhookRequest(activatedBody("WH-X1", "I-S1", "P-BM", 7), {}), makeEnv(new FakeDB()));
+  const body = await readJson(r);
+  assert.equal(r.status, 403);
+  assert.equal(body.error.code, "SIGNATURE_INVALID");
+  assert.equal(calls.length, 0, "无头即拒，不打 PayPal");
+});
+
+test("webhook 验签 FAILURE → 403；非 POST → 405；坏 JSON → 400", async () => {
+  stubFetch((url) =>
+    url.endsWith("/v1/oauth2/token") ? { status: 200, body: { access_token: "tok" } }
+    : { status: 200, body: { verification_status: "FAILURE" } });
+  const env = makeEnv(new FakeDB());
+  const r = await handlePayPalWebhook(webhookRequest(activatedBody("WH-X2", "I-S1", "P-BM", 7)), env);
+  assert.equal(r.status, 403);
+  assert.equal(calls.length, 2, "token+verify 各一次");
+
+  const r405 = await handlePayPalWebhook(new Request("https://app.test/api/webhooks/paypal", { method: "GET" }), env);
+  assert.equal(r405.status, 405);
+
+  stubFetch(okVerify);
+  // 验签通过但载荷不合法（无 id / 未知结构）→ 400；body 非法 JSON 在验签层即拒（403）
+  const r400 = await handlePayPalWebhook(webhookRequest({ event_type: "BILLING.SUBSCRIPTION.ACTIVATED", resource: {} }), env);
+  assert.equal(r400.status, 400);
+  const rBadJson = await handlePayPalWebhook(webhookRequest("{not json"), env);
+  assert.equal(rBadJson.status, 403, "非法 JSON 无法构造验签载荷 → 按签名无效拒");
+});
+
+test("verifyPayPalSignature：verify 接口非 200 → false", async () => {
+  stubFetch((url) =>
+    url.endsWith("/v1/oauth2/token") ? { status: 200, body: { access_token: "tok" } }
+    : url.endsWith("/verify-webhook-signature") ? { status: 500, body: {} }
+    : { status: 200, body: {} });
+  const env = makeEnv(new FakeDB());
+  const ok = await verifyPayPalSignature(env, new Headers(PP_HEADERS), JSON.stringify({ id: "WH-9" }));
+  assert.equal(ok, false);
+});
+
+// ---------- 3. 事件落地 ----------
+
+test("ACTIVATED → 升档：subscriptions active + users.plan 同步 + entitlements 即时生效", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  db.users.set(7, { plan: "free" });
+  stubFetch(okVerify);
+  const r = await handlePayPalWebhook(webhookRequest(activatedBody("WH-ACT-001", "I-SUB-A1", "P-BY", 7)), env);
+  const body = await readJson(r);
+  assert.equal(r.status, 200);
+  assert.equal(body.ok, true);
+
+  const sub = db.subs.get("I-SUB-A1")!;
+  assert.equal(sub.tier, "basic");
+  assert.equal(sub.billing_cycle, "yearly");
+  assert.equal(sub.status, "active");
+  assert.equal(sub.period_end > new Date().toISOString(), true, "period_end 未来");
+  assert.equal(db.users.get(7)?.plan, "basic");
+  const ent = await getEntitlements(env, 7);
+  assert.equal(ent.tier, "basic");
+  assert.equal(ent.access_mode, "full");
+});
+
+test("ACTIVATED 幂等：同一 WH id 重复投递 → duplicate:true 且不重放", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  db.users.set(7, { plan: "free" });
+  stubFetch(okVerify);
+  const payload = activatedBody("WH-ACT-DUP1", "I-SUB-DUP", "P-PM", 7);
+  const r1 = await readJson(await handlePayPalWebhook(webhookRequest(payload), env));
+  const r2 = await readJson(await handlePayPalWebhook(webhookRequest(payload), env));
+  assert.equal(r1.ok, true);
+  assert.equal(r2.duplicate, true);
+  assert.equal(db.webhookIds.size, 1);
+});
+
+test("CANCELLED → 立即降档 free + readonly + 90 天导出窗", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  db.users.set(7, { plan: "pro" });
+  db.subs.set("I-SUB-C1", {
+    user_id: 7, tier: "pro", billing_cycle: "monthly", provider_sub_id: "I-SUB-C1", status: "active",
+    auto_renew: 1, period_end: new Date(Date.now() + 20 * 86400_000).toISOString(),
+    canceled_at: null, refunded_at: null, last_charged_at: new Date().toISOString(), price_paid: 9.9,
+  });
+  db.subByUser.set(7, "I-SUB-C1");
+  stubFetch(okVerify);
+  const payload = { id: "WH-CXL-001", event_type: "BILLING.SUBSCRIPTION.CANCELLED", resource: { id: "I-SUB-C1", custom_id: "7" } };
+  const r = await handlePayPalWebhook(webhookRequest(payload), env);
+  assert.equal(r.status, 200);
+
+  const ent = await getEntitlements(env, 7);
+  assert.equal(ent.tier, "free");
+  assert.equal(ent.access_mode, "readonly");
+  assert.ok(ent.export_until && ent.export_until > new Date(Date.now() + 89 * 86400_000).toISOString(), "90 天导出窗");
+  assert.equal(db.users.get(7)?.plan, "free");
+  assert.equal(db.subs.get("I-SUB-C1")?.status, "canceled");
+});
+
+test("EXPIRED → 与 CANCELLED 同口径（立即降档+导出窗）；SUSPENDED → past_due 宽限至 period_end", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  db.users.set(8, { plan: "basic" });
+  const seed = (subId: string) => {
+    db.subs.set(subId, {
+      user_id: 8, tier: "basic", billing_cycle: "monthly", provider_sub_id: subId, status: "active",
+      auto_renew: 1, period_end: new Date(Date.now() + 15 * 86400_000).toISOString(),
+      canceled_at: null, refunded_at: null, last_charged_at: new Date().toISOString(), price_paid: 4.9,
+    });
+    db.subByUser.set(8, subId);
+  };
+  stubFetch(okVerify);
+
+  seed("I-SUB-E1");
+  let r = await handlePayPalWebhook(webhookRequest({ id: "WH-EXP-001", event_type: "BILLING.SUBSCRIPTION.EXPIRED", resource: { id: "I-SUB-E1", custom_id: "8" } }), env);
+  assert.equal(r.status, 200);
+  let ent = await getEntitlements(env, 8);
+  assert.equal(ent.access_mode, "readonly");
+  assert.equal(ent.export_until !== null, true, "EXPIRED 也给 90 天导出窗");
+
+  seed("I-SUB-S1");
+  db.subs.get("I-SUB-S1")!.canceled_at = null;
+  r = await handlePayPalWebhook(webhookRequest({ id: "WH-SUS-001", event_type: "BILLING.SUBSCRIPTION.SUSPENDED", resource: { id: "I-SUB-S1", custom_id: "8" } }), env);
+  assert.equal(r.status, 200);
+  assert.equal(db.subs.get("I-SUB-S1")?.status, "past_due");
+  ent = await getEntitlements(env, 8);
+  assert.equal(ent.tier, "basic", "SUSPENDED 宽限：period_end 内仍全量");
+  assert.equal(ent.access_mode, "full");
+});
+
+test("PAYMENT.SALE.COMPLETED → 续期：period_end 顺延 + last_charged_at/price_paid 留痕", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  db.users.set(9, { plan: "basic" });
+  const oldEnd = new Date(Date.now() + 3 * 86400_000).toISOString();
+  db.subs.set("I-SUB-R1", {
+    user_id: 9, tier: "basic", billing_cycle: "monthly", provider_sub_id: "I-SUB-R1", status: "active",
+    auto_renew: 1, period_end: oldEnd, canceled_at: null, refunded_at: null,
+    last_charged_at: new Date(Date.now() - 10 * 86400_000).toISOString(), price_paid: 4.9,
+  });
+  db.subByUser.set(9, "I-SUB-R1");
+  stubFetch(okVerify);
+  const payload = {
+    id: "WH-SALE-001", event_type: "PAYMENT.SALE.COMPLETED",
+    resource: { id: "SALE-1", billing_agreement_id: "I-SUB-R1", custom_id: "9", amount: { total: "4.90", currency: "USD" } },
+  };
+  const r = await handlePayPalWebhook(webhookRequest(payload), env);
+  assert.equal(r.status, 200);
+  const sub = db.subs.get("I-SUB-R1")!;
+  assert.equal(sub.status, "active");
+  assert.ok(sub.period_end > oldEnd, "period_end 顺延");
+  assert.equal(sub.price_paid, 4.9);
+  assert.equal(sub.last_charged_at !== null && Date.now() - new Date(sub.last_charged_at).getTime() < 120_000, true, "last_charged_at=now");
+});
+
+test("PAYMENT.SALE.REFUNDED → 降档+refunded_at 留痕（老板侧退款）", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  db.users.set(10, { plan: "basic" });
+  db.subs.set("I-SUB-RF1", {
+    user_id: 10, tier: "basic", billing_cycle: "yearly", provider_sub_id: "I-SUB-RF1", status: "active",
+    auto_renew: 1, period_end: new Date(Date.now() + 300 * 86400_000).toISOString(),
+    canceled_at: null, refunded_at: null, last_charged_at: new Date().toISOString(), price_paid: 49,
+  });
+  db.subByUser.set(10, "I-SUB-RF1");
+  stubFetch(okVerify);
+  const payload = {
+    id: "WH-RFD-001", event_type: "PAYMENT.SALE.REFUNDED",
+    resource: { id: "SALE-2", billing_agreement_id: "I-SUB-RF1", custom_id: "10", amount: { total: "46.80", currency: "USD" } },
+  };
+  assert.equal((await handlePayPalWebhook(webhookRequest(payload), env)).status, 200);
+  const sub = db.subs.get("I-SUB-RF1")!;
+  assert.equal(sub.status, "canceled");
+  assert.ok(sub.refunded_at);
+  const ent = await getEntitlements(env, 10);
+  assert.equal(ent.access_mode, "readonly");
+});
+
+test("未知事件类型/坏载荷 → 400；未知 sub 的 RENEWED → 留痕不动作 200", async () => {
+  stubFetch(okVerify);
+  const env = makeEnv(new FakeDB());
+  const bad = await handlePayPalWebhook(webhookRequest({ id: "WH-BAD-000001", event_type: "RANDOM.EVENT", resource: { id: "I-1" } }), env);
+  assert.equal(bad.status, 400);
+  const noId = await handlePayPalWebhook(webhookRequest({ event_type: "BILLING.SUBSCRIPTION.ACTIVATED", resource: {} }), env);
+  assert.equal(noId.status, 400);
+  const unknown = await handlePayPalWebhook(webhookRequest({
+    id: "WH-SALE-UNK01", event_type: "PAYMENT.SALE.COMPLETED",
+    resource: { billing_agreement_id: "I-UNKNOWN", amount: { total: "4.90" } },
+  }), env);
+  assert.equal(unknown.status, 200, "未知订阅留痕不动作（防重试风暴）");
+});
+
+test("parsePayPalWebhook：plan_id 映射 tier/cycle；custom_id 非数字=拒绝", async () => {
+  const env = makeEnv(new FakeDB());
+  const ev = parsePayPalWebhook(env, activatedBody("WH-P-0000001", "I-P1", "P-PY", 5));
+  assert.equal(ev?.data.tier, "pro");
+  assert.equal(ev?.data.billing_cycle, "yearly");
+  const badUser = parsePayPalWebhook(env, {
+    id: "WH-P-0000002", event_type: "BILLING.SUBSCRIPTION.CANCELLED",
+    resource: { id: "I-P2", custom_id: "not-a-number" },
+  });
+  assert.equal(badUser?.data.user_id, null, "custom_id 坏值容忍为 null（降档走 sub 反查）");
+});
+
+// ---------- 4. 退款 quote（老板 2026-11-04 终裁费率） ----------
+
+test("refundFeeConfig：env 3.49/0.49 生效；缺省回落同值默认；坏值回落", async () => {
+  const env = makeEnv(new FakeDB());
+  const fee = refundFeeConfig(env);
+  assert.equal(fee.rate_percent, 3.49);
+  assert.equal(fee.fixed, 0.49);
+  const unset = refundFeeConfig(makeEnv(new FakeDB(), { REFUND_FEE_PERCENT: undefined, REFUND_FEE_FIXED: undefined }));
+  assert.equal(unset.rate_percent, 3.49);
+  assert.equal(unset.fixed, 0.49);
+  const garbage = refundFeeConfig(makeEnv(new FakeDB(), { REFUND_FEE_PERCENT: "abc", REFUND_FEE_FIXED: "-1" }));
+  assert.equal(garbage.rate_percent, 3.49);
+  assert.equal(garbage.fixed, 0.49);
+});
+
+test("refundQuote 终值逐字核：$49→扣 $2.20 退 $46.80；$99→扣 $3.95 退 $95.05（老板终裁）", async () => {
+  const fee = { rate_percent: 3.49, fixed: 0.49 };
+  const now = new Date("2026-11-04T12:00:00Z");
+  const basicYear = refundQuote(
+    { last_charged_at: "2026-11-03T12:00:00Z", price_paid: 49, tier: "basic", billing_cycle: "yearly" }, now, fee);
+  assert.equal(basicYear.eligible, true);
+  assert.equal(basicYear.days_used, 2); // 购买当日计入
+  assert.equal(basicYear.fee?.amount, 2.2);
+  assert.equal(basicYear.refund_net, 46.8);
+  const proYear = refundQuote(
+    { last_charged_at: "2026-11-04T11:00:00Z", price_paid: 99, tier: "pro", billing_cycle: "yearly" }, now, fee);
+  assert.equal(proYear.fee?.amount, 3.95);
+  assert.equal(proYear.refund_net, 95.05);
+  // 第 8 个完整日=窗口关闭
+  const late = refundQuote(
+    { last_charged_at: "2026-10-27T12:00:00Z", price_paid: 49, tier: "basic", billing_cycle: "yearly" }, now, fee);
+  assert.equal(late.eligible, false);
+});
+
+test("refundQuote 空数据（未扣款）→ empty 形状", async () => {
+  const q = refundQuote({ last_charged_at: null, price_paid: null, tier: "basic", billing_cycle: "yearly" }, new Date(), { rate_percent: 3.49, fixed: 0.49 });
+  assert.equal(q.eligible, false);
+  assert.equal(q.fee, null);
+  assert.equal(q.refund_net, null);
+});
+
+// ---------- 5. 用户侧 cancel（真 PayPal 模式） ----------
+
+function seedActiveSub(db: FakeDB, userId = 11, subId = "I-CXL-1") {
+  db.users.set(userId, { plan: "basic" });
+  db.subs.set(subId, {
+    user_id: userId, tier: "basic", billing_cycle: "monthly", provider_sub_id: subId, status: "active",
+    auto_renew: 1, period_end: new Date(Date.now() + 20 * 86400_000).toISOString(),
+    canceled_at: null, refunded_at: null, last_charged_at: new Date().toISOString(), price_paid: 4.9,
+  });
+  db.subByUser.set(userId, subId);
+}
+
+function cancelRequest() {
+  return new Request("https://app.test/api/billing/cancel", {
+    method: "POST", headers: { origin: "https://app.test" },
+  });
+}
+
+test("cancel 真模式：调 PayPal cancel API + 本地立即降档 readonly", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  seedActiveSub(db);
+  stubFetch((url) => {
+    if (url.endsWith("/v1/oauth2/token")) return { status: 200, body: { access_token: "tok" } };
+    if (url.endsWith("/v1/billing/subscriptions/I-CXL-1/cancel")) return { status: 200, body: {} };
+    return { status: 404, body: {} };
+  });
+  const r = await handleCancel(cancelRequest(), env, 11);
+  const body = await readJson(r);
+  assert.equal(r.status, 200);
+  assert.equal(body.status, "canceled");
+  assert.ok(body.canceled_at);
+  assert.ok(calls.some((c) => c.url.endsWith("/v1/billing/subscriptions/I-CXL-1/cancel")), "PayPal cancel 已调用");
+  const sent = JSON.parse(String(calls.find((c) => c.url.endsWith("/cancel"))?.init?.body));
+  assert.equal(sent.reason, "USER_REQUESTED");
+  const ent = await getEntitlements(env, 11);
+  assert.equal(ent.access_mode, "readonly");
+});
+
+test("cancel 真模式：PayPal 取消失败 → 502，本地状态不动（防漂移）", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  seedActiveSub(db);
+  stubFetch((url) => url.endsWith("/v1/oauth2/token")
+    ? { status: 200, body: { access_token: "tok" } }
+    : url.endsWith("/cancel") ? { status: 400, body: { message: "INVALID_RESOURCE_ID" } } : { status: 404, body: {} });
+  const r = await handleCancel(cancelRequest(), env, 11);
+  assert.equal(r.status, 502);
+  assert.equal(db.subs.get("I-CXL-1")?.status, "active", "本地未降档");
+});
+
+test("cancel 幂等：已 canceled → 200 原样，不再调 PayPal", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  seedActiveSub(db);
+  db.subs.get("I-CXL-1")!.status = "canceled";
+  db.subs.get("I-CXL-1")!.canceled_at = "2026-11-01T00:00:00Z";
+  stubFetch(() => ({ status: 500, body: {} })); // 任何上游调用都会被断言捕获
+  const r = await handleCancel(cancelRequest(), env, 11);
+  const body = await readJson(r);
+  assert.equal(r.status, 200);
+  assert.equal(body.canceled_at, "2026-11-01T00:00:00Z");
+  assert.equal(calls.length, 0, "幂等路径零上游调用");
+});
+
+test("cancel 负路径：非 POST 405 / 无同源头 403 / 无订阅 409", async () => {
+  const env = makeEnv(new FakeDB());
+  assert.equal((await handleCancel(new Request("https://app.test/api/billing/cancel", { method: "GET" }), env, 11)).status, 405);
+  assert.equal((await handleCancel(new Request("https://app.test/api/billing/cancel", { method: "POST" }), env, 11)).status, 403);
+  const reqNoSub = new Request("https://app.test/api/billing/cancel", { method: "POST", headers: { origin: "https://app.test" } });
+  assert.equal((await handleCancel(reqNoSub, env, 11)).status, 409);
+});
+
+// ---------- 6. applyBillingEvent 直连（dev 注入器同型） ----------
+
+test("applyBillingEvent：dev 注入口径 CANCELLED 无 custom_id → sub 反查用户降档", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  seedActiveSub(db, 12, "I-DEV-1");
+  const { duplicate } = await applyBillingEvent(env, {
+    id: "dev-cxl-00000001", type: "CANCELLED", created_at: new Date().toISOString(),
+    data: { sub_id: "I-DEV-1", user_id: null },
+  });
+  assert.equal(duplicate, false);
+  assert.equal(db.users.get(12)?.plan, "free");
+  assert.equal(db.subs.get("I-DEV-1")?.status, "canceled");
+});

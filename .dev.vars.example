@@ -1,0 +1,39 @@
+# .dev.vars.example —— 复制为 .dev.vars 使用（.dev.vars 已 gitignore，不入库）
+# 纪律：生产凭据一律 wrangler secret put，绝不写进任何入库文件。
+
+# ---- 通用 ----
+RATELIMIT_SALT=local-selftest-salt-change-me
+ENV_NAME=dev
+
+# ---- Google OAuth（R8.5）----
+# 缺 CLIENT_ID+dev → mock consent 全流程；staging/prod 缺位=501
+#GOOGLE_CLIENT_ID=
+#GOOGLE_CLIENT_SECRET=
+#GOOGLE_REDIRECT_URI=
+
+# ---- PayPal（R11.1）----
+# 缺凭据+dev → mock 收银台；staging/prod 缺位=501 NOT_READY
+# staging 用沙箱 key、production 用正式 key（secrets 由墨帅 wrangler secret put 注入）
+#PAYPAL_MODE=sandbox                  # sandbox | live
+#PAYPAL_CLIENT_ID=
+#PAYPAL_CLIENT_SECRET=
+#PAYPAL_WEBHOOK_ID=                   # PayPal 后台为回调 URL 新建 webhook 后的 id
+#PAYPAL_API_BASE=                     # 可选：本地自测指向 mock（如 http://127.0.0.1:8788），同 SWPC_BASE 纪律
+# plan_id：scripts/paypal-setup.mjs 产出后回填（vars 非密）
+#PAYPAL_PLAN_BASIC_MONTHLY=
+#PAYPAL_PLAN_BASIC_YEARLY=
+#PAYPAL_PLAN_PRO_MONTHLY=
+#PAYPAL_PLAN_PRO_YEARLY=
+
+# 退款费率（老板 2026-11-04 终裁：PayPal Checkout 3.49%+$0.49；PayPal 退款不退原始手续费；
+# 缺省回落 pricing.ts 同值默认，代码不散写）
+REFUND_FEE_PERCENT=3.49
+REFUND_FEE_FIXED=0.49
+
+# ---- R8.7 同步中心（可选）----
+#SYNC_MASTER_KEY=
+
+# ---- 已废弃（R11.1 起 Waffo 下线，勿再使用）----
+#WAFFO_WEBHOOK_SECRET=
+#WAFFO_API_KEY=
+#WAFFO_API_BASE=

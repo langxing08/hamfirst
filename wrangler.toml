@@ -59,6 +59,16 @@ id = "1ecf9ce1938a4e6db962a6c5d77c184c"
 [env.staging.vars]
 ENV_NAME = "staging"
 VERSION = "staging-r8"
+# R11.1 PayPal：staging=沙箱凭据（secrets 由墨帅 wrangler secret put 注入）
+PAYPAL_MODE = "sandbox"
+# 退款费率（老板 2026-11-04 终裁：PayPal Checkout 3.49%+$0.49，退款不退原始手续费）
+REFUND_FEE_PERCENT = "3.49"
+REFUND_FEE_FIXED = "0.49"
+# plan_id（scripts/paypal-setup.mjs 2026-11-04 沙箱实跑产出；product PROD-4EG179474H9430221）
+PAYPAL_PLAN_BASIC_MONTHLY = "P-7NP50785SB959405LNLVHEEQ"
+PAYPAL_PLAN_BASIC_YEARLY = "P-8PU206278K4344535NLVHEEQ"
+PAYPAL_PLAN_PRO_MONTHLY = "P-6BM21161VC102561DNLVHEEY"
+PAYPAL_PLAN_PRO_YEARLY = "P-0PM71522BW462301NNLVHEEY"
 
 [env.staging.assets]
 directory = "./public"
@@ -95,6 +105,15 @@ id = "7a6d02caecda492492d5a6a5c1ef14c4"
 ENV_NAME = "production"
 VERSION = "prod-v1"
 SITE_BASE_URL = "https://hamfirst.com"   # R9.2：sitemap <loc>/robots Sitemap 绝对域名（dev/staging 缺位=请求 origin）
+# R11.1 PayPal：production=正式凭据（secrets 由墨帅 wrangler secret put 注入；PayPal live 上线仍以老板令为准）
+PAYPAL_MODE = "live"
+REFUND_FEE_PERCENT = "3.49"   # 老板 2026-11-04 终裁（PayPal Checkout 3.49%+$0.49）
+REFUND_FEE_FIXED = "0.49"
+# plan_id（scripts/paypal-setup.mjs 2026-11-04 live 实跑产出；product PROD-0DX21401D83506714）
+PAYPAL_PLAN_BASIC_MONTHLY = "P-37W71547NK524450BNLVHEGQ"
+PAYPAL_PLAN_BASIC_YEARLY = "P-9BB178991G544124BNLVHEGQ"
+PAYPAL_PLAN_PRO_MONTHLY = "P-44P74662H83230729NLVHEGQ"
+PAYPAL_PLAN_PRO_YEARLY = "P-5G514488AS558621ENLVHEGY"
 
 [env.production.assets]
 directory = "./public"
@@ -105,5 +124,7 @@ run_worker_first = ["/api/*", "/sitemap.xml", "/robots.txt"]
 #   RATELIMIT_SALT —— 频控加盐哈希（新盐，勿复用 .dev.vars 自测盐）
 #   GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET —— Google OAuth（R8.5；缺位 dev=mock client，staging/prod=501）
 #   GOOGLE_REDIRECT_URI —— 可选，缺省=请求 origin+/api/auth/callback（定域后可显式固定）
-#   WAFFO_WEBHOOK_SECRET —— Waffo webhook HMAC 验签（R8.5；缺位 webhook 501，有值强制验签）
-#   WAFFO_API_KEY / WAFFO_API_BASE —— Waffo checkout API（R8.5；缺位 dev=mock 收银台，staging/prod=501）
+#   PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET / PAYPAL_WEBHOOK_ID —— R11.1 PayPal（staging=SANDBOX 组 / production=LIVE 组；
+#     webhook 在 PayPal 后台为各环境回调 URL 新建：POST /v1/notifications/webhooks，
+#     事件 BILLING.SUBSCRIPTION.*（ACTIVATED/CANCELLED/EXPIRED/SUSPENDED）+ PAYMENT.SALE.COMPLETED）
+# 已废弃（R11.1 Waffo 下线，勿再注入）：WAFFO_WEBHOOK_SECRET / WAFFO_API_KEY / WAFFO_API_BASE

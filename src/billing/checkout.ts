@@ -1,13 +1,12 @@
-/** Waffo checkout 骨架（R8.5）——真凭据（WAFFO_API_KEY）到位=只改 env 不改码
- *  - POST /api/billing/checkout（登录+CSRF）：入参 tier/billing_cycle/auto_renew 以服务端 pricing.ts 为唯一真源校验；
- *    勾选框留痕 auto_renew 入库（老板 10-25：默认勾选、醒目可改，PRD §3.5）
- *  - 无 WAFFO_API_KEY 且 ENV_NAME=dev → mock 收银台（同 Worker 页面），确认即走真实 applyWaffoEvent(created)
- *  - staging/prod 无 key=501（上线前置=R11 凭据）
- *  - 真 key 路径=POST {WAFFO_API_BASE}/checkouts（R11 实测对账，本阶段骨架不猜响应外的字段）
+/** PayPal checkout（R11.1，替换 Waffo 骨架）——真凭据（PAYPAL_CLIENT_ID/SECRET + plan_id）到位=只改 env 不改码
+ *  - POST /api/billing/checkout（登录+CSRF）：入参 tier/billing_cycle 以服务端 pricing.ts 为唯一真源校验
+ *  - 有 PayPal 凭据 → POST /v1/billing/subscriptions 创建订阅，返回 approval link（checkout_url 形状不变，前端零改）
+ *  - 缺凭据且 ENV_NAME=dev → mock 收银台（同 Worker 页面），确认即走真实 applyBillingEvent(ACTIVATED)
+ *  - 缺凭据且 staging/prod → 501 NOT_READY（上线前置=R11 凭据+plan_id 回填）
  */
 
-import { Env, err, getCookie, json, randomToken } from "../common";
-import { applyWaffoEvent, WaffoEvent } from "./waffo";
+import { Env, err, json, randomToken } from "../common";
+import { applyBillingEvent, BillingEvent, createPayPalSubscription, hasPayPalCreds, PayPalError } from "./paypal";
 import {
   DEFAULT_BILLING_CYCLE,
   PaidTier,
@@ -46,27 +45,29 @@ export async function handleCheckout(request: Request, env: Env, userId: number)
   }
   const tier = body.tier;
   const cycle = body.billing_cycle ?? DEFAULT_BILLING_CYCLE;
-  const autoRenew = body.auto_renew !== false; // 默认自动续订（老板 10-25 终裁）
+  const autoRenew = body.auto_renew !== false; // mock 留痕口径保留（PayPal 订阅天然自动续订，真模式不消费此字段）
   if (!isPaidTier(tier)) return err(400, "VALIDATION_FAILED");
   if (!isBillingCycle(cycle)) return err(400, "VALIDATION_FAILED");
-  const price = priceOf(tier, cycle);
 
-  if (env.WAFFO_API_KEY) {
-    // ---- 真模式（R11 凭据到位后启用；产品 ID/通道参数届时随 key 一并配置）----
-    const base = env.WAFFO_API_BASE ?? "https://api.waffo.example";
-    const resp = await fetch(`${base}/checkouts`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${env.WAFFO_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ tier, billing_cycle: cycle, auto_renew: autoRenew, user_id: userId, amount: price, currency: "USD" }),
-    });
-    if (!resp.ok) return err(502, "INTERNAL");
-    const data = (await resp.json()) as { checkout_url?: string };
-    if (!data.checkout_url) return err(502, "INTERNAL");
-    return json(200, { checkout_url: data.checkout_url, mock: false });
+  if (hasPayPalCreds(env)) {
+    // ---- 真模式（PayPal Subscriptions；plan_id 未回填=配置不齐 501）----
+    const origin = new URL(request.url).origin;
+    try {
+      const { approvalUrl, subscriptionId } = await createPayPalSubscription(env, {
+        tier, cycle, userId,
+        return_url: `${origin}/account?billing=return`,
+        cancel_url: `${origin}/account?billing=cancel`,
+      });
+      return json(200, { checkout_url: approvalUrl, mock: false, subscription_id: subscriptionId });
+    } catch (e) {
+      if (e instanceof PayPalError && e.status === 501) return err(501, "NOT_READY");
+      return err(502, "INTERNAL");
+    }
   }
 
   // ---- mock 模式：仅 dev ----
   if ((env.ENV_NAME ?? "dev") !== "dev") return err(501, "NOT_READY");
+  const price = priceOf(tier, cycle);
   const token = randomToken();
   const rec: MockCheckout = { user_id: userId, tier, billing_cycle: cycle, auto_renew: autoRenew, price };
   await env.WL_KV.put(`${MOCK_KV_PREFIX}${token}`, JSON.stringify(rec), { expirationTtl: MOCK_TTL_SEC });
@@ -92,7 +93,7 @@ export async function handleMockCheckoutPage(request: Request, env: Env): Promis
   return new Response(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
-/** POST /api/billing/mock/checkout/confirm?token= —— 确认支付：按真实事件口径走 applyWaffoEvent(created) */
+/** POST /api/billing/mock/checkout/confirm?token= —— 确认支付：按真实事件口径走 applyBillingEvent(ACTIVATED) */
 export async function handleMockCheckoutConfirm(request: Request, env: Env): Promise<Response> {
   if ((env.ENV_NAME ?? "dev") !== "dev") return err(404, "NOT_FOUND");
   const token = new URL(request.url).searchParams.get("token") ?? "";
@@ -102,32 +103,31 @@ export async function handleMockCheckoutConfirm(request: Request, env: Env): Pro
   await env.WL_KV.delete(`${MOCK_KV_PREFIX}${token}`); // 一次性票据
 
   const periodDays = c.billing_cycle === "yearly" ? 365 : 30;
-  const ev: WaffoEvent = {
+  const ev: BillingEvent = {
     id: `mock-${randomToken().slice(0, 24)}`,
-    type: "subscription.created",
+    type: "ACTIVATED",
     created_at: new Date().toISOString(),
     data: {
-      waffo_sub_id: `waffo_mock_${randomToken().slice(0, 16)}`,
+      sub_id: `mock_sub_${randomToken().slice(0, 16)}`,
       user_id: c.user_id,
       tier: c.tier,
       billing_cycle: c.billing_cycle,
       period_end: new Date(Date.now() + periodDays * 86400_000).toISOString(),
-      auto_renew: c.auto_renew,
     },
   };
   // mock 确认页扣款价留痕（refund-quote 依赖 price_paid/last_charged_at）
-  await applyWaffoEvent(env, ev);
+  await applyBillingEvent(env, ev);
   await env.DB.prepare(
-    "UPDATE subscriptions SET price_paid = ? WHERE waffo_sub_id = ?",
-  ).bind(c.price, ev.data.waffo_sub_id).run();
+    "UPDATE subscriptions SET price_paid = ? WHERE provider_sub_id = ?",
+  ).bind(c.price, ev.data.sub_id).run();
 
   const next = safeNext(request);
   return new Response(null, { status: 302, headers: { Location: next } });
 }
 
-/** POST /api/dev/waffo-event —— dev 注入器（自测用：renewed/canceled/refunded 全链路不经签名直入 apply）
- *  定位订阅：waffo_sub_id 或 user_id 任一 */
-export async function handleDevWaffoEvent(request: Request, env: Env): Promise<Response> {
+/** POST /api/dev/billing-event —— dev 注入器（自测用：RENEWED/CANCELLED/EXPIRED/SUSPENDED/REFUNDED 全链路不经验签直入 apply）
+ *  定位订阅：sub_id 或 user_id 任一 */
+export async function handleDevBillingEvent(request: Request, env: Env): Promise<Response> {
   if ((env.ENV_NAME ?? "dev") !== "dev") return err(404, "NOT_FOUND");
   let body: Record<string, unknown>;
   try {
@@ -136,31 +136,32 @@ export async function handleDevWaffoEvent(request: Request, env: Env): Promise<R
     return err(400, "VALIDATION_FAILED");
   }
   const type = body.type;
-  if (typeof type !== "string") return err(400, "VALIDATION_FAILED");
-  const bySub = typeof body.waffo_sub_id === "string" ? body.waffo_sub_id : "";
+  const known = ["ACTIVATED", "RENEWED", "CANCELLED", "EXPIRED", "SUSPENDED", "REFUNDED"];
+  if (typeof type !== "string" || !known.includes(type)) return err(400, "VALIDATION_FAILED");
+  const bySub = typeof body.sub_id === "string" ? body.sub_id : "";
   const byUser = typeof body.user_id === "number" ? body.user_id : 0;
   if (!bySub && !byUser) return err(400, "VALIDATION_FAILED");
   const sub = bySub
-    ? await env.DB.prepare("SELECT user_id, tier, billing_cycle, waffo_sub_id FROM subscriptions WHERE waffo_sub_id = ?")
-        .bind(bySub).first<{ user_id: number; tier: string; billing_cycle: string; waffo_sub_id: string }>()
-    : await env.DB.prepare("SELECT user_id, tier, billing_cycle, waffo_sub_id FROM subscriptions WHERE user_id = ?")
-        .bind(byUser).first<{ user_id: number; tier: string; billing_cycle: string; waffo_sub_id: string }>();
+    ? await env.DB.prepare("SELECT user_id, tier, billing_cycle, provider_sub_id FROM subscriptions WHERE provider_sub_id = ?")
+        .bind(bySub).first<{ user_id: number; tier: string; billing_cycle: string; provider_sub_id: string }>()
+    : await env.DB.prepare("SELECT user_id, tier, billing_cycle, provider_sub_id FROM subscriptions WHERE user_id = ?")
+        .bind(byUser).first<{ user_id: number; tier: string; billing_cycle: string; provider_sub_id: string }>();
   if (!sub) return err(404, "NOT_FOUND");
   const periodDays = sub.billing_cycle === "yearly" ? 365 : 30;
-  const ev: WaffoEvent = {
-    id: typeof body.id === "string" && /^[A-Za-z0-9_-]{8,128}$/.test(body.id)
+  const ev: BillingEvent = {
+    id: typeof body.id === "string" && /^[A-Za-z0-9-]{8,128}$/.test(body.id)
       ? body.id
       : `dev-${randomToken().slice(0, 24)}`,
-    type: type as WaffoEvent["type"],
+    type: type as BillingEvent["type"],
     created_at: new Date().toISOString(),
     data: {
-      waffo_sub_id: sub.waffo_sub_id,
+      sub_id: sub.provider_sub_id,
       user_id: sub.user_id,
-      tier: sub.tier,
-      billing_cycle: sub.billing_cycle,
+      tier: sub.tier as PaidTier,
+      billing_cycle: sub.billing_cycle as BillingCycle,
       period_end: new Date(Date.now() + periodDays * 86400_000).toISOString(),
     },
   };
-  const { duplicate } = await applyWaffoEvent(env, ev);
+  const { duplicate } = await applyBillingEvent(env, ev);
   return json(200, { ok: true, event_id: ev.id, ...(duplicate ? { duplicate: true } : {}) });
 }

@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
-"""selftest-billing.py — R8.5 账号+订阅后端全链路自测（wrangler dev @127.0.0.1:8787）
+"""selftest-billing.py — R11.1 账号+订阅后端全链路自测（wrangler dev @127.0.0.1:8787，PayPal 版）
 
-覆盖：mock OAuth 登录全流程 → entitlements(free) → mock checkout(basic) → entitlements(basic)
-      → webhook HMAC 验签（正/负/幂等）→ 取消=立即只读+90 天导出 → 退款 7 天窗口 → 登出
+覆盖（Phase A，dev 无 PayPal 凭据）：
+  mock OAuth 登录全流程 → entitlements(free) → mock checkout(basic) → entitlements(basic)
+  → webhook 缺凭据 501 → 退款 7 天窗口（费率 3.49%+$0.49 老板终裁）
+  → 取消=立即只读+90 天导出 → dev 注入 ACTIVATED/CANCELLED/REFUNDED → 登出 → R8.5b 三端点
+覆盖（Phase B，--var 注入 PayPal 凭据 + 本地 mock 上游 @8788）：
+  checkout 真模式 approval link → webhook 证书验签（无头拒/坏签名拒/好签名过+幂等）
+  → 用户侧 cancel 调远端取消 API + 本地降档
 验收口径：登录→entitlements→取消→只读 curl 全绿 + 验签实测 + 额度静默（响应无计数字段）
 """
 import calendar
-import hashlib
-import hmac
 import json
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from http.cookiejar import CookieJar
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -23,8 +28,8 @@ PROJ = HERE.parent
 WRANGLER = str(PROJ / "node_modules/.bin/wrangler")
 
 BASE = "http://127.0.0.1:8787"
-SECRET = "r85-local-selftest-waffo-7f3a1c9e"
-EMAIL = f"r85-billing-{int(time.time())}@example.com"  # 每次运行全新账户，避免 D1 状态残留串扰
+MOCK_PP = "http://127.0.0.1:8788"  # 本地 PayPal mock 上游（Phase B；代码经 PAYPAL_API_BASE 指向）
+EMAIL = f"r111-billing-{int(time.time())}@example.com"  # 每次运行全新账户，避免 D1 状态残留串扰
 
 PASS = 0
 FAIL = 0
@@ -78,17 +83,73 @@ class Client:
             return resp.status, None, dict(resp.headers)
 
 
-def sig(body: str) -> str:
-    t = str(int(time.time()))
-    v1 = hmac.new(SECRET.encode(), f"{t}.{body}".encode(), hashlib.sha256).hexdigest()
-    return f"t={t},v1={v1}"
+# ---------- 本地 PayPal mock 上游（Phase B） ----------
+
+PP_CANCEL_CALLS: list[str] = []  # 记录被取消的 subscription id
 
 
-def main() -> int:
+class MockPayPalHandler(BaseHTTPRequestHandler):
+    def log_message(self, *a):  # 静默
+        pass
+
+    def _json(self, status: int, payload):
+        body = json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(length).decode() if length else ""
+        if self.path.endswith("/v1/oauth2/token"):
+            self._json(200, {"access_token": "mock-token", "expires_in": 3200})
+        elif self.path.endswith("/v1/notifications/verify-webhook-signature"):
+            payload = json.loads(raw)
+            ok = payload.get("transmission_sig") == "GOOD-SIG" and payload.get("webhook_id") == "WH-LOCALTEST"
+            self._json(200, {"verification_status": "SUCCESS" if ok else "FAILURE"})
+        elif self.path == "/v1/billing/subscriptions":
+            self._json(201, {
+                "id": "I-MOCKSUB-1", "status": "APPROVAL_PENDING",
+                "links": [
+                    {"href": "https://mock.paypal.test/approve/I-MOCKSUB-1", "rel": "approve"},
+                    {"href": "https://mock.paypal.test/self", "rel": "self"},
+                ],
+            })
+        elif re.fullmatch(r"/v1/billing/subscriptions/[^/]+/cancel", self.path):
+            PP_CANCEL_CALLS.append(self.path.rsplit("/", 1)[0].rsplit("/", 1)[1])
+            self.send_response(204)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        else:
+            self._json(404, {"message": "no_such_path"})
+
+
+def pp_headers(sig="GOOD-SIG") -> dict:
+    """PayPal 传输头五件套（本地 mock 以 transmission_sig 判定验签）"""
+    return {
+        "PayPal-Auth-Algo": "SHA256withRSA",
+        "PayPal-Cert-Url": f"{MOCK_PP}/cert",
+        "PayPal-Transmission-Id": "tid-local-1",
+        "PayPal-Transmission-Sig": sig,
+        "PayPal-Transmission-Time": "2026-11-04T00:00:00Z",
+    }
+
+
+def start_mock_paypal() -> ThreadingHTTPServer:
+    srv = ThreadingHTTPServer(("127.0.0.1", 8788), MockPayPalHandler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+# ---------- Phase A：dev 无凭据（mock 收银台 + dev 注入器） ----------
+
+def phase_a() -> int:
     c = Client()
     origin = {"Origin": BASE}
 
-    print("== R8.5 billing selftest ==")
+    print("== R11.1 billing selftest · Phase A (dev, no PayPal creds) ==")
 
     # ---- 0. health / 定价真源 ----
     st, body, _ = c.json_req("GET", "/api/health")
@@ -107,7 +168,7 @@ def main() -> int:
           "unlimited" not in json.dumps(plans).lower() and "free forever" not in json.dumps(plans).lower())
 
     # ---- 1. mock OAuth 登录全流程 ----
-    st, body, me = c.json_req("GET", "/api/me")
+    st, body, _ = c.json_req("GET", "/api/me")
     check("me 未登录 401 LOGIN_REQUIRED", st == 401 and body["error"]["code"] == "LOGIN_REQUIRED")
 
     resp = c.req("GET", "/api/auth/google/start?next=/practice-exam/technician/")
@@ -125,33 +186,28 @@ def main() -> int:
     html = resp.read().decode()
     check("mock consent page 200 + email form", resp.status == 200 and "email" in html and "state" in html)
 
-    # POST consent：同源（浏览器形为）→ 302 callback
     resp = c.req("POST", "/api/auth/mock/consent",
-                 form={"state": state, "email": EMAIL, "name": "R85 Tester", "next": "/practice-exam/technician/"},
+                 form={"state": state, "email": EMAIL, "name": "R111 Tester", "next": "/practice-exam/technician/"},
                  headers=origin)
     loc = resp.headers.get("Location", "")
     check("consent POST 302 → callback (code+state)", resp.status == 302 and loc.startswith("/api/auth/callback?code="))
 
-    # 无 Origin 的跨源 POST = CSRF 拒
     c2 = Client()
     resp = c2.req("GET", "/api/auth/google/start")
     st2 = urllib.parse.parse_qs(urllib.parse.urlparse(resp.headers.get("Location", "")).query).get("state", [""])[0]
     resp = c2.req("POST", "/api/auth/mock/consent", form={"state": st2, "email": EMAIL})
     check("consent POST 无同源头 → 403 CSRF_REJECTED", resp.status == 403)
 
-    # callback（cookie jar 自动带 state cookie）
     resp = c.req("GET", loc)
     check("callback 302 → next 站内路径", resp.status == 302 and resp.headers.get("Location") == "/practice-exam/technician/")
     has_sess = any(ck.name == "hf_sess" for ck in c.jar)
     check("会话 cookie hf_sess 下发", has_sess)
 
-    # state 一次性（callback 已消费）：consent 重放与 callback 重放均 400
     resp = c.req("POST", "/api/auth/mock/consent", form={"state": state, "email": EMAIL}, headers=origin)
     check("state 一次性：consent 重放 400", resp.status == 400)
     resp = c.req("GET", loc)
     check("state 一次性：callback 重放 400", resp.status == 400)
 
-    # callback 缺 state cookie → 400
     c3 = Client()
     resp = c3.req("GET", loc)
     check("callback 无 state cookie → 400（CSRF/重放拒）", resp.status == 400)
@@ -175,7 +231,7 @@ def main() -> int:
     check("checkout 无同源头 → 403 CSRF_REJECTED", st == 403 and body["error"]["code"] == "CSRF_REJECTED")
 
     resp = c.req("GET", f"/api/billing/mock/checkout?token={token}")
-    check("mock 收银台页 200（tier/price/auto-renew 展示）", resp.status == 200 and "$49" in resp.read().decode())
+    check("mock 收银台页 200（tier/price 展示）", resp.status == 200 and "$49" in resp.read().decode())
 
     resp = c.req("POST", f"/api/billing/mock/checkout/confirm?token={token}", form={}, headers=origin)
     check("mock confirm 302 → /", resp.status == 302 and resp.headers.get("Location") == "/")
@@ -184,38 +240,28 @@ def main() -> int:
     ent = body.get("entitlements", {})
     sub = ent.get("subscription") or {}
     check("订阅后 tier=basic/full", ent.get("tier") == "basic" and ent.get("access_mode") == "full")
-    check("auto_renew 默认勾选留痕", sub.get("auto_renew") is True)
+    check("auto_renew 默认开（PayPal 订阅天然自动续订）", sub.get("auto_renew") is True)
     check("period_end 已落库（约 365 天）", sub.get("period_end", "") > "2027")
 
-    # ---- 3. Waffo webhook 验签（实测：负例） ----
+    # ---- 3. PayPal webhook 缺凭据 → 501 NOT_READY（dev 不裸开无签 webhook） ----
     uid = body_user_id(c)
-    raw = json.dumps({"id": "whsig_neg_0001", "type": "subscription.canceled",
-                      "data": {"waffo_sub_id": "whatever_sub", "user_id": 1}})
-    st, body, _ = c.json_req("POST", "/api/webhooks/waffo", json.loads(raw))
-    check("webhook 无签名头 → 403 SIGNATURE_INVALID", st == 403 and body["error"]["code"] == "SIGNATURE_INVALID")
+    st, body, _ = c.json_req("POST", "/api/webhooks/paypal",
+                             {"id": "WH-LOCAL-0001", "event_type": "BILLING.SUBSCRIPTION.CANCELLED",
+                              "resource": {"id": "whatever_sub", "custom_id": str(uid)}}, headers=pp_headers())
+    check("webhook 缺凭据 → 501 NOT_READY（Phase B 验签实测）",
+          st == 501 and body["error"]["code"] == "NOT_READY")
 
-    st, body, _ = c.json_req("POST", "/api/webhooks/waffo", json.loads(raw), headers={"Waffo-Signature": "t=1,v1=" + "0" * 64})
-    check("webhook 伪签名 → 403", st == 403)
-
-    old_t = str(int(time.time()) - 3600)
-    bad_ts = f"t={old_t},v1=" + hmac.new(SECRET.encode(), f"{old_t}.{raw}".encode(), hashlib.sha256).hexdigest()
-    st, body, _ = c.json_req("POST", "/api/webhooks/waffo", json.loads(raw), headers={"Waffo-Signature": bad_ts})
-    check("webhook 过期时间戳（>5min）→ 403", st == 403)
-
-    tampered = re.sub(r'"whsig_neg_0001"', '"whsig_tamper_1"', raw)  # 签名对旧 body，body 被改
-    st, body, _ = c.json_req("POST", "/api/webhooks/waffo", json.loads(tampered), headers={"Waffo-Signature": sig(raw)})
-    check("webhook body 篡改 → 403", st == 403)
-
-    # ---- 4. 退款 7 天窗口（订阅 49 年付在窗内） ----
+    # ---- 4. 退款 7 天窗口（费率=老板 2026-11-04 终裁 3.49%+$0.49） ----
     st, q, _ = c.json_req("GET", "/api/billing/refund-quote")
     check("refund-quote 200 eligible（7 天内）", st == 200 and q["eligible"] is True)
-    check("退款扣手续费 = 3.9%+$0.50（49→fee 2.41→net 46.59）",
-          q["charged_amount"] == 49 and q["fee"]["amount"] == 2.41 and q["refund_net"] == 46.59)
+    check("退款扣手续费 = 3.49%+$0.49（49→fee 2.20→net 46.80）",
+          q["charged_amount"] == 49 and q["fee"]["rate_percent"] == 3.49 and q["fee"]["amount"] == 2.2
+          and q["refund_net"] == 46.8)
     check("days_used 当日计入（=1）", q["days_used"] == 1)
 
-    # ---- 5. 取消=立即只读+90 天导出（dev 注入 canceled 事件） ----
-    st, body, _ = c.json_req("POST", "/api/dev/waffo-event", {"type": "subscription.canceled", "user_id": uid}, headers=origin)
-    check("dev 注入 canceled 事件 ok", st == 200 and body.get("ok") is True)
+    # ---- 5. 取消=立即只读+90 天导出（dev 注入 CANCELLED） ----
+    st, body, _ = c.json_req("POST", "/api/dev/billing-event", {"type": "CANCELLED", "user_id": uid}, headers=origin)
+    check("dev 注入 CANCELLED 事件 ok", st == 200 and body.get("ok") is True)
 
     st, body, _ = c.json_req("GET", "/api/me")
     ent = body.get("entitlements", {})
@@ -229,31 +275,26 @@ def main() -> int:
     st, q, _ = c.json_req("GET", "/api/billing/refund-quote")
     check("取消后 7 天内退款报价仍可出（eligible 不受取消影响）", st == 200 and q["eligible"] is True)
 
-    # ---- 6. 重新订阅（webhook 正签名 created：pro 月付）+ 幂等 ----
-    run_id = str(int(time.time()))
-    ev = {"id": f"whsig_pos_{run_id}", "type": "subscription.created",
-          "created_at": "2026-10-29T12:00:00Z",
-          "data": {"waffo_sub_id": f"waffo_sig_real_{run_id}", "user_id": uid, "tier": "pro",
-                   "billing_cycle": "monthly", "period_end": "2026-11-29T00:00:00Z", "auto_renew": False}}
-    raw = json.dumps(ev)
-    st, r1, _ = c.json_req("POST", "/api/webhooks/waffo", json.loads(raw), headers={"Waffo-Signature": sig(raw)})
-    check("webhook 正签名 200 ok（pro 月付 created）", st == 200 and r1.get("ok") is True, f"st={st} r1={r1}")
-    st, r2, _ = c.json_req("POST", "/api/webhooks/waffo", json.loads(raw), headers={"Waffo-Signature": sig(raw)})
-    check("webhook 重复投递幂等 duplicate:true", st == 200 and r2.get("duplicate") is True)
+    # ---- 6. 重新订阅（dev 注入 ACTIVATED：pro 月付）+ 幂等 ----
+    ev_id = f"dev-act-{int(time.time())}"
+    st, body, _ = c.json_req("POST", "/api/dev/billing-event",
+                             {"type": "ACTIVATED", "user_id": uid, "id": ev_id}, headers=origin)
+    check("dev 注入 ACTIVATED ok（重新激活既有订阅行）", st == 200 and body.get("ok") is True)
+    st, body, _ = c.json_req("POST", "/api/dev/billing-event",
+                             {"type": "ACTIVATED", "user_id": uid, "id": ev_id}, headers=origin)
+    check("事件重复投递幂等 duplicate:true", st == 200 and body.get("duplicate") is True)
 
     st, body, _ = c.json_req("GET", "/api/me")
     ent = body.get("entitlements", {})
-    sub = ent.get("subscription") or {}
-    check("webhook 同步 entitlements：tier=pro/full", ent.get("tier") == "pro" and ent.get("access_mode") == "full")
-    check("auto_renew=false 留痕（勾选可改不续订）", sub.get("auto_renew") is False)
-    check("users.plan 缓存同步=pro", body["plan"] == "pro")
+    check("事件同步 entitlements：重新激活 basic/full", ent.get("tier") == "basic" and ent.get("access_mode") == "full")
+    check("users.plan 缓存同步=basic", body["plan"] == "basic")
 
-    # ---- 7. refunded 事件 → 立即掉档只读 ----
-    st, body, _ = c.json_req("POST", "/api/dev/waffo-event", {"type": "subscription.refunded", "user_id": uid}, headers=origin)
-    check("dev 注入 refunded ok", st == 200)
+    # ---- 7. REFUNDED 事件 → 立即掉档只读 ----
+    st, body, _ = c.json_req("POST", "/api/dev/billing-event", {"type": "REFUNDED", "user_id": uid}, headers=origin)
+    check("dev 注入 REFUNDED ok", st == 200)
     st, body, _ = c.json_req("GET", "/api/me")
     ent = body.get("entitlements", {})
-    check("refunded 后 tier=free/readonly", ent.get("tier") == "free" and ent.get("access_mode") == "readonly")
+    check("REFUNDED 后 tier=free/readonly", ent.get("tier") == "free" and ent.get("access_mode") == "readonly")
     check("refunded_at 留痕", (ent.get("subscription") or {}).get("refunded_at") is not None)
 
     # ---- 8. 登出 ----
@@ -263,7 +304,7 @@ def main() -> int:
     check("登出后 me 401", st == 401)
 
     # ---- 9. R8.5b 用户侧三端点：/api/auth/session + PATCH /api/me + POST /api/billing/cancel ----
-    EMAIL2 = f"r85b-{int(time.time())}@example.com"  # 全新账户走全链路（登录→改资料→订阅→取消→只读）
+    EMAIL2 = f"r111b-{int(time.time())}@example.com"  # 全新账户走全链路（登录→改资料→订阅→取消→只读）
     c4 = Client()
 
     st, body, _ = c4.json_req("GET", "/api/auth/session")
@@ -271,11 +312,10 @@ def main() -> int:
     resp = c4.req("DELETE", "/api/auth/session")
     check("session 非 GET/HEAD → 405", resp.status == 405)
 
-    # mock OAuth 登录（复用 §1 全流程的简化路径）
     resp = c4.req("GET", "/api/auth/google/start")
     loc = resp.headers.get("Location", "")
     state = urllib.parse.parse_qs(urllib.parse.urlparse(loc).query).get("state", [""])[0]
-    resp = c4.req("POST", "/api/auth/mock/consent", form={"state": state, "email": EMAIL2, "name": "R85B Tester"}, headers=origin)
+    resp = c4.req("POST", "/api/auth/mock/consent", form={"state": state, "email": EMAIL2, "name": "R111B Tester"}, headers=origin)
     resp = c4.req("GET", resp.headers.get("Location", ""))
     check("R8.5b 账户登录成功（hf_sess 下发）", any(ck.name == "hf_sess" for ck in c4.jar))
 
@@ -286,7 +326,6 @@ def main() -> int:
           u.get("callsign") is None and u.get("grid") is None and u.get("license_class") is None
           and u.get("subscription") is None and u.get("has_migrated") is False and u.get("plan") == "free")
 
-    # PATCH /api/me 校验负例（契约 §4 三个 400 码）
     st, body, _ = c4.json_req("PATCH", "/api/me", {"callsign": "AB"}, headers=origin)
     check("PATCH 呼号过短 400 CALLSIGN_INVALID", st == 400 and body["error"]["code"] == "CALLSIGN_INVALID")
     st, body, _ = c4.json_req("PATCH", "/api/me", {"callsign": "KE0 ABC!"}, headers=origin)
@@ -300,7 +339,6 @@ def main() -> int:
     st, body, _ = c4.json_req("PATCH", "/api/me", {"callsign": "KE0ABC"})
     check("PATCH 无同源头 403 CSRF_REJECTED", st == 403 and body["error"]["code"] == "CSRF_REJECTED")
 
-    # PATCH 正例：小写进、大写存、真实落库
     st, body, _ = c4.json_req("PATCH", "/api/me", {"callsign": "ke0abc", "grid": "dn70", "license_class": "general"}, headers=origin)
     check("PATCH 200 返回平铺 User（大写化）", st == 200 and body.get("callsign") == "KE0ABC"
           and body.get("grid") == "DN70" and body.get("license_class") == "GENERAL")
@@ -324,7 +362,7 @@ def main() -> int:
     sub = ((body or {}).get("user") or {}).get("subscription") or {}
     check("订阅后 session.user.subscription={plan:basic,status:active}", sub.get("plan") == "basic" and sub.get("status") == "active")
 
-    # 用户侧取消（mock 立即生效，同一落地函数）
+    # 用户侧取消（dev mock 立即生效，同一落地函数）
     st, body, _ = c4.json_req("POST", "/api/billing/cancel")
     check("cancel 无同源头 403 CSRF_REJECTED", st == 403 and body["error"]["code"] == "CSRF_REJECTED")
     st, body, _ = c4.json_req("POST", "/api/billing/cancel", headers=origin)
@@ -346,21 +384,102 @@ def main() -> int:
     check("取消后 session：plan=free + subscription.status=canceled",
           u.get("plan") == "free" and (u.get("subscription") or {}).get("status") == "canceled")
 
-    # 取消后 [会话·写] 403 READ_ONLY + 恢复订阅入口
     st, body, _ = c4.json_req("PATCH", "/api/me", {"callsign": "KE0XYZ"}, headers=origin)
     check("取消后 PATCH /api/me 403 READ_ONLY + upgrade 入口",
           st == 403 and body["error"]["code"] == "READ_ONLY" and body["error"].get("action", {}).get("kind") == "upgrade")
 
-    # 幂等：重复取消 200 原样
     st, body, _ = c4.json_req("POST", "/api/billing/cancel", headers=origin)
     check("重复 cancel 幂等 200 同 canceled_at", st == 200 and body.get("canceled_at") == canceled_at)
 
     st, body, _ = c4.json_req("POST", "/api/auth/logout", headers=origin)
     st, body, _ = c4.json_req("GET", "/api/auth/session")
     check("登出后 session 回游客态 401", st == 401 and body["error"]["code"] == "UNAUTHENTICATED")
+    return 0
 
-    print(f"\n== billing selftest: {PASS} passed, {FAIL} failed ==")
-    return 1 if FAIL else 0
+
+# ---------- Phase B：--var 注入 PayPal 凭据 + 本地 mock 上游 ----------
+
+PP_VARS = [
+    "PAYPAL_API_BASE:http://127.0.0.1:8788",
+    "PAYPAL_CLIENT_ID:localtest",
+    "PAYPAL_CLIENT_SECRET:localtest",
+    "PAYPAL_WEBHOOK_ID:WH-LOCALTEST",
+    "PAYPAL_PLAN_BASIC_MONTHLY:P-BM-LOCAL",
+    "PAYPAL_PLAN_BASIC_YEARLY:P-BY-LOCAL",
+    "PAYPAL_PLAN_PRO_MONTHLY:P-PM-LOCAL",
+    "PAYPAL_PLAN_PRO_YEARLY:P-PY-LOCAL",
+]
+
+
+def phase_b() -> int:
+    c = Client()
+    origin = {"Origin": BASE}
+
+    print("== R11.1 billing selftest · Phase B (PayPal creds + local mock upstream) ==")
+
+    # 登录一个新账户
+    email = f"r111pp-{int(time.time())}@example.com"
+    resp = c.req("GET", "/api/auth/google/start")
+    loc = resp.headers.get("Location", "")
+    state = urllib.parse.parse_qs(urllib.parse.urlparse(loc).query).get("state", [""])[0]
+    resp = c.req("POST", "/api/auth/mock/consent", form={"state": state, "email": email, "name": "R111 PP"}, headers=origin)
+    c.req("GET", resp.headers.get("Location", ""))  # callback 换会话
+    st, body, _ = c.json_req("GET", "/api/me")
+    uid = body["id"]
+    check("Phase B 登录 ok（uid=%s）" % uid, st == 200 and uid > 0)
+
+    # ---- 1. checkout 真模式：approval link ----
+    st, body, _ = c.json_req("POST", "/api/billing/checkout", {"tier": "pro", "billing_cycle": "monthly"}, headers=origin)
+    check("checkout 真模式 200（mock:false）", st == 200 and body.get("mock") is False)
+    check("checkout 返回 PayPal approval link + subscription_id",
+          body.get("checkout_url") == "https://mock.paypal.test/approve/I-MOCKSUB-1"
+          and body.get("subscription_id") == "I-MOCKSUB-1")
+
+    # ---- 2. webhook 证书验签：负例（无头/坏签名） ----
+    payload = {"id": "WH-PPNEG-00001", "event_type": "BILLING.SUBSCRIPTION.CANCELLED",
+               "resource": {"id": "whatever", "custom_id": str(uid)}}
+    st, body, _ = c.json_req("POST", "/api/webhooks/paypal", payload)  # 无 PayPal 传输头
+    check("webhook 无传输头 → 403 SIGNATURE_INVALID", st == 403 and body["error"]["code"] == "SIGNATURE_INVALID")
+
+    st, body, _ = c.json_req("POST", "/api/webhooks/paypal", payload, headers=pp_headers("BAD-SIG"))
+    check("webhook 坏签名（verify=FAILURE）→ 403", st == 403 and body["error"]["code"] == "SIGNATURE_INVALID")
+
+    # ---- 3. webhook 正例：ACTIVATED 升档 + 幂等 ----
+    act = {"id": "WH-PPACT-00001", "event_type": "BILLING.SUBSCRIPTION.ACTIVATED",
+           "create_time": "2026-11-04T00:00:00Z",
+           "resource": {"id": "I-PP-SUB-1", "plan_id": "P-PM-LOCAL", "custom_id": str(uid), "status": "ACTIVE",
+                        "start_time": "2026-11-04T00:00:00Z",
+                        "billing_info": {"next_billing_time": "2026-12-04T00:00:00Z"}}}
+    st, r1, _ = c.json_req("POST", "/api/webhooks/paypal", act, headers=pp_headers())
+    check("webhook 验签过（ACTIVATED）200 ok", st == 200 and r1.get("ok") is True, f"st={st} r1={r1}")
+    st, r2, _ = c.json_req("POST", "/api/webhooks/paypal", act, headers=pp_headers())
+    check("webhook 重复投递幂等 duplicate:true", st == 200 and r2.get("duplicate") is True)
+
+    st, body, _ = c.json_req("GET", "/api/me")
+    ent = body.get("entitlements", {})
+    sub = ent.get("subscription") or {}
+    check("ACTIVATED 同步：tier=pro/full（plan_id 反查 monthly pro）",
+          ent.get("tier") == "pro" and ent.get("access_mode") == "full" and sub.get("billing_cycle") == "monthly")
+    check("users.plan 缓存同步=pro", body["plan"] == "pro")
+
+    # ---- 4. PAYMENT.SALE.COMPLETED 续期 ----
+    sale = {"id": "WH-PPSALE-00001", "event_type": "PAYMENT.SALE.COMPLETED",
+            "resource": {"id": "SALE-1", "billing_agreement_id": "I-PP-SUB-1", "custom_id": str(uid),
+                         "amount": {"total": "9.90", "currency": "USD"}}}
+    st, body, _ = c.json_req("POST", "/api/webhooks/paypal", sale, headers=pp_headers())
+    check("SALE.COMPLETED 200（续期留痕）", st == 200 and body.get("ok") is True)
+
+    # ---- 5. 用户侧 cancel：调远端取消 API + 本地降档 ----
+    st, body, _ = c.json_req("POST", "/api/billing/cancel", headers=origin)
+    check("cancel 真模式 200 canceled", st == 200 and body.get("status") == "canceled")
+    check("PayPal 取消 API 已调（subscription id 对齐）", PP_CANCEL_CALLS == ["I-PP-SUB-1"],
+          f"calls={PP_CANCEL_CALLS}")
+
+    st, body, _ = c.json_req("GET", "/api/me")
+    ent = body.get("entitlements", {})
+    check("取消后 tier=free/readonly/90 天窗", ent.get("tier") == "free" and ent.get("access_mode") == "readonly"
+          and ent.get("export_until", "") > time.strftime("%Y-", time.localtime(time.time() + 89 * 86400)))
+    return 0
 
 
 def body_user_id(c: Client) -> int:
@@ -368,28 +487,47 @@ def body_user_id(c: Client) -> int:
     return body["id"]
 
 
+def wait_up() -> bool:
+    for _ in range(90):
+        time.sleep(1)
+        try:
+            with urllib.request.urlopen(BASE + "/api/health", timeout=2) as resp:
+                if resp.status == 200:
+                    return True
+        except Exception:
+            pass
+    return False
+
+
+def run_phase(extra_vars: list[str], fn) -> int:
+    import subprocess
+    cmd = [WRANGLER, "dev", "--port", "8787", "--ip", "127.0.0.1"]
+    for v in extra_vars:
+        cmd += ["--var", v]
+    dev = subprocess.Popen(cmd, cwd=PROJ, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        if not wait_up():
+            raise SystemExit("wrangler dev did not come up")
+        return fn()
+    finally:
+        dev.terminate()
+
+
 if __name__ == "__main__":
     import shutil
     import subprocess
 
     shutil.rmtree(PROJ / ".wrangler/state/v3/kv", ignore_errors=True)  # 清 KV 限流/oauth 状态
-    dev = subprocess.Popen(
-        [WRANGLER, "dev", "--port", "8787", "--ip", "127.0.0.1"],
-        cwd=PROJ, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-    )
+    # 应用迁移（含 0007 waffo_sub_id→provider_sub_id）
+    subprocess.run([WRANGLER, "d1", "migrations", "apply", "DB", "--local"],
+                   cwd=PROJ, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     rc = 1
+    mock_srv = start_mock_paypal()
     try:
-        for _ in range(90):
-            time.sleep(1)
-            try:
-                with urllib.request.urlopen(BASE + "/api/health", timeout=2) as resp:
-                    if resp.status == 200:
-                        break
-            except Exception:
-                pass
-        else:
-            raise SystemExit("wrangler dev did not come up")
-        rc = main()
+        rc_a = run_phase([], phase_a)
+        rc_b = run_phase(PP_VARS, phase_b)
+        rc = rc_a or rc_b
     finally:
-        dev.terminate()
-    sys.exit(rc)
+        mock_srv.shutdown()
+    print(f"\n== billing selftest: {PASS} passed, {FAIL} failed ==")
+    sys.exit(1 if (FAIL or rc) else 0)

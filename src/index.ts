@@ -7,9 +7,9 @@
 import { Env, err, json, methodNotAllowed, rateLimit, clientIp, csrfOk } from "./common";
 import { handleDevLogin, handleLogout, handleMe, handleSession, getSessionUser, handleGoogleStart, handleCallback, handleMockConsent } from "./auth";
 import { handlePlans } from "./billing/pricing";
-import { handleCheckout, handleMockCheckoutPage, handleMockCheckoutConfirm, handleDevWaffoEvent } from "./billing/checkout";
+import { handleCheckout, handleMockCheckoutPage, handleMockCheckoutConfirm, handleDevBillingEvent } from "./billing/checkout";
 import { handleCancel } from "./billing/cancel";
-import { handleWebhook, handleRefundQuote } from "./billing/waffo";
+import { handlePayPalWebhook, handleRefundQuote } from "./billing/paypal";
 import { handleWaitlist } from "./waitlist";
 import { handleTools } from "./api/tools";
 import { handlePropagation } from "./api/propagation";
@@ -96,7 +96,7 @@ export default {
         if (!user) return err(401, "LOGIN_REQUIRED", { cta: { kind: "login", url: "/api/auth/google/start" } });
         return await handleCancel(request, env, user.id);
       }
-      if (path === "/api/webhooks/waffo") return await handleWebhook(request, env); // 无 CSRF：安全=HMAC 验签
+      if (path === "/api/webhooks/paypal") return await handlePayPalWebhook(request, env); // 无 CSRF：安全=PayPal 证书签名验证
       if (path === "/api/billing/checkout") {
         if (request.method !== "POST") return methodNotAllowed(["POST"]);
         if (!csrfOk(request)) return err(403, "CSRF_REJECTED");
@@ -118,10 +118,10 @@ export default {
         if (!user) return err(401, "LOGIN_REQUIRED", { cta: { kind: "login", url: "/api/auth/google/start" } });
         return await handleRefundQuote(request, env, user.id);
       }
-      if (path === "/api/dev/waffo-event") {
+      if (path === "/api/dev/billing-event") {
         if (request.method !== "POST") return methodNotAllowed(["POST"]);
         if (!csrfOk(request)) return err(403, "CSRF_REJECTED");
-        return await handleDevWaffoEvent(request, env);
+        return await handleDevBillingEvent(request, env);
       }
 
       // --- 日志工作台（R8.7：entries CRUD/统计/ADIF 双向/同步中心骨架/语音额度） ---

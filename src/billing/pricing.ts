@@ -19,10 +19,13 @@ export const DEFAULT_BILLING_CYCLE: BillingCycle = "yearly";
 /** 年付省 16.7%，对外话术统一「Save 17% annually」（§0-3） */
 export const SAVE_PHRASE = "Save 17% annually";
 
-/** 全站订阅 7 天无理由退款（老板 10-25 终裁），退款扣除已产生支付手续费（Waffo 3.9%+$0.50/笔，§9） */
+/** 全站订阅 7 天无理由退款（老板 10-25 终裁）。退款扣除已产生支付手续费
+ *  —— 费率 env 配置化（R11.1）：REFUND_FEE_PERCENT / REFUND_FEE_FIXED（wrangler vars 或 .dev.vars）。
+ *  老板 2026-11-04 终裁定稿：PayPal Checkout 3.49% + $0.49（官方 US 商户费率表 2026-09 版；
+ *  PayPal 退款不退原始手续费）。此处仅为缺省回落值，真源=env。 */
 export const REFUND_WINDOW_DAYS = 7;
-export const WAFFO_FEE_RATE = 0.039;
-export const WAFFO_FEE_FIXED = 0.5;
+export const REFUND_FEE_PERCENT_DEFAULT = 3.49;
+export const REFUND_FEE_FIXED_DEFAULT = 0.49;
 
 /** 取消=立即只读+90 天可导出（红线 §10.2） */
 export const CANCEL_EXPORT_WINDOW_DAYS = 90;
