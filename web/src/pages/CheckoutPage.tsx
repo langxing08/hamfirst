@@ -14,8 +14,10 @@ import { useSEO } from '../seo'
 /**
  * 付款页 /checkout/?tier=basic|pro&cycle=monthly|yearly（R8.6 任务 2）
  * PRD §0-3/§3.5：默认年付（月付显式可选）、默认自动续订+醒目勾选框可改不续订、
- * 7-day refund 披露（含手续费口径 3.9%+$0.50）、BASIC/PRO 徽标贴门控控件。
- * 未登录点继续付款 → Sign in 引导卡；已登录 → POST /api/billing/checkout 跳 Waffo。
+ * 7-day refund 披露（手续费率不对外披露）、BASIC/PRO 徽标贴门控控件。
+ * 支付链路 PayPal（R11.2）：支付按钮按 PayPal 品牌呈现（静态品牌按钮阶段，
+ * 真实 SDK 由后端 R11.1 联调后再决定）。
+ * 未登录点付款 → Sign in 引导卡；已登录 → POST /api/billing/checkout 跳 PayPal。
  */
 type Tier = 'basic' | 'pro'
 
@@ -165,11 +167,17 @@ export function CheckoutPage() {
               <div className="checkout-cta">
                 <button
                   type="button"
-                  className="btn btn--primary pricing-card__cta"
+                  className="checkout-paypal"
                   onClick={onContinue}
                   disabled={busy}
+                  aria-label="Continue with PayPal"
                 >
-                  Continue to payment <TierBadge tier={tierBadge} />
+                  {busy ? 'Connecting…' : 'Continue with'}
+                  {!busy && (
+                    <span className="checkout-paypal__mark" aria-hidden="true">
+                      Pay<span className="checkout-paypal__pal">Pal</span>
+                    </span>
+                  )}
                 </button>
                 {error ? <p className="checkout-error" role="alert">{error}</p> : null}
               </div>

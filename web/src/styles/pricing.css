@@ -309,6 +309,34 @@
   color: var(--color-error);
 }
 
+/* PayPal 品牌支付钮（R11.2：官方 Gold 口径，色值全走 tokens 零硬编码；
+   静态品牌按钮阶段，真实 SDK 待后端 R11.1 联调后再换） */
+.checkout-paypal {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  padding: 14px 24px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  background: var(--brand-paypal);
+  color: var(--brand-paypal-deep);
+}
+.checkout-paypal:hover { background: var(--brand-paypal-hover); }
+.checkout-paypal:disabled { opacity: 0.6; cursor: default; }
+.checkout-paypal__mark {
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.checkout-paypal__pal { color: var(--brand-paypal-royal); }
+
 /* 自动续订醒目勾选框（默认勾选，可改不续订） */
 .renew-check {
   display: flex;

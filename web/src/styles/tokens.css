@@ -53,6 +53,12 @@
   --color-signin-border: #D0D5DD;
   --color-signin-hover: #1D4ED8;
 
+  /* ---- 第三方品牌色（PayPal，R11.2；品牌色锁定官方口径，不参与换肤）---- */
+  --brand-paypal: #FFC439;            /* 官方 Gold 按钮底 */
+  --brand-paypal-hover: #F0B830;      /* Gold hover（官方暗一档） */
+  --brand-paypal-deep: #003087;       /* 官方 Blue（按钮正文/wordmark "Pay"） */
+  --brand-paypal-royal: #0070BA;      /* 官方 Royal Blue（wordmark "Pal"） */
+
   /* ---- 反色钮（toggle active / 次级 CTA hover 反白）---- */
   --color-inverse-bg: #101828;
   --color-inverse-text: #FFFFFF;

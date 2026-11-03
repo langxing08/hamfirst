@@ -109,11 +109,11 @@ export const PLAN_CARDS: PlanCardData[] = [
 /** MOST POPULAR 徽标（锁定串，全大写） */
 export const MOST_POPULAR = 'MOST POPULAR'
 
-/** 付款页披露（PRD §3.5/§9：退款锁定串 + 手续费口径 Waffo 3.9%+$0.50） */
+/** 付款页披露（PRD §3.5/§9：退款锁定串；手续费率不对外披露，实际费率以后端 PayPal 账号为准） */
 export const CHECKOUT_COPY = {
   refundLine: '7-day refund, processing fee applies.',
   refundDetail:
-    'Ask within 7 days and we refund what you paid. We deduct only the payment processing fee (3.9% + $0.50 per transaction).',
+    'Ask within 7 days and we refund what you paid. We deduct only the payment processing fee.',
   renewOn: 'Renew automatically',
   renewOnMonthly: 'Renews each month until you turn it off.',
   renewOnYearly: 'Renews each year until you turn it off.',
