@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { SIGNIN_URL } from '../../lib/session'
+import { probeGoogleStart, SIGNIN_URL } from '../../lib/session'
 
 /**
- * 登录引导卡（R8.13c）：页头 Sign in 点击弹出（非直跳 API）。
- * 老板 10-30 裁定口径：入口文案仅 Sign in；Google 品牌留在本卡。
- * 结构：甜头三条（每月 30 条解析 / 成绩历史 / 跨设备同步）+ Google 品牌按钮；
- *   按钮才发 /api/auth/google/start。
- * 无凭据友好降级（R8.13c 任务 2）：API 返回 NOT_READY/失败或网络错时，
- *   卡内转「登录即将开放，先免费做题」+ 关回首页，绝不渲染原始 JSON。
+ * 登录降级卡（R8.13c 引入；R11.3 起只在异常态出现）：
+ * 正常路径页头 Sign in 直连 /api/auth/google/start（302 已实测通），
+ * 本卡仅当探测 start 失败/返回非 302 时弹出（initialPhase='degraded'），
+ * 文案走「登录暂不可用」口径，绝不渲染原始 JSON。
+ * 引导卡正常态代码保留（异常卡内 Try again 复用其 Google 按钮路径）。
  */
 
 /** 甜头三条（任务口径逐条对应，不自创利益点） */
@@ -17,25 +16,9 @@ const BENEFITS = [
   'Your callsign and progress, synced across devices',
 ] as const
 
-/**
- * 发起 Google 登录：先 redirect:'manual' 探测端点——
- * 真授权（302）→ opaqueredirect，改顶级导航拿 state cookie；
- * JSON 错误（NOT_READY 501 等）/ 网络失败 → 卡内友好降级。
- */
-async function goGoogle(): Promise<'redirect' | 'degraded'> {
-  try {
-    const res = await fetch(SIGNIN_URL, { credentials: 'same-origin', redirect: 'manual' })
-    if (res.type === 'opaqueredirect' || [301, 302, 303, 307, 308].includes(res.status)) {
-      return 'redirect'
-    }
-  } catch {
-    /* 网络失败与错误响应同路：友好降级 */
-  }
-  return 'degraded'
-}
-
-export function SignInModal({ onClose }: { onClose: () => void }) {
-  const [phase, setPhase] = useState<'idle' | 'going' | 'degraded'>('idle')
+export function SignInModal({ onClose, initialPhase = 'idle' }: { onClose: () => void; initialPhase?: 'idle' | 'degraded' }) {
+  const [phase, setPhase] = useState<'idle' | 'degraded'>(initialPhase)
+  const [busy, setBusy] = useState(false)
   const xRef = useRef<HTMLButtonElement>(null)
 
   // 开卡即聚焦关闭钮（键盘可达，与下拉/抽屉同约定）；Esc 关闭
@@ -49,13 +32,14 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
   }, [onClose])
 
   async function onGoogle() {
-    if (phase === 'going') return
-    setPhase('going')
-    const r = await goGoogle()
+    if (busy) return
+    setBusy(true)
+    const r = await probeGoogleStart()
     if (r === 'redirect') {
       window.location.href = SIGNIN_URL
       return
     }
+    setBusy(false)
     setPhase('degraded')
   }
 
@@ -78,15 +62,15 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
 
           {phase === 'degraded' ? (
             <>
-              <p className="signin-modal__title">Sign-in is coming soon</p>
+              <p className="signin-modal__title">Sign-in is temporarily unavailable</p>
               <p className="signin-modal__sentence">
-                We&apos;re still setting things up. Keep taking practice tests free in the meantime — your
-                trial works without an account.
+                We couldn&apos;t reach Google sign-in just now. Please try again in a minute —
+                practice tests keep working without an account.
               </p>
               <div className="gate-card__cta">
-                <a className="btn btn--primary" href="/" onClick={onClose}>
-                  Back to home
-                </a>
+                <button type="button" className="btn btn--primary" onClick={onGoogle} disabled={busy}>
+                  {busy ? 'Connecting…' : 'Try again'}
+                </button>
               </div>
             </>
           ) : (
@@ -98,9 +82,9 @@ export function SignInModal({ onClose }: { onClose: () => void }) {
                 ))}
               </ul>
               <div className="gate-card__cta">
-                <button type="button" className="btn--google" onClick={onGoogle} disabled={phase === 'going'}>
+                <button type="button" className="btn--google" onClick={onGoogle} disabled={busy}>
                   <img src="/brand/google-g.svg" alt="" width="18" height="18" />
-                  {phase === 'going' ? 'Connecting…' : 'Sign in with Google'}
+                  {busy ? 'Connecting…' : 'Sign in with Google'}
                 </button>
               </div>
               <p className="signin-modal__note mono">Google sign-in is the only account step.</p>

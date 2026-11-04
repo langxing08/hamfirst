@@ -341,3 +341,42 @@
 }
 .btn--google:hover { background: var(--color-sunken); }
 .btn--google:disabled { opacity: 0.6; cursor: default; }
+
+/* ============================================================
+   R11.3 Account 轻量下拉 + 退出登录（颜色全 tokens，零硬编码）
+   ============================================================ */
+
+/* 桌面 Account 下拉（复用 nav-item/nav-drop 族；<900px 隐藏——移动端退出走抽屉登录区） */
+@media (max-width: 899px) {
+  .acct-menu .nav-drop { display: none; }
+}
+.acct-menu .chev { color: var(--color-muted); transition: transform 0.15s ease; }
+/* nav-drop 内按钮项（Sign out）：与链接同款 38px 行 */
+.nav-drop button {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 16px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+}
+.nav-drop button:hover { background: var(--color-wash); }
+.nav-drop button:disabled { opacity: 0.6; cursor: default; }
+/* 危险操作视觉：error token 红字 + error wash hover */
+.nav-drop button.nav-drop__danger { color: var(--color-error); }
+.nav-drop button.nav-drop__danger:hover {
+  background: var(--color-error-wash);
+  color: var(--color-error);
+}
+
+/* 手机抽屉登录区：Account settings / Sign out（R11.3） */
+.acc-row.acc-row--danger { color: var(--color-error); width: 100%; }
+.acc-row.acc-row--danger:hover { color: var(--color-error); }
+.acc-row.acc-row--danger:disabled { opacity: 0.6; cursor: default; }

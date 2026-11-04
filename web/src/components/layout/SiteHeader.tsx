@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { PRIMARY_NAV, type NavEntry, type NavItem } from './nav'
 import { SignInModal } from './SignInModal'
-import { fetchSessionState, type SessionState } from '../../lib/session'
+import { fetchSessionState, probeGoogleStart, signOut, SIGNIN_URL, type SessionState } from '../../lib/session'
 
 /**
  * 顶部导航 · 全站唯一实现（R8.2 起；R8.13 依 R8.12 墨影 IA 表重构）
@@ -165,9 +165,11 @@ export function SiteHeader() {
   )
 }
 
-/** 手机抽屉（R8.13：手风琴分组 + 底部 Start free test 全宽 CTA） */
+/** 手机抽屉（R8.13：手风琴分组 + 底部 Start free test 全宽 CTA；R11.3 登录区加退出） */
 function NavDrawer({ onClose, pathname }: { onClose: () => void; pathname: string }) {
   const [expanded, setExpanded] = useState<string | null>('Tools') // 首组默认展开（图示态）
+  const session = useSession()
+  const [busyOut, setBusyOut] = useState(false)
 
   return (
     <>
@@ -231,6 +233,26 @@ function NavDrawer({ onClose, pathname }: { onClose: () => void; pathname: strin
               </div>
             ),
           )}
+          {session.kind === 'user' && (
+            <>
+              <div className="acc-divider" />
+              <a className="acc-row" href="/account/">
+                Account settings
+              </a>
+              <button
+                type="button"
+                className="acc-row acc-row--danger"
+                disabled={busyOut}
+                onClick={() => {
+                  if (busyOut) return
+                  setBusyOut(true)
+                  void doSignOut().then((ok) => !ok && setBusyOut(false))
+                }}
+              >
+                {busyOut ? 'Signing out…' : 'Sign out'}
+              </button>
+            </>
+          )}
           <div className="acc-divider" />
           <a className="btn btn--primary acc-cta" href="/practice-exam/">
             Start free test
@@ -242,17 +264,11 @@ function NavDrawer({ onClose, pathname }: { onClose: () => void; pathname: strin
 }
 
 /**
- * Sign in · 全站唯一登录入口（登录/注册合一，站内不出现独立注册流程字样）。
- * R8.13c：点击弹登录引导卡（SignInModal），非直跳 API；卡内 Google 品牌按钮才发
- *   /api/auth/google/start（契约 §3：302 授权页；无凭据时前端友好降级，不渲染原始 JSON）。
- * R8.13b：入口文案仅 “Sign in”（老板 10-30 裁定）；Google 品牌留在点开后的登录卡/授权页。
- * 已登录（hf_sess 有效，/api/auth/session 返回 user）：入口显 Account → /account/。
+ * 会话钩子（R11.3）：挂载取一次 /api/auth/session（失败降级游客态）。
+ * 页头按钮与抽屉登录区共用；退出后整页跳转回首页，无需跨组件同步。
  */
-export function SignInButton() {
+function useSession(): SessionState {
   const [session, setSession] = useState<SessionState>({ kind: 'guest' })
-  const [open, setOpen] = useState(false)
-
-  // 静态预览/后端未接入时 fetchSessionState 降级游客态，不抛错打断渲染
   useEffect(() => {
     let alive = true
     fetchSessionState().then((s) => {
@@ -262,21 +278,114 @@ export function SignInButton() {
       alive = false
     }
   }, [])
+  return session
+}
+
+/** 退出登录：POST /api/auth/logout 清服务端会话 → 整页回首页（游客态重挂载） */
+async function doSignOut(): Promise<boolean> {
+  const ok = await signOut()
+  if (ok) window.location.href = '/'
+  return ok
+}
+
+/** 桌面断点（与 CSS 900px 一致）：下拉仅桌面展开，移动端 Account 直达 /account/ */
+const isDesktop = () => window.matchMedia('(min-width: 900px)').matches
+
+/**
+ * Sign in · 全站唯一登录入口（登录/注册合一，站内不出现独立注册流程字样）。
+ * R11.3 登录直连：点击先静探 /api/auth/google/start——302 即顶级导航去 Google 授权页，
+ *   正常路径永远不出现中间卡；探测失败/非 302 才弹 SignInModal（降级卡，「登录暂不可用」口径）。
+ * R8.13b：入口文案仅 “Sign in”；Google 品牌留在授权页。
+ * 已登录（hf_sess 有效）：入口显 Account——桌面 hover/click 展轻量下拉
+ *   （Account settings / Sign out），移动端直达 /account/（退出入口在抽屉登录区）。
+ */
+export function SignInButton() {
+  const session = useSession()
+  const [going, setGoing] = useState(false)
+  const [degraded, setDegraded] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [busyOut, setBusyOut] = useState(false)
+  const menuRef = useRef<HTMLSpanElement>(null)
+
+  // Esc 关下拉（焦点还给触发钮）+ 点击下拉外收起（与主导航同约定）
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setMenuOpen(false)
+      menuRef.current?.querySelector<HTMLAnchorElement>('[data-account]')?.focus()
+    }
+    const onClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onClick)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('mousedown', onClick)
+    }
+  }, [menuOpen])
+
+  async function onSignIn() {
+    if (going) return
+    setGoing(true)
+    const r = await probeGoogleStart()
+    if (r === 'redirect') {
+      window.location.href = SIGNIN_URL
+      return
+    }
+    setGoing(false)
+    setDegraded(true)
+  }
 
   if (session.kind === 'user') {
     return (
-      <a className="btn btn--signin" data-account="" href="/account/">
-        Account
-      </a>
+      <span className={'nav-item acct-menu' + (menuOpen ? ' is-open' : '')} ref={menuRef}>
+        <a
+          className="btn btn--signin"
+          data-account=""
+          href="/account/"
+          aria-expanded={menuOpen}
+          aria-haspopup="true"
+          onClick={(e) => {
+            if (!isDesktop()) return // 移动端保持链接直达
+            e.preventDefault()
+            setMenuOpen(menuOpen ? false : true)
+          }}
+          onMouseEnter={() => isDesktop() && setMenuOpen(true)}
+        >
+          Account <Chevron open={menuOpen} />
+        </a>
+        {menuOpen && (
+          <span className="nav-drop" role="menu">
+            <a href="/account/" role="menuitem">
+              Account settings
+            </a>
+            <button
+              type="button"
+              role="menuitem"
+              className="nav-drop__danger"
+              onClick={() => {
+                if (busyOut) return
+                setBusyOut(true)
+                void doSignOut().then((ok) => !ok && setBusyOut(false))
+              }}
+              disabled={busyOut}
+            >
+              {busyOut ? 'Signing out…' : 'Sign out'}
+            </button>
+          </span>
+        )}
+      </span>
     )
   }
 
   return (
     <>
-      <button type="button" className="btn btn--signin" data-signin="" onClick={() => setOpen(true)}>
-        Sign in
+      <button type="button" className="btn btn--signin" data-signin="" onClick={onSignIn} disabled={going}>
+        {going ? 'Sign in…' : 'Sign in'}
       </button>
-      {open && <SignInModal onClose={() => setOpen(false)} />}
+      {degraded && <SignInModal onClose={() => setDegraded(false)} initialPhase="degraded" />}
     </>
   )
 }

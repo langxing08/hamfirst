@@ -4,6 +4,7 @@ import { SignInGateCard } from '../../components/ui/SignInGate'
 import {
   fetchSessionState,
   patchMe,
+  signOut,
   validateCallsign,
   validateGrid,
   type LicenseClass,
@@ -99,6 +100,19 @@ function AccountBody({
   const [license, setLicense] = useState<LicenseClass | ''>(initialLicense ?? '')
   const [state, setState] = useState<'idle' | 'busy' | 'saved' | 'error'>('idle')
   const [errorKey, setErrorKey] = useState<string | null>(null)
+  const [busyOut, setBusyOut] = useState(false)
+
+  // R11.3 退出登录：POST /api/auth/logout 清会话 → 整页回首页（游客态）
+  const onSignOut = async () => {
+    if (busyOut) return
+    setBusyOut(true)
+    const ok = await signOut()
+    if (ok) {
+      window.location.href = '/'
+      return
+    }
+    setBusyOut(false)
+  }
 
   const csErr = validateCallsign(callsign)
   const gridErr = validateGrid(grid)
@@ -125,6 +139,7 @@ function AccountBody({
   }
 
   return (
+    <>
     <div className="account-grid">
       {readOnly ? (
         <div className="account-readonly" role="status">
@@ -226,5 +241,13 @@ function AccountBody({
         </div>
       </section>
     </div>
+
+      {/* R11.3 退出登录：危险操作视觉（error token 红字/描边），无确认弹窗 */}
+      <div className="account-signout">
+        <button type="button" className="btn btn--sm btn--signout" onClick={onSignOut} disabled={busyOut}>
+          {busyOut ? 'Signing out…' : 'Sign out'}
+        </button>
+      </div>
+    </>
   )
 }

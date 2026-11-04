@@ -543,3 +543,20 @@
     padding: 0.625rem 1rem;
   }
 }
+
+/* ---------- R11.3 Account 页退出登录（危险操作视觉：error token 红字/描边） ---------- */
+.account-signout {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+.btn--signout {
+  background: transparent;
+  border-color: var(--color-error-line);
+  color: var(--color-error);
+}
+.btn--signout:hover {
+  background: var(--color-error-wash);
+  border-color: var(--color-error);
+}
+.btn--signout:disabled { opacity: 0.6; cursor: default; }

@@ -132,6 +132,36 @@ export async function cancelSubscription(): Promise<
 /** Google OAuth 唯一登录入口（契约 §3：302 授权页） */
 export const SIGNIN_URL = '/api/auth/google/start'
 
+/** 退出登录（契约 §3：POST /api/auth/logout 清 hf_sess 服务端会话 + cookie） */
+export const LOGOUT_URL = '/api/auth/logout'
+
+/** POST /api/auth/logout；成功（会话已清）返回 true */
+export async function signOut(): Promise<boolean> {
+  try {
+    const res = await fetch(LOGOUT_URL, { method: 'POST', credentials: 'same-origin' })
+    return res.ok
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 探测 Google 登录端点（R11.3 登录直连）：redirect:'manual' 先探——
+ * 真授权（302）→ opaqueredirect，改顶级导航拿 state cookie；
+ * JSON 错误（NOT_READY 501 等）/ 网络失败 → 'degraded'（前端弹降级卡）。
+ */
+export async function probeGoogleStart(): Promise<'redirect' | 'degraded'> {
+  try {
+    const res = await fetch(SIGNIN_URL, { credentials: 'same-origin', redirect: 'manual' })
+    if (res.type === 'opaqueredirect' || [301, 302, 303, 307, 308].includes(res.status)) {
+      return 'redirect'
+    }
+  } catch {
+    /* 网络失败与错误响应同路：降级 */
+  }
+  return 'degraded'
+}
+
 /* ---------- 客户端校验（与服务端同口径，契约 /api/me 400 规则） ---------- */
 
 export const CALLSIGN_RE = /^[A-Z0-9]{3,10}$/
