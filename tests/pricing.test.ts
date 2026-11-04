@@ -31,7 +31,8 @@ test("锁定串：Save 17% annually 在 Annual 选项格内 + MOST POPULAR + 7-d
   assert.equal(CYCLE_TOGGLE.monthly, "Monthly");
   assert.equal(MOST_POPULAR, "MOST POPULAR");
   assert.equal(CHECKOUT_COPY.refundLine, "7-day refund, processing fee applies.");
-  assert.match(CHECKOUT_COPY.refundDetail, /3\.9% \+ \$0\.50/); // 手续费口径照 PRD §9
+  // R11 PayPal 切换：具体费率从文案撤下（3.49%+$0.49 走后端配置，见 paypal.test.ts refundQuote 终值核）
+  assert.equal(CHECKOUT_COPY.refundDetail.includes("3.9%"), false);
   assert.match(ACCOUNT_COPY.readOnlyNotice, /90 days/);
   assert.match(ACCOUNT_COPY.cancelBody, /read-only/);
 });
