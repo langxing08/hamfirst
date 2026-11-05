@@ -320,3 +320,32 @@ wordmark-inline-light）；index.html favicon link 全套 7 条（dark 按 prefe
   · 点 Google→302 站内 mock consent（真授权路径）；mock 登录后页头 Account|/account/|40px
   · 无后端点 Google→「Sign-in is coming soon」+ Back to home，页面无 NOT_READY 原始 JSON
 - 截图：web/screenshots/r8_13c/ 01 弹卡 / 02 降级卡 / 03 手机页头 / 04 Account 态
+
+===== R12.4 /study/* 15 页（2026-11-05 墨界）=====
+- tsc --noEmit: 0 errors（TS5.9.3；含 content/study、StudyArticlePage、ExamPage 改动）
+- npm run build: PASS（dist 重建；bundle 622.97 kB gzip 187.23 kB，与 R11 基线同量级）
+- npm run verify: check-tokens 色值硬编码=0 / 禁词=0 / Layout 单源 PASS
+- npm run verify:seo: 61 routes, titles/descriptions unique & within limits, no banned words
+- python3 scripts/check-links.py: routes=65 internal-link-targets=54 DEAD LINKS=0
+- node scripts/gen-public-routes.mjs: 58 URLs（43+15；dropped 9 项与 R9.2 规则一致）
+- python3 scripts/selftest-seo.py: 12 pass / 1 fail——唯一 fail=「manifest fresh」
+  （public-routes.generated.ts 尚未 commit 产生的 git diff，commit 后即绿）；
+  sitemap.xml 58 loc、58 URL 全部 200、robots 断言全过
+- 真实浏览器（vite preview 4173）15 页逐页：
+  · title/H1/canonical/og:title/og:url 15×全唯一（og:url=hamfirst.com/study/...）
+  · 渲染文本 {占位符}=0、FACT-CHECK=0（15/15 页）
+  · ld+json：BreadcrumbList+Article+FAQPage 三 schema 15/15 页在 DOM 且 JSON 可解析
+  · 正文长度 6.5k–9.9k 字符/页（无空壳页）
+- 390px 视口（CDP 模拟）：15/15 页 documentElement.scrollWidth==clientWidth==390
+- practice-exam/technician/?chapter=T1：T1 卡 .chap-card--focus 高亮 + 自动平滑滚动
+  到章节区；十章 "Study guide →" 回链 10 条（t1-rules..t9-antennas 各归位）；
+  /practice-exam/general/ 回链=0（仅 Technician 有指南）
+- Learn 下拉：Study Guides→/study/how-to-get-a-ham-radio-license/ 落地 H1 正确
+- t5 Ohm's Law 降级句在 DOM（纯文本无链接）；t1/t5 章节直跳链
+  /practice-exam/technician/?chapter=T{n} 在 DOM
+- impeccable（CHROME_PATH 指向 --no-sandbox 包装，root 环境）：t1 0 FAIL/3 advisory
+  （straggler→已加 text-wrap:pretty）；t3/t7 等长文页 line-length ~92-98 chars 为
+  文档列既有版式（/legal/terms 同测同样命中），与信任簇版式对齐，按站点规范豁免；
+  其余页 1-2 advisory
+- 遗留：根仓 tests/paypal.test.ts TS5.9.3 编译失败为 R11.1 遗留（与本卡无关，
+  tsconfig.test 不含 web/，本卡 8 个改动文件均不在其编译范围）

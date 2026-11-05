@@ -45,6 +45,8 @@ const CR_CALC: Crumb = { name: 'Antenna Calculators', path: '/calculators/' }
 const CR_FREQ: Crumb = { name: 'Ham Radio Frequencies', path: '/ham-radio/frequencies/' }
 const CR_MORSE: Crumb = { name: 'Morse Code', path: '/morse-code/' }
 const CR_LOG: Crumb = { name: 'Logbook', path: '/logbook/' }
+/** /study/* 面包屑中段：指向支柱页（Learn 下拉「Study Guides」同目标） */
+const CR_STUDY: Crumb = { name: 'Study Guides', path: '/study/how-to-get-a-ham-radio-license/' }
 
 /** 每路由 SEO 清单 —— 全站唯一出处；文案禁免费承诺禁词 */
 export const SEO_ROUTES: Record<string, SeoMeta> = {
@@ -310,6 +312,102 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
     title: 'Terms of Service | HamFirst',
     description:
       'The ground rules for using HamFirst — accounts, subscriptions, refunds and acceptable use in plain language.',
+  },
+  // —— /study/* 内容页（R12.4；H1/正文以 content/study frontmatter 为真源，
+  //    此处 title/description 是 ≤60/≤160 的 SEO 收口版，超长者由 frontmatter 压缩而来）——
+  '/study/how-to-get-a-ham-radio-license/': {
+    title: 'How to Get a Ham Radio License: 7 Steps (2026) | HamFirst',
+    description:
+      'Every step from zero to licensed ham: picking a level, getting your FRN, studying, finding an exam session, passing, and getting your call sign.',
+    crumbs: [HOME, CR_STUDY],
+  },
+  '/study/ham-radio-license-cost/': {
+    title: 'Ham Radio License Cost Breakdown (2026) | HamFirst',
+    description:
+      'The real cost of getting licensed in 2026: the $15 exam fee, the $35 FCC fee, books, prep courses ($0–80), and your first radio. Every line item, no surprises.',
+    crumbs: [HOME, CR_STUDY, { name: 'License Cost', path: '/study/ham-radio-license-cost/' }],
+  },
+  '/study/ham-radio-exam-day/': {
+    title: 'Ham Radio Exam Day: What to Expect | HamFirst',
+    description:
+      'Everything about your ham radio exam session: 35 questions, 26 to pass, what ID to bring, the $15 fee, same-day results, CSCE, and your call sign.',
+    crumbs: [HOME, CR_STUDY, { name: 'Exam Day', path: '/study/ham-radio-exam-day/' }],
+  },
+  '/study/technician-vs-general-license/': {
+    title: 'Technician vs. General License: Which to Get | HamFirst',
+    description:
+      'Technician and General compared honestly: frequency privileges, exam difficulty, study time, and the HF operating General unlocks.',
+    crumbs: [
+      HOME,
+      CR_STUDY,
+      { name: 'Technician vs. General', path: '/study/technician-vs-general-license/' },
+    ],
+  },
+  '/study/iss-sstv/': {
+    title: 'How to Receive ISS SSTV Images from Space | HamFirst',
+    description:
+      'Receive picture transmissions from the ISS with a $30 handheld and a free app: frequency, gear, pass timing, decoding, and the ARISS certificate.',
+    crumbs: [HOME, CR_STUDY, { name: 'ISS SSTV', path: '/study/iss-sstv/' }],
+  },
+  '/study/technician/t0-electrical-safety/': {
+    title: 'Ham Radio T0 Electrical Safety Study Guide | HamFirst',
+    description:
+      'T0 safety study guide: station grounding, fuses, tower and power line safety, battery hazards, and RF exposure limits, with real 2026-2030 exam questions.',
+    crumbs: [HOME, CR_STUDY, { name: 'T0 Electrical Safety', path: '/study/technician/t0-electrical-safety/' }],
+  },
+  '/study/technician/t1-rules/': {
+    title: 'Ham Radio T1 FCC Rules Study Guide | HamFirst',
+    description:
+      'T1 FCC rules study guide: licensing, call signs, control operators, station ID, and prohibited transmissions, with real 2026-2030 exam questions.',
+    crumbs: [HOME, CR_STUDY, { name: 'T1 FCC Rules', path: '/study/technician/t1-rules/' }],
+  },
+  '/study/technician/t2-operating/': {
+    title: 'Ham Radio T2 Operating Procedures Study Guide | HamFirst',
+    description:
+      'T2 operating procedures study guide: repeaters, offsets, CTCSS, Q signals, nets, and emergency rules, with real 2026-2030 exam questions.',
+    crumbs: [HOME, CR_STUDY, { name: 'T2 Operating Procedures', path: '/study/technician/t2-operating/' }],
+  },
+  '/study/technician/t3-propagation/': {
+    title: 'Ham Radio T3 Radio Wave Propagation Study Guide | HamFirst',
+    description:
+      'T3 propagation study guide: multipath, polarization, wavelength vs frequency, sporadic E, ducting, and the radio horizon, with real exam questions.',
+    crumbs: [HOME, CR_STUDY, { name: 'T3 Radio Wave Propagation', path: '/study/technician/t3-propagation/' }],
+  },
+  '/study/technician/t4-practices/': {
+    title: 'Ham Radio T4 Amateur Radio Practices Study Guide | HamFirst',
+    description:
+      'T4 study guide: station setup, DC power wiring, digital mode connections, transceiver controls, and DMR basics, with real 2026-2030 exam questions.',
+    crumbs: [HOME, CR_STUDY, { name: 'T4 Amateur Practices', path: '/study/technician/t4-practices/' }],
+  },
+  '/study/technician/t5-electrical/': {
+    title: 'Ham Radio T5 Electrical Principles Study Guide | HamFirst',
+    description:
+      "T5 electrical principles study guide: units, metric conversions, decibels, Ohm's Law, power, and series vs parallel circuits, with real exam questions.",
+    crumbs: [HOME, CR_STUDY, { name: 'T5 Electrical Principles', path: '/study/technician/t5-electrical/' }],
+  },
+  '/study/technician/t6-components/': {
+    title: 'Ham Radio T6 Electronic Components Study Guide | HamFirst',
+    description:
+      'T6 components study guide: resistors, capacitors, diodes, transistors, schematics, transformers, and resonant circuits, with real exam questions.',
+    crumbs: [HOME, CR_STUDY, { name: 'T6 Electronic Components', path: '/study/technician/t6-components/' }],
+  },
+  '/study/technician/t7-safety/': {
+    title: 'Ham Radio T7 Practical Circuits Study Guide | HamFirst',
+    description:
+      'T7 practical circuits study guide: receivers, mixers, SWR, dummy loads, test instruments, soldering, and RFI fixes, with real 2026-2030 exam questions.',
+    crumbs: [HOME, CR_STUDY, { name: 'T7 Practical Circuits', path: '/study/technician/t7-safety/' }],
+  },
+  '/study/technician/t8-signals/': {
+    title: 'Ham Radio T8 Signals and Emissions Study Guide | HamFirst',
+    description:
+      'T8 signals study guide: SSB vs FM bandwidth, satellites and Doppler, contesting, and digital modes like FT8 and APRS, with real 2026-2030 exam questions.',
+    crumbs: [HOME, CR_STUDY, { name: 'T8 Signals and Emissions', path: '/study/technician/t8-signals/' }],
+  },
+  '/study/technician/t9-antennas/': {
+    title: 'Ham Radio T9 Antennas and Feed Lines Study Guide | HamFirst',
+    description:
+      'T9 antennas and feed lines study guide: dipole patterns, gain, coax impedance, SWR, tuners, and connectors, with real 2026-2030 exam questions.',
+    crumbs: [HOME, CR_STUDY, { name: 'T9 Antennas and Feed Lines', path: '/study/technician/t9-antennas/' }],
   },
   // —— 404 ——
   '*': {

@@ -12,6 +12,7 @@ import './styles/pricing.css'
 import './styles/logbook.css'
 import './styles/docs.css'
 import './styles/exam.css'
+import './styles/study.css'
 import { HomePage } from './pages/HomePage'
 import { CalculatorsHub } from './pages/calculators/CalculatorsHub'
 import { DipolePage } from './pages/calculators/DipolePage'
@@ -58,6 +59,7 @@ import { DisclaimersPage } from './pages/legal/DisclaimersPage'
 import { FaqPage } from './pages/legal/FaqPage'
 import { PrivacyPage } from './pages/legal/PrivacyPage'
 import { TermsPage } from './pages/legal/TermsPage'
+import { StudyArticlePage } from './pages/study/StudyArticlePage'
 import { Navigate } from 'react-router-dom'
 
 const router = createBrowserRouter([
@@ -118,6 +120,22 @@ const router = createBrowserRouter([
   { path: '/legal/faq/', element: <FaqPage /> },
   { path: '/legal/privacy/', element: <PrivacyPage /> },
   { path: '/legal/terms/', element: <TermsPage /> },
+  // —— /study/* 内容页 15 篇（R12.4；字面路由 → gen-public-routes 直接入 sitemap）——
+  { path: '/study/how-to-get-a-ham-radio-license/', element: <StudyArticlePage /> },
+  { path: '/study/ham-radio-license-cost/', element: <StudyArticlePage /> },
+  { path: '/study/ham-radio-exam-day/', element: <StudyArticlePage /> },
+  { path: '/study/technician-vs-general-license/', element: <StudyArticlePage /> },
+  { path: '/study/iss-sstv/', element: <StudyArticlePage /> },
+  { path: '/study/technician/t0-electrical-safety/', element: <StudyArticlePage /> },
+  { path: '/study/technician/t1-rules/', element: <StudyArticlePage /> },
+  { path: '/study/technician/t2-operating/', element: <StudyArticlePage /> },
+  { path: '/study/technician/t3-propagation/', element: <StudyArticlePage /> },
+  { path: '/study/technician/t4-practices/', element: <StudyArticlePage /> },
+  { path: '/study/technician/t5-electrical/', element: <StudyArticlePage /> },
+  { path: '/study/technician/t6-components/', element: <StudyArticlePage /> },
+  { path: '/study/technician/t7-safety/', element: <StudyArticlePage /> },
+  { path: '/study/technician/t8-signals/', element: <StudyArticlePage /> },
+  { path: '/study/technician/t9-antennas/', element: <StudyArticlePage /> },
   { path: '*', element: <NotFoundPage /> },
 ])
 

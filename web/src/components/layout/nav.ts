@@ -33,6 +33,7 @@ export const PRIMARY_NAV: NavEntry[] = [
   {
     label: 'Learn',
     children: [
+      { label: 'Study Guides', href: '/study/how-to-get-a-ham-radio-license/' },
       { label: 'Morse Code', href: '/morse-code/' },
       { label: 'Phonetics', href: '/phonetic-alphabet/' },
     ],

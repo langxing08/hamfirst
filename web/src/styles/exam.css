@@ -146,6 +146,43 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
 }
+/* —— R12.4 章节行包一层：button（开练）+ Study guide 回链并排 —— */
+.chap-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.chap-row button {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto; /* 覆盖 .chapters-rows button 的 width:100%（行内还有回链） */
+  border-bottom: none; /* 分隔线由 .chap-row + .chap-row 画，避免双线 */
+}
+.chap-row + .chap-row button {
+  border-top: 1px solid var(--color-hairline);
+}
+/* —— Study guide 回链（章节卡/行尾；仅 Technician 章节渲染） —— */
+.chap-guide {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.chap-guide:hover { color: var(--color-text); }
+.chap-row .chap-guide {
+  margin-top: 0;
+  flex: 0 0 auto;
+  padding: 0.625rem 0.75rem;
+}
+/* —— ?chapter=Tn 直达定位高亮 —— */
+.chap-card--focus {
+  border-color: var(--color-text);
+  outline: 2px solid var(--color-primary-wash-line);
+  outline-offset: 1px;
+}
 .chapters-rows button {
   display: flex;
   justify-content: space-between;

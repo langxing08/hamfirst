@@ -64,7 +64,10 @@ def main():
         check("Content-Type is xml", ctype.split(";")[0].strip() == "application/xml", ctype)
         locs = re.findall(r"<loc>([^<]+)</loc>", sm)
         check("urlset skeleton", '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' in sm)
-        check("loc count == 43 (manifest)", len(locs) == 43, f"got {len(locs)}")
+        # R12.4：loc 数以生成清单为准（43 静态 + 15 /study/* = 58；真源=路由表）
+        manifest = re.findall(r'"(/[^"]*)"', (PROJ / "src/seo/public-routes.generated.ts").read_text())
+        check("loc count == manifest count", len(locs) == len(manifest),
+              f"sitemap {len(locs)} vs manifest {len(manifest)}")
         check("loc uses request origin (dev default)", all(l.startswith("http://127.0.0.1:8787/") for l in locs), locs[0] if locs else "")
         check("no private/trade path in sitemap", not any("/account/" in l or "/checkout/" in l for l in locs))
 

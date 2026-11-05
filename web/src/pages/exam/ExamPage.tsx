@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { Button } from '../../components/ui/Button'
 import {
@@ -24,6 +24,7 @@ import {
   type QuestionOut,
 } from '../../lib/examApi'
 import { ReadinessPanel } from './ReadinessPanel'
+import { STUDY_GUIDE_BY_CHAPTER } from '../../content/study'
 
 /**
  * 三级考试页（R8.10，冻结设计 practice-exam-v2 + ge 数据差异表）。
@@ -54,6 +55,11 @@ export function ExamPage() {
   const { level: levelParam } = useParams()
   const level: ExamLevel = isExamLevel(levelParam) ? levelParam : 'technician'
   const def = LEVEL_DEFS[level]
+  // ?chapter=Tn 直达（study 文章页回链）：仅定位高亮，不自动开卷（防误耗试用）
+  const [searchParams] = useSearchParams()
+  const chapterParam = searchParams.get('chapter')
+  const focusChapter =
+    chapterParam && def.chapters.some((c) => c.code === chapterParam) ? chapterParam : null
   useSEO('/practice-exam/:level/', {
     path: `/practice-exam/${level}/`,
     title: `${def.h1} — Real FCC Questions | HamFirst`,
@@ -219,7 +225,7 @@ export function ExamPage() {
   return (
     <Layout>
       <div className="page--exam">
-        {phase === 'start' ? <StartScreen level={level} wall={wall} busy={busy} error={error} onStart={startExam} onDismissWall={() => setWall(false)} /> : null}
+        {phase === 'start' ? <StartScreen level={level} wall={wall} busy={busy} error={error} focusChapter={focusChapter} onStart={startExam} onDismissWall={() => setWall(false)} /> : null}
 
         {phase === 'quiz' && exam ? (
           <QuizScreen
@@ -260,6 +266,7 @@ function StartScreen({
   wall,
   busy,
   error,
+  focusChapter,
   onStart,
   onDismissWall,
 }: {
@@ -267,10 +274,17 @@ function StartScreen({
   wall: boolean
   busy: boolean
   error: string | null
+  /** /practice-exam/:level/?chapter=Tn 直达定位（study 文章页回链；仅高亮滚动，不自动开卷） */
+  focusChapter: string | null
   onStart: (chapter: string | null) => void
   onDismissWall: () => void
 }) {
   const def = LEVEL_DEFS[level]
+
+  useEffect(() => {
+    if (!focusChapter) return
+    document.getElementById('chapters')?.scrollIntoView({ behavior: 'smooth' })
+  }, [focusChapter])
   return (
     <>
       <header>
@@ -362,23 +376,41 @@ function StartScreen({
             <p className="chapters-head">PRACTICE BY CHAPTER — 10 CHAPTERS</p>
             <div className="chapters-grid">
               {def.chapters.map((c) => (
-                <button type="button" key={c.code} className="chap-card" onClick={() => onStart(c.code)}>
-                  <span className="chap-card__top">
-                    <span className="chap-card__code">{c.code}</span>
-                    <span className="chap-card__count">{c.pool}</span>
-                  </span>
-                  <span className="chap-card__name">{c.name}</span>
-                </button>
+                <div className="chap-cell" key={c.code}>
+                  <button
+                    type="button"
+                    className={'chap-card' + (c.code === focusChapter ? ' chap-card--focus' : '')}
+                    onClick={() => onStart(c.code)}
+                  >
+                    <span className="chap-card__top">
+                      <span className="chap-card__code">{c.code}</span>
+                      <span className="chap-card__count">{c.pool}</span>
+                    </span>
+                    <span className="chap-card__name">{c.name}</span>
+                  </button>
+                  {STUDY_GUIDE_BY_CHAPTER[c.code] ? (
+                    <Link className="chap-guide" to={STUDY_GUIDE_BY_CHAPTER[c.code]}>
+                      Study guide →
+                    </Link>
+                  ) : null}
+                </div>
               ))}
             </div>
             <div className="chapters-rows">
               {def.chapters.map((c) => (
-                <button type="button" key={c.code} onClick={() => onStart(c.code)}>
-                  <span>
-                    {c.code} · {c.short}
-                  </span>
-                  <span className="qs">{c.examQs} Qs</span>
-                </button>
+                <div className="chap-row" key={c.code}>
+                  <button type="button" onClick={() => onStart(c.code)}>
+                    <span>
+                      {c.code} · {c.short}
+                    </span>
+                    <span className="qs">{c.examQs} Qs</span>
+                  </button>
+                  {STUDY_GUIDE_BY_CHAPTER[c.code] ? (
+                    <Link className="chap-guide" to={STUDY_GUIDE_BY_CHAPTER[c.code]}>
+                      Guide →
+                    </Link>
+                  ) : null}
+                </div>
               ))}
             </div>
           </div>

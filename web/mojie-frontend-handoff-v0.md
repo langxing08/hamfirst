@@ -224,3 +224,51 @@ build PASS、verify 三 PASS、check-links DEAD=0（:param 路由匹配升级，
   （当前静态预览为游客态诚实降级）。
 - ReadinessPanel 的 plan 取自 session.user.plan；订阅档位回显依赖 /api/me 契约字段（R9 联调）。
 - sitemap/robots 的 /practice-exam/* 三 URL：归 SEO 卡（本卡仅路由落地 + 站内链接全通）。
+
+## A12. R12.4 增量（/study/* 内容页 15 篇，2026-11-05）
+
+### 源码
+- src/content/study/ —— 15 篇定稿 md（自 /root/.hermes/mo/ham/content/ 原样拷入，含 [FACT-CHECK] 标注）
+  + index.ts —— 单源装载模块：import.meta.glob(?raw, eager) 构建期打包、运行期渲染。
+    · 占位符替换：{CHAPTER_PRACTICE_URL}→/practice-exam/technician/?chapter=T{n}（按文件前缀）；
+      {URL_*}/{TOOL_URL:*}→现有路由链接（锚文本按语句上下文选定，短语级规则保主谓一致）；
+      {TOOL_URL:Ohm's Law calculator} 工具不存在→降级纯文本 "A basic Ohm's Law calculator
+      (any radio reference or free web tool) runs"，零死链。
+    · [FACT-CHECK: ...] 渲染期剥离（标注保留在 md 源与原始 bundle 字符串里，不上 DOM）。
+    · 受控 md 渲染器：h2/h3/段落/有序无序列表/表格/加粗/斜体/内部链接；FAQ 形态
+      （整行加粗提问+后续行回答）拆成 .study-q + 段落；输出前全文 HTML 转义（无注入面）。
+    · 导出 STUDY_DOCS / findStudyDoc / STUDY_GUIDE_BY_CHAPTER（章节码→指南路由）/
+      STUDY_PILLAR（支柱页）。
+- src/pages/study/StudyArticlePage.tsx —— 文章页：复用 docs.css 文档版式（kicker/H1/副行），
+  簇A 页头带 "Drill this chapter" 直跳行；Article + FAQPage schema 由 JsonLd 注入，
+  BreadcrumbList 走 useSEO（crumbs 定义在 seo.ts）。
+- src/styles/study.css —— 正文/表格/FAQ 样式（全 tokens 零色值；表格 study-table-wrap
+  横向滚动兜底防 390px 溢出）。
+- seo.ts —— +15 路由（title/desc 为 frontmatter 的 ≤60/≤160 收口版，簇B 4 篇超长已压缩，
+  对照见注释）+ CR_STUDY 面包屑。
+- main.tsx —— 15 条字面路由（gen-public-routes 直接入 sitemap，无需展开规则）。
+- nav.ts —— Learn 下拉首项 "Study Guides"→支柱页（页脚三组冻结未动）。
+- ExamPage.tsx/exam.css —— ?chapter=Tn 直达（高亮 .chap-card--focus + 平滑滚动到 #chapters，
+  不自动开卷防误耗试用）；十章卡/行加 "Study guide →" 回链（仅 Technician 有指南，
+  General/Extra 零渲染）。
+- scripts/selftest-seo.py（根仓）—— sitemap 条数断言由硬编码 43 改为读生成清单。
+
+### 路由（15，全部 StudyArticlePage 承载）
+/study/how-to-get-a-ham-radio-license/（支柱）· /study/ham-radio-license-cost/ ·
+/study/ham-radio-exam-day/ · /study/technician-vs-general-license/ · /study/iss-sstv/ ·
+/study/technician/t0..t9-{slug}/（10 篇章节指南）
+
+### R12.4 验证
+见 build-log.txt「R12.4」段：typecheck 0 错、build PASS、check-tokens/seo 三 PASS、
+check-links DEAD=0、selftest-seo 12/13（余 1=manifest freshness 待 commit 后过，
+sitemap 58 URL 全 200）、真实浏览器 15 页全测（title/H1/canonical/og 各自唯一、
+占位符与 FACT-CHECK 渲染文本 0、三 schema 在 DOM、390px 15/15 无溢出）、
+impeccable 0 FAIL（line-length 提示=与 /legal/* 文档列同版式，按站点规范豁免）。
+
+### 遗留/移交
+- md 原文（含 FACT-CHECK 标注与占位符原文）作为字符串进了 JS bundle——渲染已剥离，
+  但读 bundle 源码可见编辑标注；如需净化需构建期预处理（vite 插件），未做。
+- 簇A 章节指南间的 prev/next 串联导航未做（任务卡未要求）。
+- 根仓 tests/paypal.test.ts 在 TS 5.9.3 下编译失败（R11.1 遗留，与本次改动无关，
+  tsconfig.test 不含 web/）；unit-test-last.log 停在 10-30，需后端侧修复。
+- 部署由墨帅统一（本卡只 commit+push）。
