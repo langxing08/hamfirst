@@ -1,5 +1,6 @@
 /**
- * /legal/privacy/ — 冻结文案：moying-logbook-trust-design-package-v1.md §2（tr5/tr6）逐字。
+ * /legal/privacy/ — R12.3 对齐实际部署：新增 PAYMENTS（PayPal 处理收款，不经手卡号，
+ * 官方隐私政策外链）与 ANALYTICS（Plausible 无 cookie 统计，script 在 head、不设 cookie）。
  * H1 终裁口径（decisions.md 2026-10-29 R5.18 修复批 + 老板终批）：Privacy Policy
  * （设计包原稿 "Privacy, in plain words" 已被该终裁覆盖）。
  */
@@ -33,6 +34,19 @@ export function PrivacyPage() {
         <p className="doc-p">
           Practice progress, bookmarks and the local logbook live in your browser's local storage, on this
           device, under your control.
+        </p>
+      </DocSection>
+      <DocSection label="PAYMENTS">
+        <p className="doc-p">
+          Payments are processed by PayPal. We never see or store your card or bank details. When you pay,
+          PayPal handles the transaction under the{' '}
+          <a href="https://www.paypal.com/webapps/mpp/ua/privacy-next">PayPal privacy policy</a>.
+        </p>
+      </DocSection>
+      <DocSection label="ANALYTICS">
+        <p className="doc-p">
+          We use Plausible, a lightweight statistics script. It sets no cookies, collects no personal data
+          and does not follow you across sites — it only counts page views in aggregate.
         </p>
       </DocSection>
     </DocPage>
