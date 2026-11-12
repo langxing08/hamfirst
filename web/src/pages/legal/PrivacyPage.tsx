@@ -48,6 +48,18 @@ export function PrivacyPage() {
           We use Plausible, a lightweight statistics script. It sets no cookies, collects no personal data
           and does not follow you across sites — it only counts page views in aggregate.
         </p>
+        <p className="doc-p">
+          We also use Google Tag Manager and Google Analytics. Google may set cookies and process data such
+          as your IP address and pages visited; you can opt out with the{' '}
+          <a href="https://tools.google.com/dlpage/gaoptout" className="doc-link">
+            Google Analytics opt-out browser add-on
+          </a>{' '}
+          or by blocking third-party scripts. See the{' '}
+          <a href="https://policies.google.com/privacy" className="doc-link">
+            Google privacy policy
+          </a>{' '}
+          for details.
+        </p>
       </DocSection>
     </DocPage>
   )
