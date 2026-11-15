@@ -53,7 +53,7 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
   '/': {
     title: 'Ham Radio Practice Exams, Calculators & Tools | HamFirst',
     description:
-      'Ham radio practice exams with real FCC questions, plus calculators, frequency charts and a CW trainer. From your first dit to your first contact.',
+      'Free ham radio license practice exams with real FCC questions, plus daily operator tools — antenna calculators, band plans, propagation, CW trainer and a logbook.',
   },
   // —— 计算器簇 ——
   '/calculators/': {
