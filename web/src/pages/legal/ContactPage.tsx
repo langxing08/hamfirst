@@ -1,7 +1,7 @@
 /**
  * /legal/contact/ — 冻结文案：R8-v1 前端冻结稿（frontend-src/dist/legal/contact，R8-v1c 墨帅核验通过）。
  * 偏差说明：v1 侧栏 Legal 链接含 /legal/cookies/，本站无该页（不在六页冻结簇，footer 亦无此链），
- * 移除该链防死链；其余逐字保留（hello@hamfirst.com 域名一致）。
+ * 移除该链防死链；其余逐字保留（support@hamfirst.com 域名一致）。
  */
 import { Link } from 'react-router-dom'
 import { DocPage, DocSection } from '../../components/legal/Doc'
@@ -15,7 +15,7 @@ export function ContactPage() {
         <div>
           <DocSection label="EMAIL">
             <p className="doc-p">
-              <span className="mono">hello@hamfirst.com</span> — corrections, questions, launch-notification
+              <span className="mono">support@hamfirst.com</span> — corrections, questions, launch-notification
               deletions, everything. Include the pool ID (e.g. T1A01) for question corrections.
             </p>
           </DocSection>

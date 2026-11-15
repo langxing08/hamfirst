@@ -291,7 +291,7 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
   '/legal/contact/': {
     title: 'Contact | HamFirst',
     description:
-      'One inbox, checked by a human — corrections, questions and launch notifications all go to hello@hamfirst.com.',
+      'One inbox, checked by a human — corrections, questions and launch notifications all go to support@hamfirst.com.',
   },
   '/legal/disclaimers/': {
     title: 'Disclaimers | HamFirst',
