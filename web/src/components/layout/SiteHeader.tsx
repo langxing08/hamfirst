@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { PRIMARY_NAV, type NavEntry, type NavItem } from './nav'
 import { SignInModal } from './SignInModal'
-import { fetchSessionState, probeGoogleStart, signOut, SIGNIN_URL, type SessionState } from '../../lib/session'
+import { probeGoogleStart, signOut, SIGNIN_URL } from '../../lib/session'
+import { useSession } from '../../lib/useSession'
 
 /**
  * 顶部导航 · 全站唯一实现（R8.2 起；R8.13 依 R8.12 墨影 IA 表重构）
  * 桌面（≥900px）= logo + 一级 5 项（Tools/Learn hover+click 下拉）+
- *   右 Sign in + Start free test CTA；
+ *   右 Sign in + CTA（R13.1 按登录态自适应：游客「Start free test」/
+ *   已登录「Start practice exam」，链接目标不变）；
  * 手机 = logo + Sign in + 汉堡（v8i：登录不收进抽屉）；
- *   抽屉 78% 右滑 + 手风琴分组 + 底部 Start free test 全宽 CTA。
+ *   抽屉 78% 右滑 + 手风琴分组 + 底部全宽 CTA（同自适应规则）。
  * 当前页高亮（全站约定）：wash 底+主色字+1px 主色描边。
  */
 
@@ -51,6 +53,7 @@ export function SiteHeader() {
   const [openMenu, setOpenMenu] = useState<string | null>(null) // 展开中的下拉 label
   const navRef = useRef<HTMLDivElement>(null)
   const pathname = useLocation().pathname
+  const session = useSession() // R13.1：CTA 话术按登录态自适应（拉取期按游客渲染）
 
   // 路由变化：收起下拉与抽屉
   useEffect(() => {
@@ -141,8 +144,9 @@ export function SiteHeader() {
 
         <div className="site-header__acct">
           <SignInButton />
+          {/* R13.1：游客=获客话术；已登录=直达动作。链接目标不动 */}
           <a className="btn btn--primary btn--cta" href="/practice-exam/">
-            Start free test
+            {session.kind === 'user' ? 'Start practice exam' : 'Start free test'}
           </a>
           <button
             type="button"
@@ -254,8 +258,9 @@ function NavDrawer({ onClose, pathname }: { onClose: () => void; pathname: strin
             </>
           )}
           <div className="acc-divider" />
+          {/* R13.1：与桌面页头同规则（游客获客话术 / 已登录直达动作），链接目标不动 */}
           <a className="btn btn--primary acc-cta" href="/practice-exam/">
-            Start free test
+            {session.kind === 'user' ? 'Start practice exam' : 'Start free test'}
           </a>
         </div>
       </aside>
@@ -264,22 +269,9 @@ function NavDrawer({ onClose, pathname }: { onClose: () => void; pathname: strin
 }
 
 /**
- * 会话钩子（R11.3）：挂载取一次 /api/auth/session（失败降级游客态）。
- * 页头按钮与抽屉登录区共用；退出后整页跳转回首页，无需跨组件同步。
+ * 会话钩子已提为共享（R13.1）：src/lib/useSession.ts —— 页头/抽屉/Hero
+ * 同页多消费者共享同一次 /api/auth/session 请求（模块级 promise 缓存）。
  */
-function useSession(): SessionState {
-  const [session, setSession] = useState<SessionState>({ kind: 'guest' })
-  useEffect(() => {
-    let alive = true
-    fetchSessionState().then((s) => {
-      if (alive) setSession(s)
-    })
-    return () => {
-      alive = false
-    }
-  }, [])
-  return session
-}
 
 /** 退出登录：POST /api/auth/logout 清服务端会话 → 整页回首页（游客态重挂载） */
 async function doSignOut(): Promise<boolean> {
