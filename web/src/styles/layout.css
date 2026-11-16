@@ -112,12 +112,7 @@
 }
 @media (max-width: 899px) {
   .site-nav { display: none; }
-  /* 手机顶栏无 CTA（转化入口在抽屉底收口） */
-  .site-header__acct .btn--cta { display: none; }
 }
-
-/* 头部主 CTA（14px/600 紧凑款） */
-.btn--cta { font-size: 14px; font-weight: 600; padding: 10px 20px; }
 
 .hamburger {
   width: 40px; height: 40px;
@@ -214,7 +209,6 @@
 .acc-subs a:hover { color: var(--color-primary-text); }
 
 .acc-divider { border-top: 1px solid var(--color-hairline); margin: 16px 0; }
-.acc-cta { width: 100%; font-size: 15px; font-weight: 600; padding: 13px 16px; }
 
 /* ---- 页脚（三组：PRACTICE / TOOLS / RESOURCES，终态无底行）---- */
 .site-footer {
@@ -252,11 +246,9 @@
    ============================================================ */
 
 /* 页头同行按钮同高 40px（老板 10-30 抓错：Sign in 32px/12px vs CTA 54px/16px）：
-   Sign in 保持轻量描边款，高度/字号与 CTA 对齐（14px），主次仅靠填充色区分；
-   移动端同一元素同规则（CTA 在手机隐藏，Sign in 与 40px 汉堡钮同高）。 */
-.site-header__acct .btn--signin,
-.site-header__acct .btn--cta,
-.site-header__acct .btn--primary {
+   Sign in 保持轻量描边款，高度/字号与 40px 汉堡钮对齐（14px）。
+   R13.2：页头 CTA 移除，仅剩 Sign in 一枚轻量按钮。 */
+.site-header__acct .btn--signin {
   height: 40px;
   box-sizing: border-box;
   font-size: 14px;

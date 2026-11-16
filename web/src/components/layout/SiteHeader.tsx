@@ -8,10 +8,10 @@ import { useSession } from '../../lib/useSession'
 /**
  * 顶部导航 · 全站唯一实现（R8.2 起；R8.13 依 R8.12 墨影 IA 表重构）
  * 桌面（≥900px）= logo + 一级 5 项（Tools/Learn hover+click 下拉）+
- *   右 Sign in + CTA（R13.1 按登录态自适应：游客「Start free test」/
- *   已登录「Start practice exam」，链接目标不变）；
+ *   右 Sign in（R13.2 起页头无常驻 CTA：老板 11-15 终裁「砍」，
+ *   转化由场景化 CTA 承担——首页 Hero/工具页内文/内容页/配额墙）；
  * 手机 = logo + Sign in + 汉堡（v8i：登录不收进抽屉）；
- *   抽屉 78% 右滑 + 手风琴分组 + 底部全宽 CTA（同自适应规则）。
+ *   抽屉 78% 右滑 + 手风琴分组（R13.2 起抽屉底部 CTA 同步移除）。
  * 当前页高亮（全站约定）：wash 底+主色字+1px 主色描边。
  */
 
@@ -53,7 +53,6 @@ export function SiteHeader() {
   const [openMenu, setOpenMenu] = useState<string | null>(null) // 展开中的下拉 label
   const navRef = useRef<HTMLDivElement>(null)
   const pathname = useLocation().pathname
-  const session = useSession() // R13.1：CTA 话术按登录态自适应（拉取期按游客渲染）
 
   // 路由变化：收起下拉与抽屉
   useEffect(() => {
@@ -144,10 +143,7 @@ export function SiteHeader() {
 
         <div className="site-header__acct">
           <SignInButton />
-          {/* R13.1：游客=获客话术；已登录=直达动作。链接目标不动 */}
-          <a className="btn btn--primary btn--cta" href="/practice-exam/">
-            {session.kind === 'user' ? 'Start practice exam' : 'Start free test'}
-          </a>
+          {/* R13.2：页头常驻 CTA 移除（与导航第一项同目的地，冗余）；右上角终态仅 Sign in / Account */}
           <button
             type="button"
             className="hamburger"
@@ -169,7 +165,7 @@ export function SiteHeader() {
   )
 }
 
-/** 手机抽屉（R8.13：手风琴分组 + 底部 Start free test 全宽 CTA；R11.3 登录区加退出） */
+/** 手机抽屉（R8.13：手风琴分组；R11.3 登录区加退出；R13.2 底部 CTA 移除） */
 function NavDrawer({ onClose, pathname }: { onClose: () => void; pathname: string }) {
   const [expanded, setExpanded] = useState<string | null>('Tools') // 首组默认展开（图示态）
   const session = useSession()
@@ -257,11 +253,6 @@ function NavDrawer({ onClose, pathname }: { onClose: () => void; pathname: strin
               </button>
             </>
           )}
-          <div className="acc-divider" />
-          {/* R13.1：与桌面页头同规则（游客获客话术 / 已登录直达动作），链接目标不动 */}
-          <a className="btn btn--primary acc-cta" href="/practice-exam/">
-            {session.kind === 'user' ? 'Start practice exam' : 'Start free test'}
-          </a>
         </div>
       </aside>
     </>
@@ -269,8 +260,9 @@ function NavDrawer({ onClose, pathname }: { onClose: () => void; pathname: strin
 }
 
 /**
- * 会话钩子已提为共享（R13.1）：src/lib/useSession.ts —— 页头/抽屉/Hero
- * 同页多消费者共享同一次 /api/auth/session 请求（模块级 promise 缓存）。
+ * 会话钩子已提为共享（R13.1）：src/lib/useSession.ts —— SignInButton/
+ * 抽屉登录区/Hero 同页多消费者共享同一次 /api/auth/session 请求（模块级 promise 缓存）。
+ * R13.2：页头/抽屉 CTA 移除后，钩子仍服务 Sign in/Account 态与 Hero 大 CTA。
  */
 
 /** 退出登录：POST /api/auth/logout 清服务端会话 → 整页回首页（游客态重挂载） */
