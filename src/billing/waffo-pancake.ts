@@ -197,7 +197,7 @@ export function normalizeWaffoEvent(ev: {
 
   return {
     apply: {
-      id: ev.id, // delivery UUID：幂等去重键
+      id: `waffo:${ev.id}:${ev.eventType}:${typeof ev.timestamp === "string" ? ev.timestamp : ""}`, // 幂等去重键：Waffo 订单族事件的 id=orderId（activated/canceling/renewed 同 id，E2E 2026-11-17 实抓），必须复合 eventType+timestamp 区分；重试投递负载逐字相同=同键去重
       type,
       created_at: typeof ev.timestamp === "string" && !Number.isNaN(Date.parse(ev.timestamp))
         ? ev.timestamp

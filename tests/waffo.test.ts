@@ -273,16 +273,33 @@ test("事件映射表：14 类平台事件全部有归属（动作/IGNORE/未知
   });
 });
 
-test("normalize：sub_id=orderId、id=delivery UUID、provider=waffo、金额取 chargedAmount", () => {
+test("normalize：sub_id=orderId、id=复合幂等键、provider=waffo、金额取 chargedAmount", () => {
   const { apply } = normalizeWaffoEvent(waffoEvent({
     eventType: "subscription.renewed",
     data: { chargedAmount: "4.9" },
   }));
   assert.equal(apply?.provider, "waffo");
   assert.equal(apply?.data.sub_id, "ORD_testtesttesttesttestte");
-  assert.equal(apply?.id, "aaaaaaaa-bbbb-cccc-dddd-eeeeffff0000");
+  assert.equal(apply?.id, "waffo:aaaaaaaa-bbbb-cccc-dddd-eeeeffff0000:subscription.renewed:2026-11-17T00:00:00.000Z");
   assert.equal(apply?.created_at, "2026-11-17T00:00:00.000Z");
   assert.equal(apply?.data.amount, 4.9);
+});
+
+test("幂等键：订单族事件 id=orderId（activated/canceling/renewed 同 id 不同类型/时间）互不撞键；重试同负载同键", () => {
+  // E2E 2026-11-17 实抓：Waffo 订单族事件 id=orderId，activated 与 canceling 同 id
+  const act = normalizeWaffoEvent(waffoEvent({ eventType: "subscription.activated" }));
+  const can = normalizeWaffoEvent(waffoEvent({ eventType: "subscription.canceling" }));
+  assert.notEqual(act.apply!.id, can.apply!.id);
+  // 不同周期 renewed（timestamp 不同）不撞键——防续费事件被当重复丢弃
+  const r1 = normalizeWaffoEvent(waffoEvent({ eventType: "subscription.renewed", timestamp: "2026-12-17T00:00:00.000Z" }));
+  const r2 = normalizeWaffoEvent(waffoEvent({ eventType: "subscription.renewed", timestamp: "2027-01-17T00:00:00.000Z" }));
+  assert.notEqual(r1.apply!.id, r2.apply!.id);
+  // 同负载重试（逐字相同）= 同键去重
+  const retry = normalizeWaffoEvent(waffoEvent({ eventType: "subscription.activated" }));
+  assert.equal(act.apply!.id, retry.apply!.id);
+  // 无 timestamp 兜底仍可用（eventType 区分；fixture 会回填默认值，故此处裸构）
+  const { apply: noTsApply } = normalizeWaffoEvent({ ...waffoEvent({ eventType: "subscription.activated" }), timestamp: undefined });
+  assert.equal(noTsApply!.id, `waffo:aaaaaaaa-bbbb-cccc-dddd-eeeeffff0000:subscription.activated:`);
 });
 
 // ---------- 2. tier/cycle 解析优先级 ----------
@@ -395,7 +412,7 @@ test("normalize 回归：真实 payload 形状（ORD_ 下划线 id + amount/tota
   const { apply, known } = normalizeWaffoEvent(real);
   assert.equal(known, true);
   assert.equal(apply?.type, "ACTIVATED");
-  assert.equal(apply?.id, "ORD_4fphwauHz5sVXwq8SXllUG");
+  assert.equal(apply?.id, "waffo:ORD_4fphwauHz5sVXwq8SXllUG:subscription.activated:2026-11-17T13:30:53.328Z");
   assert.equal(apply?.data.sub_id, "ORD_4fphwauHz5sVXwq8SXllUG");
   assert.equal(apply?.data.user_id, 65);
   assert.equal(apply?.data.tier, "basic");
