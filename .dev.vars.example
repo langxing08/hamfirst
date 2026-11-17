@@ -25,6 +25,20 @@ ENV_NAME=dev
 #PAYPAL_PLAN_PRO_MONTHLY=
 #PAYPAL_PLAN_PRO_YEARLY=
 
+# ---- Waffo Pancake（R15.1，与 PayPal 并存的卡支付/MoR）----
+# 缺凭据+dev → mock 收银台；staging/prod 缺位=501 NOT_READY
+# 凭据来源：Dashboard → API 与开发 → Create an API Key（Merchant ID + RSA 私钥）
+# 私钥支持 PEM / 裸 base64 两种格式（SDK 自动归一）；secrets 由墨帅 wrangler secret put 注入
+#WAFFO_MERCHANT_ID=
+#WAFFO_PRIVATE_KEY=
+# 店铺与产品 vars（非密）：店铺用现有 STO_3FqprCiCm5qMGZGdSGYqEe（勿再建店）；
+# 产品 id 由 scripts/waffo-setup.mjs 实跑产出后回填（待填）
+#WAFFO_STORE_ID=STO_3FqprCiCm5qMGZGdSGYqEe
+#WAFFO_PROD_BASIC_MONTHLY=
+#WAFFO_PROD_BASIC_YEARLY=
+#WAFFO_PROD_PRO_MONTHLY=
+#WAFFO_PROD_PRO_YEARLY=
+
 # 退款费率（老板 2026-11-04 终裁：PayPal Checkout 3.49%+$0.49；PayPal 退款不退原始手续费；
 # 缺省回落 pricing.ts 同值默认，代码不散写）
 REFUND_FEE_PERCENT=3.49
@@ -33,7 +47,7 @@ REFUND_FEE_FIXED=0.49
 # ---- R8.7 同步中心（可选）----
 #SYNC_MASTER_KEY=
 
-# ---- 已废弃（R11.1 起 Waffo 下线，勿再使用）----
+# ---- 已废弃（R11.1 起旧版 Waffo 直连 API 下线，勿再使用；R15.1 起改用上方 WAFFO_MERCHANT_ID/WAFFO_PRIVATE_KEY）----
 #WAFFO_WEBHOOK_SECRET=
 #WAFFO_API_KEY=
 #WAFFO_API_BASE=

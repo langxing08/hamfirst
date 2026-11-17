@@ -8,6 +8,7 @@
 name = "hamfirst"
 main = "src/index.ts"
 compatibility_date = "2026-10-01"
+compatibility_flags = ["nodejs_compat"]  # R15.1：@waffo/pancake-ts 依赖 node:crypto createSign/createVerify
 workers_dev = false                     # 不开 workers.dev 预览域；正式域名 R10.5 后经 routes 绑定
 
 # ---- dev（本地/默认环境；wrangler dev 即此档）----
@@ -69,6 +70,13 @@ PAYPAL_PLAN_BASIC_MONTHLY = "P-7NP50785SB959405LNLVHEEQ"
 PAYPAL_PLAN_BASIC_YEARLY = "P-8PU206278K4344535NLVHEEQ"
 PAYPAL_PLAN_PRO_MONTHLY = "P-6BM21161VC102561DNLVHEEY"
 PAYPAL_PLAN_PRO_YEARLY = "P-0PM71522BW462301NNLVHEEY"
+# R15.1 Waffo Pancake：产品 id（scripts/waffo-setup.mjs 2026-11-17 实跑产出，店铺 STO_3FqprCiCm5qMGZGdSGYqEe）
+WAFFO_STORE_ID = "STO_3FqprCiCm5qMGZGdSGYqEe"
+WAFFO_PROD_BASIC_MONTHLY = "PROD_474jQIO7bnpJZVmRRXUsBM"
+WAFFO_PROD_BASIC_YEARLY = "PROD_1v6V8boz4R7zfyChqpIpSt"
+WAFFO_PROD_PRO_MONTHLY = "PROD_2jR7Q9CQoe8qEpsRcVYHxx"
+WAFFO_PROD_PRO_YEARLY = "PROD_7luD977OpJ0WhH6GaXOS3L"
+# secrets：WAFFO_MERCHANT_ID / WAFFO_PRIVATE_KEY 由 wrangler secret put 注入（staging 已注入有效值）
 
 [env.staging.assets]
 directory = "./public"

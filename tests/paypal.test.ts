@@ -29,6 +29,7 @@ interface SubRow {
   user_id: number; tier: string; billing_cycle: string; provider_sub_id: string;
   status: string; auto_renew: number; period_end: string;
   canceled_at: string | null; refunded_at: string | null; last_charged_at: string | null; price_paid: number | null;
+  provider?: string; // R15.1 双通道列（INSERT 第 7 参；缺省 paypal）
 }
 
 class FakeDB {
@@ -57,11 +58,12 @@ class FakeDB {
       this.webhookIds.add(id);
       return { success: true };
     }
-    if (s.startsWith("INSERT INTO subscriptions")) { // [userId, tier, cycle, subId, periodEnd, now]
-      const [userId, tier, cycle, subId, periodEnd, now] = args as [number, string, string, string, string, string];
+    if (s.startsWith("INSERT INTO subscriptions")) { // [userId, tier, cycle, subId, periodEnd, now, provider?]
+      const [userId, tier, cycle, subId, periodEnd, now, provider] = args as [number, string, string, string, string, string, string?];
       const row: SubRow = {
         user_id: userId, tier, billing_cycle: cycle, provider_sub_id: subId, status: "active", auto_renew: 1,
         period_end: periodEnd, canceled_at: null, refunded_at: null, last_charged_at: now, price_paid: null,
+        provider: provider ?? "paypal",
       };
       this.subs.set(subId, row); this.subByUser.set(userId, subId);
       return { success: true };
@@ -110,7 +112,7 @@ class FakeDB {
       const subId = this.subByUser.get(args[0] as number);
       return subId ? this.subs.get(subId) ?? null : null;
     }
-    if (s === "SELECT provider_sub_id, status, period_end, canceled_at FROM subscriptions WHERE user_id = ?") {
+    if (s === "SELECT provider_sub_id, status, period_end, canceled_at, provider FROM subscriptions WHERE user_id = ?") {
       const subId = this.subByUser.get(args[0] as number);
       return subId ? this.subs.get(subId) ?? null : null;
     }
@@ -131,12 +133,14 @@ class FakeDB {
 function makeEnv(db: FakeDB, over: Partial<Env> = {}): Env {
   return {
     DB: db as unknown as D1Database,
-    WL_KV: {
-      store: new Map<string, string>(),
-      async put(k: string, v: string) { this.store.set(k, v); },
-      async get(k: string) { return this.store.get(k) ?? null; },
-      async delete(k: string) { this.store.delete(k); },
-    } as unknown as KVNamespace,
+    WL_KV: (() => {
+      const store = new Map<string, string>();
+      return {
+        async put(k: string, v: string) { store.set(k, v); },
+        async get(k: string) { return store.get(k) ?? null; },
+        async delete(k: string) { store.delete(k); },
+      } as unknown as KVNamespace;
+    })(),
     BUCKET: {} as unknown as R2Bucket,
     RATELIMIT_SALT: "test-salt",
     ASSETS: {} as unknown as Fetcher,
@@ -299,7 +303,7 @@ test("webhook 无签名头 → 403（不发起上游验证）", async () => {
   const r = await handlePayPalWebhook(webhookRequest(activatedBody("WH-X1", "I-S1", "P-BM", 7), {}), makeEnv(new FakeDB()));
   const body = await readJson(r);
   assert.equal(r.status, 403);
-  assert.equal(body.error.code, "SIGNATURE_INVALID");
+  assert.equal((body.error as { code: string }).code, "SIGNATURE_INVALID");
   assert.equal(calls.length, 0, "无头即拒，不打 PayPal");
 });
 

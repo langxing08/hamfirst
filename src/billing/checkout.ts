@@ -7,6 +7,8 @@
 
 import { Env, err, json, randomToken } from "../common";
 import { applyBillingEvent, BillingEvent, createPayPalSubscription, hasPayPalCreds, PayPalError } from "./paypal";
+import { createWaffoCheckout, hasWaffoCreds, waffoProductsConfigured } from "./waffo-pancake";
+import { WaffoPancakeError } from "@waffo/pancake-ts";
 import {
   DEFAULT_BILLING_CYCLE,
   PaidTier,
@@ -35,7 +37,8 @@ function safeNext(request: Request): string {
   return "/";
 }
 
-/** POST /api/billing/checkout {tier, billing_cycle?, auto_renew?} */
+/** POST /api/billing/checkout {tier, billing_cycle?, provider?, auto_renew?}
+ *  provider：'paypal'（缺省，存量口径）| 'waffo'（R15.1 卡支付/MoR）——前端双按钮各传各的，金额口径同一 pricing.ts */
 export async function handleCheckout(request: Request, env: Env, userId: number): Promise<Response> {
   let body: Record<string, unknown>;
   try {
@@ -46,10 +49,31 @@ export async function handleCheckout(request: Request, env: Env, userId: number)
   const tier = body.tier;
   const cycle = body.billing_cycle ?? DEFAULT_BILLING_CYCLE;
   const autoRenew = body.auto_renew !== false; // mock 留痕口径保留（PayPal 订阅天然自动续订，真模式不消费此字段）
+  const provider = body.provider ?? "paypal";
+  if (provider !== "paypal" && provider !== "waffo") return err(400, "VALIDATION_FAILED");
   if (!isPaidTier(tier)) return err(400, "VALIDATION_FAILED");
   if (!isBillingCycle(cycle)) return err(400, "VALIDATION_FAILED");
 
-  if (hasPayPalCreds(env)) {
+  if (provider === "waffo") {
+    // ---- Waffo Pancake（R15.1）：登录用户 authenticated checkout，返回 checkoutUrl 由前端跳转 ----
+    if (hasWaffoCreds(env)) {
+      if (!waffoProductsConfigured(env)) return err(501, "NOT_READY"); // 产品 vars 未回填=配置不齐，不猜
+      const origin = new URL(request.url).origin;
+      const u = await env.DB.prepare("SELECT email FROM users WHERE id = ?")
+        .bind(userId).first<{ email: string | null }>();
+      try {
+        const { checkoutUrl, sessionId } = await createWaffoCheckout(env, {
+          tier, cycle, userId, email: u?.email ?? null, origin,
+        });
+        return json(200, { checkout_url: checkoutUrl, mock: false, session_id: sessionId });
+      } catch (e) {
+        if (e instanceof WaffoPancakeError && e.status === 501) return err(501, "NOT_READY");
+        return err(502, "INTERNAL"); // 私钥无效/上游失败：凭据已配但不通=502，本地不猜状态
+      }
+    }
+    // 缺凭据：与 PayPal 同一降级口径 —— staging/prod 501，dev 落 mock 收银台（下方公共路径）
+    if ((env.ENV_NAME ?? "dev") !== "dev") return err(501, "NOT_READY");
+  } else if (hasPayPalCreds(env)) {
     // ---- 真模式（PayPal Subscriptions；plan_id 未回填=配置不齐 501）----
     const origin = new URL(request.url).origin;
     try {

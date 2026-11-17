@@ -169,6 +169,8 @@ export interface BillingEvent {
   id: string;
   type: BillingEventType;
   created_at: string;
+  /** 收款通道（R15.1 双通道）：缺省 paypal=存量口径；waffo=本事件来自 /api/webhooks/waffo */
+  provider?: "paypal" | "waffo";
   data: {
     sub_id: string;              // PayPal subscription id（D1 provider_sub_id）
     user_id: number | null;      // custom_id 回传
@@ -289,14 +291,15 @@ export async function applyBillingEvent(env: Env, ev: BillingEvent): Promise<{ d
     }
     if (!tier || !billing_cycle || userId === null || !ev.data.period_end) return { duplicate: false }; // 留痕不动作
     await env.DB.prepare(
-      `INSERT INTO subscriptions (user_id, tier, billing_cycle, provider_sub_id, status, auto_renew, period_end, last_charged_at, price_paid)
-       VALUES (?, ?, ?, ?, 'active', 1, ?, ?, NULL)
+      `INSERT INTO subscriptions (user_id, tier, billing_cycle, provider_sub_id, status, auto_renew, period_end, last_charged_at, price_paid, provider)
+       VALUES (?, ?, ?, ?, 'active', 1, ?, ?, NULL, ?)
        ON CONFLICT(user_id) DO UPDATE SET
          tier=excluded.tier, billing_cycle=excluded.billing_cycle, provider_sub_id=excluded.provider_sub_id,
          status='active', auto_renew=1, period_end=excluded.period_end,
-         last_charged_at=excluded.last_charged_at, price_paid=NULL, canceled_at=NULL, refunded_at=NULL`,
+         last_charged_at=excluded.last_charged_at, price_paid=NULL, canceled_at=NULL, refunded_at=NULL,
+         provider=excluded.provider`,
     )
-      .bind(userId, tier, billing_cycle, ev.data.sub_id, ev.data.period_end, now)
+      .bind(userId, tier, billing_cycle, ev.data.sub_id, ev.data.period_end, now, ev.provider ?? "paypal")
       .run();
     await env.DB.prepare("UPDATE users SET plan = ?, updated_at = datetime('now') WHERE id = ?")
       .bind(tier, userId)

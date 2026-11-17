@@ -10,6 +10,7 @@ import { handlePlans } from "./billing/pricing";
 import { handleCheckout, handleMockCheckoutPage, handleMockCheckoutConfirm, handleDevBillingEvent } from "./billing/checkout";
 import { handleCancel } from "./billing/cancel";
 import { handlePayPalWebhook, handleRefundQuote } from "./billing/paypal";
+import { handleWaffoWebhook } from "./billing/waffo-pancake";
 import { handleWaitlist } from "./waitlist";
 import { handleTools } from "./api/tools";
 import { handlePropagation } from "./api/propagation";
@@ -97,6 +98,7 @@ export default {
         return await handleCancel(request, env, user.id);
       }
       if (path === "/api/webhooks/paypal") return await handlePayPalWebhook(request, env); // 无 CSRF：安全=PayPal 证书签名验证
+      if (path === "/api/webhooks/waffo") return await handleWaffoWebhook(request, env); // R15.1：安全=SDK 内嵌公钥 RSA-SHA256 验签
       if (path === "/api/billing/checkout") {
         if (request.method !== "POST") return methodNotAllowed(["POST"]);
         if (!csrfOk(request)) return err(403, "CSRF_REJECTED");

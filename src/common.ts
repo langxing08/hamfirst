@@ -24,6 +24,17 @@ export interface Env {
   PAYPAL_PLAN_BASIC_YEARLY?: string;
   PAYPAL_PLAN_PRO_MONTHLY?: string;
   PAYPAL_PLAN_PRO_YEARLY?: string;
+  /** R15.1 Waffo Pancake（MoR 卡支付，与 PayPal 并存）：
+   *  缺 WAFFO_MERCHANT_ID/PRIVATE_KEY（或产品 vars 未回填）→ checkout(webhook 同理) 501 NOT_READY；
+   *  dev 缺位 → mock 收银台（与 PayPal 同一降级模式）。
+   *  私钥支持 PEM/base64 两种格式（SDK 自动归一）；凭据=secrets，产品/店铺 id=vars 非密。 */
+  WAFFO_MERCHANT_ID?: string;
+  WAFFO_PRIVATE_KEY?: string;
+  WAFFO_STORE_ID?: string; // 现有店铺 STO_3FqprCiCm5qMGZGdSGYqEe（勿再建店）
+  WAFFO_PROD_BASIC_MONTHLY?: string; // scripts/waffo-setup.mjs 产出后回填
+  WAFFO_PROD_BASIC_YEARLY?: string;
+  WAFFO_PROD_PRO_MONTHLY?: string;
+  WAFFO_PROD_PRO_YEARLY?: string;
   /** 退款费率 env 配置（老板 2026-11-04 终裁：PayPal Checkout 3.49%+$0.49，退款不退原始手续费）；
    *  缺省回落 pricing.ts 默认值（同为 3.49/0.49，代码不散写） */
   REFUND_FEE_PERCENT?: string;

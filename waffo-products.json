@@ -1,0 +1,12 @@
+{
+  "store_id": "STO_3FqprCiCm5qMGZGdSGYqEe",
+  "products": {
+    "basic:monthly": "PROD_474jQIO7bnpJZVmRRXUsBM",
+    "basic:yearly": "PROD_1v6V8boz4R7zfyChqpIpSt",
+    "pro:monthly": "PROD_2jR7Q9CQoe8qEpsRcVYHxx",
+    "pro:yearly": "PROD_7luD977OpJ0WhH6GaXOS3L"
+  },
+  "group_id": "015dc410-e9d4-45e4-95f8-2fcba9fe1d08",
+  "group_name": "HamFirst Plans",
+  "created_at": "2026-11-17T09:35:18.736Z"
+}

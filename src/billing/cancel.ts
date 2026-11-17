@@ -11,16 +11,17 @@
 
 import { Env, err, json, csrfOk, randomToken } from "../common";
 import { applyBillingEvent, cancelPayPalSubscription, hasPayPalCreds } from "./paypal";
+import { cancelWaffoSubscription } from "./waffo-pancake";
 
 export async function handleCancel(request: Request, env: Env, userId: number): Promise<Response> {
   if (request.method !== "POST") return err(405, "METHOD_NOT_ALLOWED", { headers: { Allow: "POST" } });
   if (!csrfOk(request)) return err(403, "CSRF_REJECTED");
 
   const sub = await env.DB.prepare(
-    "SELECT provider_sub_id, status, period_end, canceled_at FROM subscriptions WHERE user_id = ?",
+    "SELECT provider_sub_id, status, period_end, canceled_at, provider FROM subscriptions WHERE user_id = ?",
   )
     .bind(userId)
-    .first<{ provider_sub_id: string; status: string; period_end: string; canceled_at: string | null }>();
+    .first<{ provider_sub_id: string; status: string; period_end: string; canceled_at: string | null; provider: string | null }>();
   if (!sub) return err(409, "NO_SUBSCRIPTION");
 
   // 幂等：已取消原样返回，不再落第二个 CANCELLED 事件
@@ -28,7 +29,15 @@ export async function handleCancel(request: Request, env: Env, userId: number): 
     return json(200, { status: "canceled", period_end: sub.period_end, canceled_at: sub.canceled_at });
   }
 
-  if (hasPayPalCreds(env)) {
+  if (sub.provider === "waffo") {
+    // Waffo（R15.1）：customer session token + 自助取消接口（buyerIdentity 取本地会话用户 id）
+    // 远端取消成功才本地降档（远端失败=502，本地不动，防状态漂移）
+    try {
+      await cancelWaffoSubscription(env, userId, sub.provider_sub_id);
+    } catch {
+      return err(502, "INTERNAL");
+    }
+  } else if (hasPayPalCreds(env)) {
     // 真 PayPal：远端取消成功才本地降档（远端失败=502，本地不动，防状态漂移）
     try {
       await cancelPayPalSubscription(env, sub.provider_sub_id);
@@ -39,11 +48,12 @@ export async function handleCancel(request: Request, env: Env, userId: number): 
     return err(501, "NOT_READY");
   }
 
-  // 本地落地：与 webhook BILLING.SUBSCRIPTION.CANCELLED 同一落地函数（同一事件口径/同一幂等表留痕）
+  // 本地落地：与 webhook 同一落地函数（同一事件口径/同一幂等表留痕；provider=waffo 走事件同型）
   await applyBillingEvent(env, {
     id: `cancel-${randomToken().slice(0, 24)}`,
     type: "CANCELLED",
     created_at: new Date().toISOString(),
+    ...(sub.provider === "waffo" ? { provider: "waffo" } : {}),
     data: { sub_id: sub.provider_sub_id, user_id: userId },
   });
   // 回读落库真值（applyBillingEvent 内部自取时间戳），保证幂等重复取消返回同值

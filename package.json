@@ -17,5 +17,8 @@
     "tsx": "^4.23.15",
     "typescript": "~5.9.3",
     "wrangler": "4.152.0"
+  },
+  "dependencies": {
+    "@waffo/pancake-ts": "^0.28.0"
   }
 }
