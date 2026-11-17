@@ -39,6 +39,8 @@ export function waffoClient(env: Env): WaffoPancake {
   return new WaffoPancake({
     merchantId: env.WAFFO_MERCHANT_ID!,
     privateKey: env.WAFFO_PRIVATE_KEY!,
+    // environment 按 ENV_NAME 显式指定不猜：production=prod，dev/staging=test（沙箱）
+    environment: env.ENV_NAME === "production" ? "prod" : "test",
   });
 }
 
@@ -71,13 +73,14 @@ export async function createWaffoCheckout(
   if (!productId) throw new WaffoPancakeError(501, [{ message: "waffo product id not configured", layer: "sdk" }]);
   const client = waffoClient(env);
   const result = await client.checkout.authenticated.create({
+    ...(env.WAFFO_STORE_ID ? { storeId: env.WAFFO_STORE_ID } : {}),
     productId,
     currency: "USD",
     buyerIdentity: String(opts.userId), // 稳定标识=站内用户 id（换邮箱不脱钩订单/试用）
     ...(opts.email ? { buyerEmail: opts.email } : {}),
     successUrl: `${opts.origin}/account/`,
     orderMerchantExternalId: `hf-${opts.userId}-${opts.tier}-${opts.cycle}-${Date.now()}`.slice(0, 128),
-    // webhook 事件回传（orderMetadata）：tier/cycle 与 user_id 双保险（另有 merchantProvidedBuyerIdentity）
+    // webhook 事件回传（metadata 透传到 event.data）：tier/cycle 与 user_id 双保险（另有 merchantProvidedBuyerIdentity）
     metadata: { user_id: String(opts.userId), tier: opts.tier, billing_cycle: opts.cycle },
   });
   if (!result.checkoutUrl) throw new WaffoPancakeError(502, [{ message: "waffo checkout malformed", layer: "sdk" }]);
