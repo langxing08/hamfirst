@@ -231,12 +231,21 @@ function AccountBody({
             {plan === 'pro' ? 'The whole station' : null}
           </p>
           <div className="account-plan__links">
-            <a className="btn btn--outline btn--sm" href="/account/subscription/">
-              Manage subscription
-            </a>
-            <a className="btn btn--outline btn--sm" href="/pricing/">
-              See plans
-            </a>
+            {plan === 'free' ? (
+              /* R13.3 Free 无订阅可管理：不渲染 Manage subscription，仅留强 CTA 升级入口 */
+              <a className="btn btn--primary btn--sm" href="/pricing/">
+                Upgrade
+              </a>
+            ) : (
+              <>
+                <a className="btn btn--outline btn--sm" href="/account/subscription/">
+                  Manage subscription
+                </a>
+                <a className="btn btn--outline btn--sm" href="/pricing/">
+                  See plans
+                </a>
+              </>
+            )}
           </div>
         </div>
       </section>
