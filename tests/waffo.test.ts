@@ -362,6 +362,48 @@ test("user_id：merchantProvidedBuyerIdentity 优先，orderMetadata 兜底", ()
 
 // ---------- 5. webhook handler：降级与拒签 ----------
 
+/** 回归：2026-11-17 staging E2E 实抓的真实 subscription.activated payload 形状
+ *  （id=ORD_ 前缀含下划线；金额字段只有 amount/total，无 chargedAmount/listPrice）——此前 id 正则漏下划线导致整事件 400 拒收进 DLQ */
+test("normalize 回归：真实 payload 形状（ORD_ 下划线 id + amount/total 金额）不拒收", () => {
+  const real = {
+    id: "ORD_4fphwauHz5sVXwq8SXllUG",
+    eventId: "ORD_4fphwauHz5sVXwq8SXllUG",
+    eventType: "subscription.activated",
+    timestamp: "2026-11-17T13:30:53.328Z",
+    storeId: "STO_test",
+    mode: "test",
+    data: {
+      total: "4.90",
+      amount: "4.90",
+      orderId: "ORD_4fphwauHz5sVXwq8SXllUG",
+      currency: "USD",
+      subtotal: "4.90",
+      planPrice: { total: "4.90", taxAmount: "0.00" },
+      taxAmount: "0.00",
+      buyerEmail: "waffo-e2e@hamfirst.dev",
+      orderStatus: "active",
+      productName: "HamFirst Basic Monthly",
+      periodNumber: 1,
+      billingPeriod: "monthly",
+      orderMetadata: { tier: "basic", user_id: "65", billing_cycle: "monthly" },
+      currentPeriodEnd: "2026-12-17",
+      currentPeriodStart: "2026-11-17",
+      orderMerchantExternalId: "hf-65-basic-monthly-1794922202627",
+      merchantProvidedBuyerIdentity: "65",
+    },
+  };
+  const { apply, known } = normalizeWaffoEvent(real);
+  assert.equal(known, true);
+  assert.equal(apply?.type, "ACTIVATED");
+  assert.equal(apply?.id, "ORD_4fphwauHz5sVXwq8SXllUG");
+  assert.equal(apply?.data.sub_id, "ORD_4fphwauHz5sVXwq8SXllUG");
+  assert.equal(apply?.data.user_id, 65);
+  assert.equal(apply?.data.tier, "basic");
+  assert.equal(apply?.data.billing_cycle, "monthly");
+  assert.equal(apply?.data.period_end, "2026-12-17T23:59:59.999Z");
+  assert.equal(apply?.data.amount, 4.9);
+});
+
 function webhookRequest(body: unknown, headers: Record<string, string> = {}): Request {
   return new Request("https://app.test/api/webhooks/waffo", {
     method: "POST",

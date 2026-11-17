@@ -150,6 +150,8 @@ export function normalizeWaffoEvent(ev: {
     currentPeriodEnd?: string;
     chargedAmount?: string;
     listPrice?: { total?: string };
+    amount?: string;
+    total?: string;
   };
 }): WaffoNormalized {
   const mapped = WAFFO_EVENT_MAP[ev.eventType];
@@ -157,7 +159,7 @@ export function normalizeWaffoEvent(ev: {
   if (mapped === "IGNORE") return { apply: null, known: true };
 
   const d = ev.data ?? {};
-  if (typeof ev.id !== "string" || !/^[A-Za-z0-9-]{8,128}$/.test(ev.id)) return { apply: null, known: false };
+  if (typeof ev.id !== "string" || !/^[A-Za-z0-9_-]{8,128}$/.test(ev.id)) return { apply: null, known: false }; // 真实 id=ORD_/PAY_ 前缀含下划线（E2E 2026-11-17 实抓）
   if (typeof d.orderId !== "string" || !/^[A-Za-z0-9_-]{4,128}$/.test(d.orderId)) return { apply: null, known: false };
 
   // user_id：checkout 传入的 buyerIdentity（站内用户 id）优先，metadata 兜底
@@ -187,7 +189,7 @@ export function normalizeWaffoEvent(ev: {
   else if (type === "RENEWED") periodEnd = normalizePeriodEnd(d.currentPeriodEnd, null); // 有真值用真值，缺省由落库层按订阅行周期顺延
 
   let amount: number | undefined;
-  const amtRaw = d.chargedAmount ?? d.listPrice?.total;
+  const amtRaw = d.chargedAmount ?? d.listPrice?.total ?? d.amount ?? d.total; // 真实 payload：activated 只有 amount/total，renewed/payment 事件才有 chargedAmount/listPrice（E2E 2026-11-17 实抓）
   if (typeof amtRaw === "string") {
     const n = Number(amtRaw);
     if (!Number.isNaN(n)) amount = n;
