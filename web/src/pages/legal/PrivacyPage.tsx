@@ -42,6 +42,10 @@ export function PrivacyPage() {
           PayPal handles the transaction under the{' '}
           <a href="https://www.paypal.com/webapps/mpp/ua/privacy-next">PayPal privacy policy</a>.
         </p>
+        <p className="doc-p">
+          Card payments are processed by Waffo Pancake. Your card details are handled by Waffo and never
+          seen or stored by us.
+        </p>
       </DocSection>
       <DocSection label="ANALYTICS">
         <p className="doc-p">

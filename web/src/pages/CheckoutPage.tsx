@@ -3,10 +3,11 @@ import { useSearchParams } from 'react-router-dom'
 import { Layout } from '../components/layout/Layout'
 import { TierBadge } from '../components/ui/Tools'
 import { SignInGateCard } from '../components/ui/SignInGate'
-import { PLAN_CARDS, CYCLE_TOGGLE, CHECKOUT_COPY, type Cycle } from '../data/pricing'
+import { PLAN_CARDS, CYCLE_TOGGLE, CHECKOUT_COPY, CARD_CHECKOUT_COPY, type Cycle } from '../data/pricing'
 import {
   fetchSessionState,
   startCheckout,
+  startCardCheckout,
   type SessionState,
 } from '../lib/session'
 import { useSEO } from '../seo'
@@ -15,9 +16,9 @@ import { useSEO } from '../seo'
  * 付款页 /checkout/?tier=basic|pro&cycle=monthly|yearly（R8.6 任务 2）
  * PRD §0-3/§3.5：默认年付（月付显式可选）、默认自动续订+醒目勾选框可改不续订、
  * 7-day refund 披露（手续费率不对外披露）、BASIC/PRO 徽标贴门控控件。
- * 支付链路 PayPal（R11.2）：支付按钮按 PayPal 品牌呈现（静态品牌按钮阶段，
- * 真实 SDK 由后端 R11.1 联调后再决定）。
- * 未登录点付款 → Sign in 引导卡；已登录 → POST /api/billing/checkout 跳 PayPal。
+ * 支付链路双入口（R15.2）：PayPal 品牌钮原样保留 + Pay with card（Waffo Pancake
+ * 托管收款台，POST /api/billing/checkout provider=waffo → 跳 checkoutUrl）。
+ * 未登录点任一支付 → Sign in 引导卡；已登录 → 各自发起 checkout。
  */
 type Tier = 'basic' | 'pro'
 
@@ -33,6 +34,7 @@ export function CheckoutPage() {
   const [autoRenew, setAutoRenew] = useState(true)
   const [gate, setGate] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [cardBusy, setCardBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -64,6 +66,27 @@ export function CheckoutPage() {
       res.code === 'ALREADY_SUBSCRIBED'
         ? 'You already have an active subscription — manage it from Account.'
         : 'Payment is not connected yet. Please try again later.',
+    )
+  }
+
+  /** 卡支付（Waffo Pancake）：未登录同墙；请求中独立 loading，失败 inline 提示 */
+  const onCardContinue = async () => {
+    if (session.kind !== 'user') {
+      setGate(true)
+      return
+    }
+    setCardBusy(true)
+    setError(null)
+    const res = await startCardCheckout(tier, cycle)
+    if (res.ok) {
+      window.location.assign(res.url)
+      return
+    }
+    setCardBusy(false)
+    setError(
+      res.code === 'ALREADY_SUBSCRIBED'
+        ? 'You already have an active subscription — manage it from Account.'
+        : 'Card payment is not connected yet. Please try again later.',
     )
   }
 
@@ -169,7 +192,7 @@ export function CheckoutPage() {
                   type="button"
                   className="checkout-paypal"
                   onClick={onContinue}
-                  disabled={busy}
+                  disabled={busy || cardBusy}
                   aria-label="Continue with PayPal"
                 >
                   {busy ? 'Connecting…' : 'Continue with'}
@@ -179,6 +202,23 @@ export function CheckoutPage() {
                     </span>
                   )}
                 </button>
+                <button
+                  type="button"
+                  className="checkout-card"
+                  onClick={onCardContinue}
+                  disabled={busy || cardBusy}
+                  aria-label="Pay with card"
+                >
+                  {cardBusy ? (
+                    <>
+                      <span className="checkout-spinner" aria-hidden="true" />
+                      Connecting…
+                    </>
+                  ) : (
+                    CARD_CHECKOUT_COPY.cta
+                  )}
+                </button>
+                <p className="checkout-card-note">{CARD_CHECKOUT_COPY.note}</p>
                 {error ? <p className="checkout-error" role="alert">{error}</p> : null}
               </div>
             </div>

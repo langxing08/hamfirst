@@ -121,6 +121,13 @@ export const CHECKOUT_COPY = {
   cancelLine: 'Cancel anytime.',
 } as const
 
+/** 卡支付入口（R15.2 Waffo Pancake，任务卡口径新增——不动上方既有锁定串）：
+ *  按钮文案 + 合规小字（卡片信息由 Waffo 处理，不经过本站）。 */
+export const CARD_CHECKOUT_COPY = {
+  cta: 'Pay with card',
+  note: 'Card payments run through Waffo — your card details never touch this site.',
+} as const
+
 /** 账号组（账户设置/订阅管理/取消流；PRD §10.2 红线：取消=立即只读+90 天可导出） */
 export const ACCOUNT_COPY = {
   readOnlyNotice:

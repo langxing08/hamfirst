@@ -337,6 +337,53 @@
 }
 .checkout-paypal__pal { color: var(--brand-paypal-royal); }
 
+/* 卡支付钮（R15.2 Waffo Pancake 入口）：中性深色与 PayPal Gold 并列，
+   尺寸规格与 .checkout-paypal 完全同构；色值全走 tokens 零硬编码 */
+.checkout-card {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  padding: 14px 24px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  background: var(--color-inverse-bg);
+  color: var(--color-inverse-text);
+}
+.checkout-card:hover { background: color-mix(in srgb, var(--color-inverse-bg) 88%, var(--color-bg)); }
+.checkout-card:disabled { opacity: 0.6; cursor: default; }
+
+/* 卡入口合规小字（任务卡：卡片信息由 Waffo 处理，不经过本站） */
+.checkout-card-note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* 请求中 spinner（仅 transform 动画；reduced-motion 降级为静止） */
+.checkout-spinner {
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  animation: checkout-spin 0.8s linear infinite;
+}
+@keyframes checkout-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkout-spinner { animation: none; }
+}
+
 /* 自动续订醒目勾选框（默认勾选，可改不续订） */
 .renew-check {
   display: flex;

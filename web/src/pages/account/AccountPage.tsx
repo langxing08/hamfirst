@@ -34,6 +34,18 @@ export function AccountPage() {
     }
   }, [])
 
+  /* Waffo 收款台回跳容错（R15.2）：successUrl=/account/，Waffo 侧可能附带 ?status=
+   * 之类的回跳参数（后端定）。Account 页不消费任何查询参数——落页即清掉回跳残留
+   * （PayPal 回跳的 ?billing= 属存量链路，不动），订阅生效展示沿用 entitlements 常规逻辑。 */
+  useEffect(() => {
+    const u = new URL(window.location.href)
+    const waffoKeys = ['status', 'order', 'order_id', 'session', 'session_id']
+    if (!waffoKeys.some((k) => u.searchParams.has(k))) return
+    waffoKeys.forEach((k) => u.searchParams.delete(k))
+    const qs = u.searchParams.toString()
+    window.history.replaceState(null, '', u.pathname + (qs ? `?${qs}` : '') + u.hash)
+  }, [])
+
   const user = session.kind === 'user' ? session.user : null
 
   return (

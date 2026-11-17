@@ -110,6 +110,30 @@ export async function startCheckout(
   }
 }
 
+/** 卡支付入口（R15.2 Waffo Pancake）：POST /api/billing/checkout provider=waffo
+ *  请求体对齐仓内后端 src/billing/checkout.ts（R15.1）：{tier, billing_cycle, provider} → {checkout_url}。
+ *  PayPal 存量 startCheckout 一行不动（其 {plan} 与后端 billing_cycle 的契约缺口另行走交接，不在本卡私改）。 */
+export async function startCardCheckout(
+  tier: 'basic' | 'pro',
+  cycle: 'monthly' | 'yearly',
+): Promise<{ ok: true; url: string } | { ok: false; code: string }> {
+  try {
+    const res = await fetch('/api/billing/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tier, billing_cycle: cycle, provider: 'waffo' }),
+    })
+    if (res.ok) {
+      const data = (await res.json()) as CheckoutResult
+      return { ok: true, url: data.checkout_url }
+    }
+    const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null
+    return { ok: false, code: body?.error?.code ?? `HTTP_${res.status}` }
+  } catch {
+    return { ok: false, code: 'NETWORK' }
+  }
+}
+
 export interface CancelResult {
   status: 'canceled'
   period_end: string
