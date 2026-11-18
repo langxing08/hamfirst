@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 import { PUBLIC_ROUTES } from "../src/seo/public-routes.generated";
 import { buildSitemapXml, buildRobotsTxt } from "../src/seo/sitemap";
 
-test("公开路由清单：43 条（路由表 50 条 − 通配/404×2 − 重定向×3 − 私有×3 − 登录专属 review − :level 展开×3）", () => {
-  assert.equal(PUBLIC_ROUTES.length, 43);
+test("公开路由清单：58 条（43 基础 + R12 study 15；路由表 − 通配/404×2 − 重定向×3 − 私有×3 − 登录专属 review − :level 展开×3）", () => {
+  assert.equal(PUBLIC_ROUTES.length, 58);
 });
 
 test("清单不含私有/交易/重定向/通配/参数残留", () => {
