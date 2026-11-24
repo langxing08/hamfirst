@@ -404,6 +404,9 @@ selftest-prerender 16/16、selftest-seo 48/48、单测 140/140、check-links DEA
   静态请求费）。Workers Static Assets 本身免费，增量只是 Worker 请求数——按当前流量可忽略，列此备查。
 - 存量 FAIL 两项未动（master 同样 FAIL，R17.2 段已记）：verify:seo 首页 desc 162>160；check-tokens 禁词在
   study 文章正文（"dues"/"sign-up"）→ 墨帅裁。
+- selftest.sh 全链在 master 上本就跑不到底：selftest-logbook §12「取消→只读」5 FAIL（a399421 干净 worktree 复现，
+  R17.5 batch 改造后存量）→ 已开卡 t_44bd9d5c 给墨枢；selftest-billing mock 端口 8788 硬编码易撞车（同卡）。
+  本卡 own 范围：core 56/56、tools 46/46、billing 87/87、prerender 16/16、seo 48/48（提交后）。
 - 预渲染是 createRoot 重渲染而非 hydrateRoot：JS 执行前首屏是构建期静态 HTML（未登录空态），执行后由
   React 接管——与 R17.3 前行为一致（12 张截图逐字节相同）；登录态页面（logbook 有数据、account）本就不预渲染。
 - 新增公开路由只需进 routes.tsx + seo.ts，gen-public-routes 重跑后预渲染/sitemap/HTML 目录页自动跟随；

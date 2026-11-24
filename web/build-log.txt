@@ -510,4 +510,15 @@ wrangler.toml（三处 assets 段同步）：run_worker_first 从 ["/api/*","/si
   · 截图 JPG 入库 web/screenshots/prerender-regression/prerender/（baseline/ 对照不入库，gitignore）
 - 存量 FAIL（非本卡引入，master 同样 FAIL，R17.2 段已记录）：verify:seo 首页 desc 162>160（老板批文案未动）；
   check-tokens 禁词 12 处全在 study 文章正文（"dues"/"sign-up"，R12.4 起存量，ts/tsx/html=0）
-- 完整 selftest.sh 链（R8.1 core / tools / billing / logbook / seo / prerender）提交后复跑结果见下一行
+- 完整 selftest.sh 链（提交前跑）：typecheck ok；R8.1 core 56/56（原 55/1 FAIL=配色 token 扫描把 public/assets 构建产物
+  当源码扫——master 存量 65 处，本卡把 public/assets 与 web/dist 同列排除）；R8.4 tools 46/46；R8.5 billing 87/87
+  （脚本硬编码 mock 端口 8788 被其它会话 wrangler dev 占用→改 8798 跑通）；R8.7 logbook §12 取消→只读 5 FAIL + 崩溃
+  ——在 master a399421 干净 worktree 复跑同样失败（R17.5 batch 改造后存量，非本卡引入）→ 已开卡 t_44bd9d5c 给墨枢。
+- rebase：master 推进到 bd70e4f（R17.4 改 ExamPage/session.ts/exam.css + public/ 产物）→ 本卡 squash 后 rebase，
+  仅 build-log/handoff 两份追加式文档冲突（两段都保留）；public/ 与 web/dist 不进首个提交，rebase 后重建再同步。
+- rebase 后复跑（最终交付态）：根仓 tsc 0 错；gen-public-routes 重生成（exam 页 lastmod=2026-11-24）；
+  npm run build PASS（vite 6.00s；index.html 2.08 kB / css index-DooofJ_c.css 87.10 kB / js index-DewMXsnZ.js 632.99 kB gzip 189.84；
+  prerender 59/60 · SSR bundle 4297ms · total 5158ms）；sync-public OK 59 页；selftest-prerender 16/16；
+  selftest-seo 47/48（唯一 FAIL=生成器 freshness，提交后复跑）；check-links DEAD=0 + HTML 目录页 59 ⊇ 60；
+  verify:seo 存量 1 FAIL（首页 desc 162）；渲染态回归结果见下一行
+- 渲染态回归（rebase 后，ExamPage 已含 R17.4）：selftest-visual-prerender 12/12 截图逐字节相同（6 页 × 1280/390）
