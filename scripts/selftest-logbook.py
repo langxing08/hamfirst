@@ -4,7 +4,8 @@
 覆盖：mock OAuth 登录 → free 门控 → mock checkout(Pro) → entries CRUD/搜索/分页/幂等
       → 统计口径复算 → ADIF 导出解析核验 → 导入 preview/commit/二次幂等 → 往返一致性
       → 用户隔离 → 同步中心骨架（凭据/排队/状态机 run×2/看板/清除） → 语音 60min 静默额度
-      → 取消=只读+90 天导出窗口实测（wrangler d1 回拨 canceled_at 91 天 → 窗口关闭 403）
+      → 取消=只读+90 天导出窗口实测（dev 桩 /api/dev/billing-event CANCELLED 注入；
+        wrangler d1 回拨 canceled_at 91 天 → 窗口关闭 403）
 验收口径：mock 会话全流程可测 + ADIF 真实样本进出一致 + 统计口径复算 + 90 天窗口实测 + 额度静默
 """
 import json
@@ -336,11 +337,16 @@ def main() -> int:
     # ---- 12. 取消 = 立即只读 + 90 天导出窗口实测 ----
     st, body, _ = c.json_req("GET", "/api/me")
     uid = body["id"]  # GET /api/me 契约形状：{...full, entitlements}（id 在顶层）
-    st, body, _ = c.json_req("POST", "/api/dev/waffo-event", {"type": "subscription.canceled", "user_id": uid}, headers=origin)
+    # 取消注入走 dev 桩 POST /api/dev/billing-event（R11.1 起的契约，PayPal 事件名 CANCELLED；
+    # 旧 /api/dev/waffo-event 已随 Waffo 骨架在 516420e 删除）。桩与 applyBillingEvent 同一落地链。
+    st, body, _ = c.json_req("POST", "/api/dev/billing-event", {"type": "CANCELLED", "user_id": uid}, headers=origin)
+    check("dev 桩注入 CANCELLED 200（路由/事件名与 R11.1 契约一致）",
+          st == 200 and body is not None and body.get("ok") is True, f"st={st} body={body}")
     st, body, _ = c.json_req("GET", "/api/me")
     ent = body["entitlements"]
     check("取消后 tier=free/access_mode=readonly/export_until≈+90d",
-          ent["tier"] == "free" and ent["access_mode"] == "readonly" and ent["export_until"] is not None)
+          ent["tier"] == "free" and ent["access_mode"] == "readonly" and ent["export_until"] is not None,
+          f"ent={ent}")
 
     st, body, _ = c.json_req("POST", "/api/logbook/entries",
                              {"callsign": "W9XYZ", "qso_date": "20261026", "time_on": "000000", "mode": "FT8", "band": "17m"},
@@ -356,9 +362,12 @@ def main() -> int:
     # 回拨 canceled_at 到 91 天前 → 窗口关闭
     d1(f"UPDATE subscriptions SET canceled_at = datetime('now','-91 days') WHERE user_id = {uid}")
     resp = c.req("GET", "/api/logbook/adif/export")
-    eb = json.loads(resp.read().decode())
+    raw = resp.read().decode()
+    # 窗口未关闭时导出回的是 ADIF 文本（非 JSON）——按状态码分流，避免 json.loads 崩掉后续断言
+    eb = json.loads(raw) if resp.status != 200 else {}
     check("窗口过期导出 → 403 EXPORT_WINDOW_CLOSED（90 天红线实测）",
-          resp.status == 403 and eb["error"]["code"] == "EXPORT_WINDOW_CLOSED")
+          resp.status == 403 and eb.get("error", {}).get("code") == "EXPORT_WINDOW_CLOSED",
+          f"st={resp.status} body={raw[:120]!r}")
 
     # ---- 13. 登出 ----
     st, body, _ = c.json_req("POST", "/api/auth/logout", None, headers=origin)

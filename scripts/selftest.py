@@ -263,6 +263,8 @@ def main():
             # web/dist 与 public/assets 均为构建产物（token 已解析成色值），与手写源码分开（R17.3 起二者都可能存在）
             if "node_modules" in rel or ".wrangler" in rel or rel.startswith(("web/dist", "public/assets")) or not f.is_file():
                 continue
+            if rel.startswith("public/assets/"):
+                continue  # 构建产物（web/dist 拷入 public/，tokens.css 编译后必然含字面色值）；源头 web/src 仍全量扫
             if f.suffix not in {".ts", ".tsx", ".html", ".css", ".js", ".mjs"}:
                 continue
             try:

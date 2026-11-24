@@ -5,13 +5,14 @@
   mock OAuth 登录全流程 → entitlements(free) → mock checkout(basic) → entitlements(basic)
   → webhook 缺凭据 501 → 退款 7 天窗口（费率 3.49%+$0.49 老板终裁）
   → 取消=立即只读+90 天导出 → dev 注入 ACTIVATED/CANCELLED/REFUNDED → 登出 → R8.5b 三端点
-覆盖（Phase B，--var 注入 PayPal 凭据 + 本地 mock 上游 @8788）：
+覆盖（Phase B，--var 注入 PayPal 凭据 + 本地 mock 上游 @8788，端口 SELFTEST_MOCK_PP_PORT 可配）：
   checkout 真模式 approval link → webhook 证书验签（无头拒/坏签名拒/好签名过+幂等）
   → 用户侧 cancel 调远端取消 API + 本地降档
 验收口径：登录→entitlements→取消→只读 curl 全绿 + 验签实测 + 额度静默（响应无计数字段）
 """
 import calendar
 import json
+import os
 import re
 import sys
 import threading
@@ -28,8 +29,21 @@ PROJ = HERE.parent
 WRANGLER = str(PROJ / "node_modules/.bin/wrangler")
 
 BASE = "http://127.0.0.1:8787"
-MOCK_PP = "http://127.0.0.1:8788"  # 本地 PayPal mock 上游（Phase B；代码经 PAYPAL_API_BASE 指向）
+# 本地 PayPal mock 上游端口（Phase B；代码经 PAYPAL_API_BASE 指向）。
+# 环境变量 SELFTEST_MOCK_PP_PORT 可配（默认 8788）：与其它 agent 的 wrangler dev 撞端口时改这里即可。
+MOCK_PP_PORT = int(os.environ.get("SELFTEST_MOCK_PP_PORT", "8788"))
+MOCK_PP = f"http://127.0.0.1:{MOCK_PP_PORT}"
 EMAIL = f"r111-billing-{int(time.time())}@example.com"  # 每次运行全新账户，避免 D1 状态残留串扰
+RUN_TAG = str(int(time.time()))
+# Phase B 事件 id 必须每次运行唯一：幂等按 PayPal 事件 id 去重（webhook_events.id），本地 D1 跨运行持久，
+# 固定 id 会让第二次起 ACTIVATED 被当 duplicate 吞掉（200 ok 但不落库）→ 后续 5 条连锁 FAIL
+def ev_id(stem: str) -> str:
+    return f"{stem}-{RUN_TAG}"
+
+
+# Phase B 的 PayPal 订阅 id 同理必须每次唯一：subscriptions.provider_sub_id 为 UNIQUE，本地 D1 里留着上一轮
+# 同 id 的行时，ACTIVATED 的 INSERT 撞唯一键 → 整个 batch 回滚 → 500
+PP_SUB = f"I-PP-SUB-{RUN_TAG}"
 
 PASS = 0
 FAIL = 0
@@ -138,7 +152,14 @@ def pp_headers(sig="GOOD-SIG") -> dict:
 
 
 def start_mock_paypal() -> ThreadingHTTPServer:
-    srv = ThreadingHTTPServer(("127.0.0.1", 8788), MockPayPalHandler)
+    try:
+        srv = ThreadingHTTPServer(("127.0.0.1", MOCK_PP_PORT), MockPayPalHandler)
+    except OSError as e:
+        raise SystemExit(
+            f"[selftest-billing] 本地 PayPal mock 上游端口 {MOCK_PP_PORT} 起不来：{e}\n"
+            f"  → 端口被占（常见：别的 agent 的 wrangler dev --port {MOCK_PP_PORT}）。"
+            f"换端口重跑：SELFTEST_MOCK_PP_PORT=<空闲端口> python3 scripts/selftest-billing.py"
+        ) from e
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
 
@@ -400,7 +421,7 @@ def phase_a() -> int:
 # ---------- Phase B：--var 注入 PayPal 凭据 + 本地 mock 上游 ----------
 
 PP_VARS = [
-    "PAYPAL_API_BASE:http://127.0.0.1:8788",
+    f"PAYPAL_API_BASE:{MOCK_PP}",
     "PAYPAL_CLIENT_ID:localtest",
     "PAYPAL_CLIENT_SECRET:localtest",
     "PAYPAL_WEBHOOK_ID:WH-LOCALTEST",
@@ -436,7 +457,7 @@ def phase_b() -> int:
           and body.get("subscription_id") == "I-MOCKSUB-1")
 
     # ---- 2. webhook 证书验签：负例（无头/坏签名） ----
-    payload = {"id": "WH-PPNEG-00001", "event_type": "BILLING.SUBSCRIPTION.CANCELLED",
+    payload = {"id": ev_id("WH-PPNEG"), "event_type": "BILLING.SUBSCRIPTION.CANCELLED",
                "resource": {"id": "whatever", "custom_id": str(uid)}}
     st, body, _ = c.json_req("POST", "/api/webhooks/paypal", payload)  # 无 PayPal 传输头
     check("webhook 无传输头 → 403 SIGNATURE_INVALID", st == 403 and body["error"]["code"] == "SIGNATURE_INVALID")
@@ -445,9 +466,9 @@ def phase_b() -> int:
     check("webhook 坏签名（verify=FAILURE）→ 403", st == 403 and body["error"]["code"] == "SIGNATURE_INVALID")
 
     # ---- 3. webhook 正例：ACTIVATED 升档 + 幂等 ----
-    act = {"id": "WH-PPACT-00001", "event_type": "BILLING.SUBSCRIPTION.ACTIVATED",
+    act = {"id": ev_id("WH-PPACT"), "event_type": "BILLING.SUBSCRIPTION.ACTIVATED",
            "create_time": "2026-11-04T00:00:00Z",
-           "resource": {"id": "I-PP-SUB-1", "plan_id": "P-PM-LOCAL", "custom_id": str(uid), "status": "ACTIVE",
+           "resource": {"id": PP_SUB, "plan_id": "P-PM-LOCAL", "custom_id": str(uid), "status": "ACTIVE",
                         "start_time": "2026-11-04T00:00:00Z",
                         "billing_info": {"next_billing_time": "2026-12-04T00:00:00Z"}}}
     st, r1, _ = c.json_req("POST", "/api/webhooks/paypal", act, headers=pp_headers())
@@ -463,8 +484,8 @@ def phase_b() -> int:
     check("users.plan 缓存同步=pro", body["plan"] == "pro")
 
     # ---- 4. PAYMENT.SALE.COMPLETED 续期 ----
-    sale = {"id": "WH-PPSALE-00001", "event_type": "PAYMENT.SALE.COMPLETED",
-            "resource": {"id": "SALE-1", "billing_agreement_id": "I-PP-SUB-1", "custom_id": str(uid),
+    sale = {"id": ev_id("WH-PPSALE"), "event_type": "PAYMENT.SALE.COMPLETED",
+            "resource": {"id": f"SALE-{RUN_TAG}", "billing_agreement_id": PP_SUB, "custom_id": str(uid),
                          "amount": {"total": "9.90", "currency": "USD"}}}
     st, body, _ = c.json_req("POST", "/api/webhooks/paypal", sale, headers=pp_headers())
     check("SALE.COMPLETED 200（续期留痕）", st == 200 and body.get("ok") is True)
@@ -472,7 +493,7 @@ def phase_b() -> int:
     # ---- 5. 用户侧 cancel：调远端取消 API + 本地降档 ----
     st, body, _ = c.json_req("POST", "/api/billing/cancel", headers=origin)
     check("cancel 真模式 200 canceled", st == 200 and body.get("status") == "canceled")
-    check("PayPal 取消 API 已调（subscription id 对齐）", PP_CANCEL_CALLS == ["I-PP-SUB-1"],
+    check("PayPal 取消 API 已调（subscription id 对齐）", PP_CANCEL_CALLS == [PP_SUB],
           f"calls={PP_CANCEL_CALLS}")
 
     st, body, _ = c.json_req("GET", "/api/me")
