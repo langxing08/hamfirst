@@ -450,7 +450,7 @@ selftest-prerender 16/16、selftest-seo 48/48、单测 140/140、check-links DEA
   `tests/pricing.test.ts` 期望串同步。守卫⑤做过突变验证（去掉 DEV 门控→测试转红→还原转绿）。
 
 ### R17.6 验证（最终交付态 = rebase 到 2ed1928 R17.3 预渲染之后）
-- 根仓 `npm run typecheck` 0 错；`bash scripts/unit-test.sh` 162/162（中途一次 161/162，复跑两次 162/162，疑似并行会话干扰，未定位到具体用例）。
+- 根仓 `npm run typecheck` 0 错；`bash scripts/unit-test.sh` 162/162。中途一次 161/162 已定位（11-25 复跑）：tests/seo.test.ts sitemap lastmod 用例用 UTC 日期比对、manifest 取本地提交日 → 本地 00:00–08:00 必挂，R17.1 存量用例时区缺陷，非本卡回归，已另开卡给墨枢；其余 161 条含本卡新增全过。
 - web `npm run build` PASS（tsc 0 错；vite 5.28s；css index-B8O1MyJb.css 87.49 kB / js index-DVDUnTf1.js 632.38 kB gzip 189.75；
   prerender 59/59）；`npm run sync:public` OK 59 页。
 - check-tokens 色值 0；禁词存量 12 处（study 正文，master 同）；check-links DEAD=0；verify:seo 存量 1 FAIL（首页 desc 162>160，老板批文案未动）。

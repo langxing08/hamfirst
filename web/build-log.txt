@@ -525,7 +525,11 @@ wrangler.toml（三处 assets 段同步）：run_worker_first 从 ["/api/*","/si
 
 ==== R17.6 增量（2026-11-25，t_4b218168；rebase 到 2ed1928 R17.3 预渲染后重建）====
 - 源码：19 文件（web/src 14 改 + NotifyMe.tsx 新；tests 2 新 + 1 改；src/seo/public-routes.generated.ts lastmod 刷新）。
-- 根仓：npm run typecheck 0 错；bash scripts/unit-test.sh 162/162（一次 161/162 瞬时，复跑 162/162 ×2）。
+- 根仓：npm run typecheck 0 错；bash scripts/unit-test.sh 162/162。
+  【复跑更正 11-25 01:02 CST】当时的「一次 161/162」不是瞬时抖动：tests/seo.test.ts 的 sitemap lastmod 用例拿 `new Date().toISOString()`（UTC 日期）当「今天」，
+  而生成器 lastmod 取 git `%cs`（提交者本地日 CST）。manifest 含 2026-11-25，UTC 仍是 11-24 → 本地 00:00–08:00 必挂 161/162（AssertionError: lastmod in the future: 2026-11-25），
+  08:00 后自愈。属 R17.1 存量用例时区缺陷，非本卡回归；本卡不改他人工序文件，另开卡给墨枢。
+  本卡新增 2 个测试文件（coming-soon 5 条、waitlist-client 4 组）复跑全过。
 - web：npm run build PASS（tsc 0 错；vite 5.28s；index.html 2.08 kB / css index-B8O1MyJb.css 87.49 kB / js index-DVDUnTf1.js 632.38 kB gzip 189.75；
   prerender 59/60 · SSR bundle 2470ms · total 2923ms）；npm run sync:public OK 59 页。
 - 门禁：check-tokens 色值 0（禁词存量 12 处 study 正文）；check-links DEAD=0；verify:seo 存量 1 FAIL（首页 desc 162）；
