@@ -6,7 +6,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { PUBLIC_ROUTES, PUBLIC_ROUTE_LASTMOD, SPA_ROUTES } from "../src/seo/public-routes.generated";
 import { buildSitemapXml, buildRobotsTxt } from "../src/seo/sitemap";
 import { canonicalHostRedirect, resolvePage } from "../src/seo/pages";
@@ -113,8 +114,10 @@ test("R17.1 sitemap：每条 <url> 带合法 <lastmod>（YYYY-MM-DD，不晚于�
 });
 
 test("时区口径守卫：生成器「今天」= 提交者日历日（git %cs 固化为提交内偏移，不随机器 TZ 变），本用例上界同口径，不得用 UTC 日（CST 00:00–08:00 复发防线）", () => {
-  // 编译后 __dirname=.test-out/tests；源码在仓库根。用例与生成器必须同一口径，否则凌晨必挂（t_07c6d847）。
-  const root = join(__dirname, "..", "..");
+  // 本文件是 ESM（package.json "type":"module"），没有 __dirname（t_5f4a3e1b）。与 scripts/gen-public-routes.mjs
+  // 同写法由 import.meta.url 推导本文件所在目录（路径解析不依赖进程 cwd）；源码在仓库根。用例与生成器必须同一口径，否则凌晨必挂（t_07c6d847）。
+  const testsDir = dirname(fileURLToPath(import.meta.url));
+  const root = join(testsDir, "..");
   const gen = readFileSync(join(root, "scripts/gen-public-routes.mjs"), "utf8");
   // 生成器：TODAY 由 getFullYear/getMonth/getDate（生成器进程本地日历日 = 提交者机器的日历日）拼出
   assert.match(gen, /const TODAY = `\$\{now\.getFullYear\(\)\}-\$\{String\(now\.getMonth\(\) \+ 1\)/, "generator TODAY must be a calendar date (not UTC)");
@@ -122,7 +125,8 @@ test("时区口径守卫：生成器「今天」= 提交者日历日（git %cs �
   assert.ok(!/toISOString\(\)\.slice\(0,\s*10\)/.test(gen), "generator must not derive date from toISOString (UTC)");
   assert.match(gen, /git\(\["log", "-1", "--format=%cs", "--", f\]\)/, "committed-file date must stay git %cs (committer local calendar date)");
   // 用例自身：lastmod 上界走 committerToday()，不许再出现 UTC 日当「今天」（先剥注释，注释里引用写法不算）
-  const selfRaw = readFileSync(join(__dirname, "seo.test.js"), "utf8");
+  // 标准跑法 npx tsx --test 直接执行 .ts 源码（无编译产物），自检读本文件源码
+  const selfRaw = readFileSync(join(testsDir, "seo.test.ts"), "utf8");
   const self = selfRaw.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   assert.ok(!/toISOString\(\)\.slice\(0,\s*10\)/.test(self), "seo.test must not use UTC date as lastmod upper bound");
   assert.match(self, /lm <= today;[\s\S]{0,120}committer today/, "lastmod upper bound must come from committerToday()");
