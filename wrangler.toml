@@ -32,7 +32,8 @@ VERSION = "dev-local"
 
 [assets]
 directory = "./public"
-not_found_handling = "single-page-application"
+binding = "ASSETS"                      # R17.1：Worker 需 env.ASSETS 取 SPA 壳（wrangler 4.152 dev 不显式声明则不注入绑定）
+not_found_handling = "none"
 run_worker_first = ["/api/*", "/sitemap.xml", "/robots.txt"]
 
 # ---- staging（独立 Worker + 独立 D1，ADR-9 工程红线）----
@@ -80,7 +81,8 @@ WAFFO_PROD_PRO_YEARLY = "PROD_7luD977OpJ0WhH6GaXOS3L"
 
 [env.staging.assets]
 directory = "./public"
-not_found_handling = "single-page-application"
+binding = "ASSETS"
+not_found_handling = "none"             # R17.1：未命中静态文件 → 进 Worker 裁决（真 404/301/SPA 壳，见 src/seo/pages.ts）
 run_worker_first = ["/api/*", "/sitemap.xml", "/robots.txt"]
 
 # ---- production（R10.5 老板闸口 + 域名 DNS 就绪后才可部署）----
@@ -125,7 +127,8 @@ PAYPAL_PLAN_PRO_YEARLY = "P-5G514488AS558621ENLVHEGY"
 
 [env.production.assets]
 directory = "./public"
-not_found_handling = "single-page-application"   # SPA 深链兜底（staging 教训：必须两处 assets 段一致）
+binding = "ASSETS"
+not_found_handling = "none"             # R17.1：未命中静态文件 → 进 Worker 裁决（真 404/301/SPA 壳，见 src/seo/pages.ts；SPA 深链仍回壳，staging 教训：三处 assets 段必须一致）
 run_worker_first = ["/api/*", "/sitemap.xml", "/robots.txt"]
 
 # Secrets（R11 经 wrangler secret put 注入，勿写进本文件；本地开发放 .dev.vars，已 gitignore）：

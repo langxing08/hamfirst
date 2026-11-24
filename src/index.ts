@@ -20,6 +20,7 @@ import { handleAdifExport, handleAdifImport } from "./logbook/adif-api";
 import { handleSyncOverview, handleSyncQueue, handleSyncRun, handleSyncCredPut, handleSyncCredDelete, SYNC_SERVICES } from "./logbook/sync";
 import { handleVoiceUsage } from "./logbook/voice";
 import { handleSitemap, handleRobots } from "./seo/sitemap";
+import { canonicalHostRedirect, handlePage } from "./seo/pages";
 import {
   handlePools,
   handleExamStart,
@@ -52,13 +53,17 @@ const SYNC_CRED_RE = /^\/api\/logbook\/sync\/credentials\/([a-z]+)$/;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
+    // --- R17.1：www → apex 301（全路径含 /api/*，query 保留；CF 规则接口 token 无权限，故在 Worker 实现） ---
+    const hostRedirect = canonicalHostRedirect(url);
+    if (hostRedirect) return new Response(null, { status: 301, headers: { Location: hostRedirect } });
     // --- R9.2 SEO：sitemap/robots 由 Worker 按环境生成（run_worker_first 已含此二路径） ---
     if (path === "/sitemap.xml") return await handleSitemap(request, env);
     if (path === "/robots.txt") return await handleRobots(request, env);
     if (!path.startsWith("/api/")) {
-      // 静态层兜底（正常情况下 assets 层先行，此处仅 run_worker_first 未覆盖时的安全网）
-      return env.ASSETS.fetch(request);
+      // --- R17.1：未命中静态文件的页面路径进 Worker 裁决（真 404 / www→apex 301 / /log→/logbook 301 / SPA 壳） ---
+      return await handlePage(request, env);
     }
     try {
       if (path === "/api/health") return await handleHealth(request, env);

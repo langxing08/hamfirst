@@ -7,7 +7,7 @@
  *   → 用之；缺位（dev/staging）→ 用请求 origin（staging workers.dev 域自动正确）。
  */
 
-import { PUBLIC_ROUTES } from "./public-routes.generated";
+import { PUBLIC_ROUTES, PUBLIC_ROUTE_LASTMOD } from "./public-routes.generated";
 import { Env, methodNotAllowed } from "../common";
 
 function baseUrl(request: Request, env: Env): string {
@@ -20,10 +20,19 @@ function xmlEscape(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+/**
+ * 每条 <url> 的 <lastmod>（R17.1）：生成器按源文件 git 最近提交日产出（PUBLIC_ROUTE_LASTMOD）；
+ * 缺位（不应发生）则省略该标签，绝不写入构建/部署时间。
+ */
 export function buildSitemapXml(base: string): string {
-  const urls = PUBLIC_ROUTES.map(
-    (p) => `  <url>\n    <loc>${xmlEscape(base + p)}</loc>\n  </url>`,
-  ).join("\n");
+  const urls = PUBLIC_ROUTES.map((p) => {
+    const lm = PUBLIC_ROUTE_LASTMOD[p];
+    return (
+      `  <url>\n    <loc>${xmlEscape(base + p)}</loc>\n` +
+      (lm ? `    <lastmod>${lm}</lastmod>\n` : "") +
+      `  </url>`
+    );
+  }).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 

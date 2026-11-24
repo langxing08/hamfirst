@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """selftest-seo.py — R9.2 自测：起 wrangler dev，curl 级断言 /sitemap.xml 与 /robots.txt。
 覆盖：Content-Type=xml、<loc> 条数=公开路由清单数、每条 loc 相对 dev origin 200、
-robots 含环境对应绝对 Sitemap URL（dev 缺省=请求 origin）、生成器 freshness（git diff 为空）。"""
+robots 含环境对应绝对 Sitemap URL（dev 缺省=请求 origin）、生成器 freshness（git diff 为空）。
+R17.1 追加：sitemap 每条 lastmod + /practice-exam/ hub；真 404（未知路由 404 状态码+壳、/llms.txt 404 纯文本）；
+www→apex 301（含 query、含 /api/*）；/log/→/logbook/ 301（含 query、子路径映射）。"""
 
+import http.client
 import re
 import subprocess
 import sys
@@ -29,6 +32,18 @@ def check(name, cond, detail=""):
         FAIL += 1
         FAILURES.append(f"{name} {detail}")
         print(f"FAIL  {name}  {detail}")
+
+
+def raw(method, path, host=None):
+    """不跟随重定向的原始请求（301/404 断言用）；返回 (status, headers dict, body str)。"""
+    conn = http.client.HTTPConnection("127.0.0.1", 8787, timeout=5)
+    headers = {"Host": host} if host else {}
+    conn.request(method, path, headers=headers)
+    r = conn.getresponse()
+    body = r.read().decode("utf-8", "replace")
+    out = (r.status, {k.lower(): v for k, v in r.getheaders()}, body)
+    conn.close()
+    return out
 
 
 def main():
@@ -65,7 +80,9 @@ def main():
         locs = re.findall(r"<loc>([^<]+)</loc>", sm)
         check("urlset skeleton", '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' in sm)
         # R12.4：loc 数以生成清单为准（43 静态 + 15 /study/* = 58；真源=路由表）
-        manifest = re.findall(r'"(/[^"]*)"', (PROJ / "src/seo/public-routes.generated.ts").read_text())
+        # 只数 PUBLIC_ROUTES 数组块（R17.1 起生成文件还含 LASTMOD 映射与 SPA_ROUTES，不能全文件匹配）
+        gen_src = (PROJ / "src/seo/public-routes.generated.ts").read_text()
+        manifest = re.findall(r'"(/[^"]*)"', gen_src.split("export const PUBLIC_ROUTES")[1].split("];")[0])
         check("loc count == manifest count", len(locs) == len(manifest),
               f"sitemap {len(locs)} vs manifest {len(manifest)}")
         check("loc uses request origin (dev default)", all(l.startswith("http://127.0.0.1:8787/") for l in locs), locs[0] if locs else "")
@@ -81,6 +98,57 @@ def main():
             except Exception as e:
                 bad.append(f"{path}->{e}")
         check(f"every loc returns 200 ({len(locs)} URLs)", not bad, "; ".join(bad[:5]))
+
+        # ---- R17.1：sitemap lastmod + hub ----
+        print("== 2b. R17.1 sitemap lastmod + /practice-exam/ hub ==")
+        lms = re.findall(r"<lastmod>([^<]+)</lastmod>", sm)
+        check(f"every <url> has <lastmod> ({len(locs)} URLs)", len(lms) == len(locs), f"{len(lms)} lastmod vs {len(locs)} loc")
+        check("lastmod format YYYY-MM-DD", all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) for d in lms), ",".join(d for d in lms if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d))[:200])
+        check("lastmod not all identical (not deploy time)", len(set(lms)) > 1, f"{len(set(lms))} distinct")
+        check("lastmod not in the future", max(lms) <= time.strftime("%Y-%m-%d"), max(lms))
+        check("/practice-exam/ hub in sitemap", "<loc>http://127.0.0.1:8787/practice-exam/</loc>" in sm)
+        check("/log/ (redirect) NOT in sitemap", "<loc>http://127.0.0.1:8787/log/</loc>" not in sm)
+        for probe in ["/", "/pricing/", "/practice-exam/", "/study/iss-sstv/"]:
+            st, _, body = raw("GET", probe)
+            check(f"sitemap loc {probe} served 200 shell", st == 200 and "<div id=\"root\">" in body, f"{st}")
+
+        # ---- R17.1：真 404 ----
+        print("== 2c. R17.1 true 404 ==")
+        st, h, body = raw("GET", "/nope-xyz-404")
+        check("unknown route → HTTP 404", st == 404, str(st))
+        check("404 body = SPA shell (现有 404 页面渲染容器)", h.get("content-type", "").startswith("text/html") and "<div id=\"root\">" in body, h.get("content-type", ""))
+        check("404 carries X-Robots-Tag: noindex", "noindex" in h.get("x-robots-tag", ""), h.get("x-robots-tag", ""))
+        st, h, body = raw("HEAD", "/nope-xyz-404")
+        check("HEAD unknown route → 404", st == 404, str(st))
+        st, h, body = raw("GET", "/favicon.ico")
+        check("missing static-looking file (/favicon.ico) → 404", st == 404, str(st))
+        st, h, body = raw("GET", "/llms.txt")
+        check("/llms.txt → explicit 404", st == 404, str(st))
+        check("/llms.txt NOT SPA shell (text/plain)", h.get("content-type", "").startswith("text/plain") and "<html" not in body.lower(), h.get("content-type", ""))
+        for probe in ["/pricing", "/account/", "/account/subscription/", "/checkout/", "/practice-exam/technician/review/", "/practice-exam/"]:
+            st, h, body = raw("GET", probe)
+            check(f"known route {probe} still 200 shell", st == 200 and "<div id=\"root\">" in body, str(st))
+        st, h, _ = raw("GET", "/pricing/")
+        check("worker-served shell keeps _headers security headers (nosniff+HSTS)",
+              "nosniff" in h.get("x-content-type-options", "") and "includeSubDomains" in h.get("strict-transport-security", ""),
+              f"{h.get('x-content-type-options')} / {h.get('strict-transport-security')}")
+        st, h, body = raw("GET", "/index.html")
+        check("static file still served by asset layer (cache-control + etag)", st == 200 and "etag" in h, f"{st} {h.get('cache-control')}")
+
+        # ---- R17.1：301 ----
+        print("== 2d. R17.1 301 (www→apex, /log/→/logbook/) ==")
+        st, h, _ = raw("GET", "/pricing/?utm=1&x=2", host="www.hamfirst.com")
+        check("www.hamfirst.com/pricing/?utm=1&x=2 → 301 https://hamfirst.com/pricing/?utm=1&x=2", st == 301 and h.get("location") == "https://hamfirst.com/pricing/?utm=1&x=2", f"{st} {h.get('location')}")
+        st, h, _ = raw("GET", "/api/auth/google/start?redirectTo=%2Faccount%2F", host="www.hamfirst.com")
+        check("www /api/auth/google/start → 301 apex (OAuth 不破)", st == 301 and h.get("location") == "https://hamfirst.com/api/auth/google/start?redirectTo=%2Faccount%2F", f"{st} {h.get('location')}")
+        st, h, _ = raw("GET", "/pricing/", host="hamfirst.com")
+        check("apex host NOT redirected", st == 200 and "location" not in h, str(st))
+        st, h, _ = raw("GET", "/log/?q=1")
+        check("/log/?q=1 → 301 /logbook/?q=1", st == 301 and h.get("location") == "/logbook/?q=1", f"{st} {h.get('location')}")
+        st, h, _ = raw("GET", "/log/first-30-days/?q=1")
+        check("/log/first-30-days/?q=1 → 301 /logbook/first-30-days/?q=1", st == 301 and h.get("location") == "/logbook/first-30-days/?q=1", f"{st} {h.get('location')}")
+        st, h, _ = raw("GET", "/log/nope?x=2")
+        check("/log/nope?x=2 → 301 /logbook/?x=2", st == 301 and h.get("location") == "/logbook/?x=2", f"{st} {h.get('location')}")
 
         print("== 3. /robots.txt ==")
         with urllib.request.urlopen(BASE + "/robots.txt", timeout=5) as resp:
