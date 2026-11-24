@@ -94,6 +94,18 @@
   font-size: 0.75rem;
   color: var(--color-muted);
 }
+/* —— 级别选择指南入口（R17.2；结构行下方一句，与正文链接同色） —— */
+.exam-guide-line {
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+.exam-guide-line a {
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.exam-guide-line a:hover { color: var(--color-text); }
 
 /* ---------- 章节索引 ---------- */
 .chapters-head {

@@ -103,6 +103,19 @@
   background: var(--color-wash);
   color: var(--color-primary-text);
 }
+/* 下拉内分组标签（R17.2 Learn「License guides」）：mono 小字，非首组上方加 hairline */
+.nav-drop__group {
+  padding: 10px 16px 4px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.nav-drop__group:not(:first-child) {
+  margin-top: 6px;
+  border-top: 1px solid var(--color-hairline);
+}
 .nav-link .chev { transition: transform 0.15s ease; }
 
 /* 顶栏右侧 */
@@ -207,6 +220,15 @@
   padding-left: 20px;
 }
 .acc-subs a:hover { color: var(--color-primary-text); }
+/* 抽屉子项分组标签（R17.2；与桌面 nav-drop__group 同款） */
+.acc-subs__group {
+  padding: 10px 20px 4px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
 
 .acc-divider { border-top: 1px solid var(--color-hairline); margin: 16px 0; }
 

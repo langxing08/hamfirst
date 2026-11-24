@@ -92,6 +92,7 @@ One cost exception worth knowing: candidates under 18 testing under ARRL VEC pay
 Your Technician license is valid for 10 years and renewable (47 CFR §97.25). Once you have a call sign:
 
 - Program a handheld (a $50–200 purchase — see {URL_LICENSE_COST}) into a local repeater and make your first contact.
+- Point that same handheld at the sky: receiving picture transmissions from the International Space Station takes no extra gear and no license — see {URL_ISS_SSTV}.
 - Start a logbook — required good practice, and {URL_LOGBOOK} makes it painless.
 - When HF curiosity hits, study for General. Upgrades are exempt from the $35 FCC fee; you only pay the session fee each time.
 

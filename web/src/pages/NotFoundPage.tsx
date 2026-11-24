@@ -13,7 +13,13 @@ export function NotFoundPage() {
           <p className="tool-sub">That page isn&rsquo;t built yet — or the address slipped a digit.</p>
         </header>
         <div className="hub-bottom-bar">
-          <p>Everything that exists is one click away.</p>
+          <p>
+            Everything that exists is one click away — see the{' '}
+            <Link to="/sitemap/" className="study-next__link">
+              site map
+            </Link>
+            .
+          </p>
           <Link to="/" className="btn btn--outline btn--sm">
             Back to the homepage →
           </Link>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { PRIMARY_NAV, type NavEntry, type NavItem } from './nav'
 import { SignInModal } from './SignInModal'
@@ -130,9 +130,16 @@ export function SiteHeader() {
                 {openMenu === e.label && (
                   <span className="nav-drop" role="menu">
                     {e.children.map((c: NavItem) => (
-                      <a key={c.href} href={c.href} role="menuitem">
-                        {c.label}
-                      </a>
+                      <Fragment key={c.href}>
+                        {c.group ? (
+                          <span className="nav-drop__group" role="presentation">
+                            {c.group}
+                          </span>
+                        ) : null}
+                        <a href={c.href} role="menuitem">
+                          {c.label}
+                        </a>
+                      </Fragment>
                     ))}
                   </span>
                 )}
@@ -224,9 +231,14 @@ function NavDrawer({ onClose, pathname }: { onClose: () => void; pathname: strin
                 {expanded === e.label && (
                   <div className="acc-subs">
                     {e.children.map((c) => (
-                      <a key={c.href} href={c.href}>
-                        {c.label}
-                      </a>
+                      <Fragment key={c.href}>
+                        {c.group ? (
+                          <span className="acc-subs__group" role="presentation">
+                            {c.group}
+                          </span>
+                        ) : null}
+                        <a href={c.href}>{c.label}</a>
+                      </Fragment>
                     ))}
                   </div>
                 )}

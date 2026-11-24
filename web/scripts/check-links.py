@@ -50,3 +50,27 @@ if dead:
         print(' -', h, '<-', ', '.join(w[:3]))
     sys.exit(1)
 print('DEAD LINKS = 0  ✓')
+
+# R17.2：HTML 目录页 /sitemap/（src/data/sitemap.ts）必须列出 Worker /sitemap.xml 公开清单的
+# 全部 URL（真源 ../src/seo/public-routes.generated.ts，由 scripts/gen-public-routes.mjs 生成）。
+# 新增公开路由而忘了登记目录页 → FAIL；目录页多列清单外 URL → FAIL。
+manifest = root.parent / 'src' / 'seo' / 'public-routes.generated.ts'
+if not manifest.exists():
+    print('WARN sitemap manifest not found, skip HTML sitemap coverage check')
+else:
+    src = manifest.read_text()
+    # 只取 PUBLIC_ROUTES 数组（R17.1 后文件还含 PUBLIC_ROUTE_LASTMOD / SPA_ROUTES）
+    m = re.search(r'export const PUBLIC_ROUTES[^=]*=\s*\[(.*?)\]', src, re.S)
+    public = set(re.findall(r'"(/[^"]*)"', m.group(1))) if m else set()
+    listed = {h for h, where in links.items() if any(f.startswith('data/sitemap.') for f in where)}
+    # 本页自身不列（目录页不必链向自己）
+    missing = sorted(public - listed - {'/sitemap/'})
+    extra = sorted(listed - public - {'/sitemap/'})
+    if missing or extra:
+        print(f'FAIL HTML sitemap coverage: manifest={len(public)} listed={len(listed)}')
+        for m in missing:
+            print(' - missing from /sitemap/ page:', m)
+        for e in extra:
+            print(' - listed but not in manifest:', e)
+        sys.exit(1)
+    print(f'HTML sitemap coverage OK — {len(listed)} URLs ⊇ manifest {len(public)}  ✓')

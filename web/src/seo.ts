@@ -409,6 +409,12 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
       'T9 antennas and feed lines study guide: dipole patterns, gain, coax impedance, SWR, tuners, and connectors, with real 2026-2030 exam questions.',
     crumbs: [HOME, CR_STUDY, { name: 'T9 Antennas and Feed Lines', path: '/study/technician/t9-antennas/' }],
   },
+  // —— HTML 目录页（R17.2；可索引的站内目录，权重低，入口仅页脚）——
+  '/sitemap/': {
+    title: 'Site Map — Every HamFirst Page | HamFirst',
+    description:
+      'Every public HamFirst page in one place: practice exams by license level, antenna calculators, frequency charts, study guides, Morse code tools and legal pages.',
+  },
   // —— 404 ——
   '*': {
     title: 'Page Not Found | HamFirst',
@@ -446,6 +452,25 @@ function upsertCanonical(href: string): void {
   el.setAttribute('href', href)
 }
 
+function removeHead(selector: string): void {
+  document.head.querySelectorAll(selector).forEach((n) => n.remove())
+}
+
+/**
+ * 路由级 robots meta（仅本模块带 data-seo 标记的实例）：
+ * content=null → 移除（正常页不输出 robots，沿用 robots.txt）；否则写入。
+ */
+function upsertSeoRobots(content: string | null): void {
+  const sel = 'meta[name="robots"][data-seo]'
+  removeHead(sel)
+  if (content === null) return
+  const el = document.createElement('meta')
+  el.setAttribute('name', 'robots')
+  el.setAttribute('data-seo', '')
+  el.setAttribute('content', content)
+  document.head.appendChild(el)
+}
+
 function upsertBreadcrumbLd(meta: SeoMeta, canonical: string): void {
   document.head.querySelectorAll('script[type="application/ld+json"][data-seo="breadcrumb"]').forEach((n) => n.remove())
   if (!meta.crumbs || meta.crumbs.length === 0) return
@@ -470,12 +495,26 @@ export function useSEO(routeKey: string, overrides?: SeoOverrides): void {
     }
     const path = overrides?.path ?? routeKey
     const canonical = /^https?:\/\//.test(path) ? path : siteOrigin() + path
+    /* R17.2：404 页（通配 '*' 且无实际 path 覆盖）不输出 canonical / og:url ——
+       否则 '*' 拼进 URL 会被编码成 https://hamfirst.com%2A/（畸形 canonical，
+       爬虫会把任意死 URL 归并到它）；搜索引擎本就忽略 404 页 canonical。
+       SPA 内由正常页跳到 404 时须把上一页残留的 canonical/og:url 一并摘除。
+       同时打 noindex：真 404 状态码（R17.1）落地前服务端仍是 200 软 404，
+       noindex 是软 404 的正确处置；真 404 落地后无害（页本身不再被索引）。 */
+    const isNotFound = routeKey === '*' && !overrides?.path
     document.title = meta.title
     upsertMeta('name', 'description', meta.description)
-    upsertCanonical(canonical)
+    if (isNotFound) {
+      removeHead('link[rel="canonical"]')
+      removeHead('meta[property="og:url"]')
+      upsertSeoRobots('noindex')
+    } else {
+      upsertCanonical(canonical)
+      upsertMeta('property', 'og:url', canonical)
+      upsertSeoRobots(null)
+    }
     upsertMeta('property', 'og:title', meta.title)
     upsertMeta('property', 'og:description', meta.description)
-    upsertMeta('property', 'og:url', canonical)
     upsertMeta('property', 'og:image', siteOrigin() + OG_IMAGE_PATH)
     upsertMeta('property', 'og:type', 'website')
     upsertMeta('property', 'og:site_name', SITE_NAME)

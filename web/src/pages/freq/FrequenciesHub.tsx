@@ -274,7 +274,13 @@ export function FrequenciesHub() {
         </div>
 
         <div className="hub-bottom-bar">
-          <p>One page, every band? See the full Band Plan.</p>
+          <p>
+            One page, every band? See the full Band Plan. Or try{' '}
+            <Link to="/study/iss-sstv/" className="study-next__link">
+              receiving pictures from the ISS
+            </Link>{' '}
+            with the handheld you already own.
+          </p>
           <Link to="/ham-radio/band-plan/" className="btn btn--outline btn--sm">
             Open the Band Plan →
           </Link>

@@ -346,6 +346,36 @@
   font-size: 0.875rem;
 }
 
+/* ---------- /sitemap/ HTML 目录页（R17.2）：分组链接列表，自适应多列 ---------- */
+.sitemap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  column-gap: 2rem;
+}
+.sitemap-list a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding-right: 0.5rem;
+  border-bottom: 1px solid var(--color-hairline);
+  font-size: 0.9375rem;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.sitemap-list a:hover {
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .sitemap-list {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------- 徽标（badge 已在 ui.css；tier 徽标容器） ---------- */
 .gate-btn-wrap {
   margin-top: 0.5rem;

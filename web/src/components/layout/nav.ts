@@ -11,6 +11,11 @@
 export interface NavItem {
   label: string
   href: string
+  /**
+   * 下拉内分组标题（R17.2）：该项之前渲染一行分组标签，其后同组项不再重复。
+   * 仅顶部下拉/手机抽屉子项使用；页脚忽略。
+   */
+  group?: string
 }
 
 /** 一级项：直链 或 下拉（children） */
@@ -33,7 +38,13 @@ export const PRIMARY_NAV: NavEntry[] = [
   {
     label: 'Learn',
     children: [
-      { label: 'Study Guides', href: '/study/how-to-get-a-ham-radio-license/' },
+      // R17.2「License guides」分组：5 篇长文统一入口（Study Guides=取证支柱页 how-to，
+      // 标签/URL 零变化；其余 4 篇此前零入链——moyin-seo-geo-audit-v2 P0-4）
+      { label: 'Study Guides', href: '/study/how-to-get-a-ham-radio-license/', group: 'License guides' },
+      { label: 'License cost', href: '/study/ham-radio-license-cost/' },
+      { label: 'Exam day', href: '/study/ham-radio-exam-day/' },
+      { label: 'Technician vs. General', href: '/study/technician-vs-general-license/' },
+      { label: 'ISS SSTV', href: '/study/iss-sstv/' },
       { label: 'Morse Code', href: '/morse-code/' },
       { label: 'Phonetics', href: '/phonetic-alphabet/' },
     ],
@@ -85,6 +96,7 @@ export const FOOTER_GROUPS: FooterGroup[] = [
       { label: 'Terms', href: '/legal/terms/' },
       { label: 'Privacy', href: '/legal/privacy/' },
       { label: 'Disclaimers', href: '/legal/disclaimers/' },
+      { label: 'Site map', href: '/sitemap/' },
     ],
   },
 ]

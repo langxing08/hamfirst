@@ -72,6 +72,19 @@ export function FaqPage() {
           ))}
         </section>
       ))}
+      {/* R17.2 正文内链入口（不改动上方冻结 Q&A 文案）：
+          pricing FAQ → 取证费用 / 考试当天两篇长文（moyin-seo-geo-audit-v2 P0-4） */}
+      <p className="study-next">
+        Getting licensed? See{' '}
+        <a className="study-next__link" href="/study/ham-radio-license-cost/">
+          what a ham radio license costs
+        </a>{' '}
+        and{' '}
+        <a className="study-next__link" href="/study/ham-radio-exam-day/">
+          what to expect on exam day
+        </a>
+        .
+      </p>
     </DocPage>
   )
 }

@@ -272,3 +272,43 @@ impeccable 0 FAIL（line-length 提示=与 /legal/* 文档列同版式，按站�
 - 根仓 tests/paypal.test.ts 在 TS 5.9.3 下编译失败（R11.1 遗留，与本次改动无关，
   tsconfig.test 不含 web/）；unit-test-last.log 停在 10-30，需后端侧修复。
 - 部署由墨帅统一（本卡只 commit+push）。
+
+## A13. R17.2 增量（SEO 地理修复：404 canonical / 孤儿页入链 / HTML 目录页，2026-11-24，t_a419a428）
+
+### 源码
+- src/pages/SitemapPage.tsx（新）+ src/data/sitemap.ts（新，单源 59 URL 分组表）
+  —— /sitemap/ HTML 目录页：Practice 5 / Tools 32 / Learn 15 / Legal 6；可索引、
+  canonical=自身；入口仅页脚「Site map」+ 404 页，不进主导航。
+- seo.ts —— 404 路由（'*'）不再写 canonical/og:url（原畸形 https://hamfirst.com%2A/），
+  改写 <meta robots noindex data-seo>；SPA 切回正常页时 noindex 摘除、canonical/og:url 复写。
+  新增 '/sitemap/' SEO 条目。
+- nav.ts / SiteHeader.tsx / layout.css —— NavItem.group 分组标签：Learn 下拉与手机抽屉
+  「LICENSE GUIDES」（mono 11px），Learn 子项 3→7（+License cost / Exam day /
+  Technician vs. General / ISS SSTV）；页脚第三组 +「Site map」。
+- 正文内链（不改冻结文案）：FrequenciesHub 底栏→iss-sstv；FAQ 尾行→license-cost +
+  exam-day；三级考试页 .exam-guide-line→technician-vs-general（exam.css）；
+  how-to md 第 4 步后一句→iss-sstv（KEY_LINKS +{URL_ISS_SSTV}）；404 页→/sitemap/。
+- Hero.tsx / Toolkit.tsx —— /log/ 死链→/logbook/。
+- tools.css —— .sitemap-list（auto-fill ≥240px 多列；<768 单列；40px 行高 hairline 分隔）。
+- scripts/check-links.py —— 新断言：HTML 目录页 ⊇ 根仓 src/seo/public-routes.generated.ts
+  的 PUBLIC_ROUTES（缺/多皆 FAIL；只解析该数组，兼容 R17.1 的 LASTMOD/SPA_ROUTES）。
+
+### 路由（+1）
+/sitemap/ —— 字面路由，gen-public-routes 直接入 sitemap.xml。
+
+### R17.2 验证
+见 build-log.txt「R17.2」段：typecheck 0 错、build PASS、check-links DEAD=0 + HTML 目录页
+覆盖 OK（59 ⊇ 60，差 1=/sitemap/ 自身）、verify:seo 62 路由仅 1 存量 FAIL（首页 desc 162>160，
+老板批文案未动）、check-tokens 色值 0 / 禁词仅 dist 文章正文存量；真实浏览器（Playwright）
+/sitemap/ 桌面 4 列 390px 1 列左缘全对齐无溢出、404 三态 meta 实测、Learn 下拉/抽屉分组、
+全部新内链落地 H1 核对；截图 10 张 r17_2-shots/。
+
+### 遗留/移交
+- 首页 description 162 字符（老板 11-15 批）超 check-seo 160 上限 → 墨帅裁剪 2 字或豁免。
+- check-tokens 禁词在 study 文章正文命中 "dues"/"sign-up"（12 处，R12.4 起存量，
+  语义为否定句非营销承诺）→ 墨帅决定豁免 content md 或改词；本卡未动定稿文章。
+- 墨枢 R17.1 生成器已把 /practice-exam/ hub 入清单；HTML 目录页已同步列出。
+  新增公开路由须同时登记 src/data/sitemap.ts，否则 check-links FAIL。
+- 真 404 状态码（R17.1）落地前，/sitemap/ 在 vite preview 与线上均为 200 软 404 场景下
+  可访问；Worker 侧 SPA_ROUTES 需含 /sitemap/（墨枢生成器已自动收入）。
+- 部署由墨帅统一（本卡只 commit+push，未碰墨枢同树未提交改动）。

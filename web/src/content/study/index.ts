@@ -87,6 +87,7 @@ const KEY_LINKS: Record<string, string> = {
   ),
   '{URL_LOGBOOK}': link('/logbook/', 'the HamFirst logbook'),
   '{URL_EXAM_DAY}': link('/study/ham-radio-exam-day/', 'the exam day guide'),
+  '{URL_ISS_SSTV}': link('/study/iss-sstv/', 'our ISS SSTV guide'),
   '{URL_HOW_TO_GET_LICENSE}': link(STUDY_PILLAR, 'the getting-licensed guide'),
   '{TOOL_URL:propagation page}': link('/propagation/', 'propagation board'),
   '{TOOL_URL:ham-radio/frequencies}': link(

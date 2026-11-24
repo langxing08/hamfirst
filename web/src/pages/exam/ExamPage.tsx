@@ -371,6 +371,11 @@ function StartScreen({
             </div>
           </div>
           <p className="exam-structure">{structureLine(level)}</p>
+          {/* R17.2：三级别页 → Technician vs. General 长文入口（moyin-seo-geo-audit-v2 P0-4） */}
+          <p className="exam-guide-line">
+            Not sure which license level to aim for? Read{' '}
+            <Link to="/study/technician-vs-general-license/">Technician vs. General</Link>.
+          </p>
 
           <div id="chapters">
             <p className="chapters-head">PRACTICE BY CHAPTER — 10 CHAPTERS</p>

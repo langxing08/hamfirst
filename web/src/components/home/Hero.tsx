@@ -20,7 +20,7 @@ export function Hero() {
             <Button variant="primary" href="/practice-exam/technician/">
               {session.kind === 'user' ? 'Start practice exam' : 'Start a free practice test'}
             </Button>
-            <Button variant="outline" href="/log/">
+            <Button variant="outline" href="/logbook/">
               Already licensed? Your logbook &amp; tools
             </Button>
           </div>

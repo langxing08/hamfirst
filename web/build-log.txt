@@ -349,3 +349,49 @@ wordmark-inline-light）；index.html favicon link 全套 7 条（dark 按 prefe
   其余页 1-2 advisory
 - 遗留：根仓 tests/paypal.test.ts TS5.9.3 编译失败为 R11.1 遗留（与本卡无关，
   tsconfig.test 不含 web/，本卡 8 个改动文件均不在其编译范围）
+
+===== R17.2 SEO 地理修复：404 canonical / 孤儿页入链 / HTML 目录页（2026-11-24 墨界，t_a419a428）=====
+依据：moyin-seo-geo-audit-v2（P0-4 孤儿页 / P1-5 404 畸形 canonical / P1-6 HTML 目录页缺失）
+Skill 调用：skill_view(mojie-frontend-redlines) + skill_view(frontend-project-implementation)（老板令 11-15）
+改动（16 改 + 2 新）：
+- seo.ts：404 路由（'*' 且无 path 覆盖）不再输出 canonical/og:url（原输出 https://hamfirst.com%2A/），
+  并打 <meta name="robots" content="noindex" data-seo>；SPA 内切回正常页时 noindex 摘除、
+  canonical/og:url 复写（新增 upsertSeoRobots / removeHead）；新增 '/sitemap/' SEO 条目
+- 新页 /sitemap/：src/data/sitemap.ts（59 URL，Practice 5 / Tools 32 / Learn 15 / Legal 6）+
+  src/pages/SitemapPage.tsx + main.tsx 字面路由（→ gen-public-routes 直接入 sitemap.xml）；
+  入口仅页脚「Site map」+ 404 页「see the site map」；不进主导航（Google 目录页权重低）
+- nav.ts / SiteHeader.tsx / layout.css：Learn 下拉与手机抽屉加「License guides」分组标签
+  （NavItem.group，mono 11px uppercase），补 4 篇长文入口：License cost / Exam day /
+  Technician vs. General / ISS SSTV（原仅 how-to，另 4 篇零入链）
+- 正文内链：FrequenciesHub 底栏→/study/iss-sstv/；FAQ 尾行→license-cost + exam-day
+  （冻结 Q&A 文案零改动）；三级考试页结构行下→technician-vs-general（exam.css .exam-guide-line）；
+  how-to md 第 4 步后加 ISS SSTV 一句（KEY_LINKS 新增 {URL_ISS_SSTV}）；404 页→/sitemap/
+- 死链：Hero.tsx / Toolkit.tsx 的 /log/ → /logbook/（card 点名；源码 grep /log/ 非 logbook = 0）
+- scripts/check-links.py：新增「HTML 目录页 ⊇ PUBLIC_ROUTES 清单」断言（缺/多皆 FAIL；
+  只解析 PUBLIC_ROUTES 数组，兼容 R17.1 后新增的 LASTMOD/SPA_ROUTES 数组）
+验证（全部真实输出）：
+- npm run typecheck: 0 errors；npm run build: PASS（bundle 632.09 kB gzip 189.60 kB）
+- python3 scripts/check-links.py: routes=66 internal-link-targets=70 DEAD LINKS=0；HTML sitemap
+  coverage OK — 59 URLs ⊇ manifest 60（差 1 = /sitemap/ 自身）
+- npm run verify:seo: 62 routes，1 FAIL=存量「desc>160 (162) /」——首页描述为老板 11-15 批文案
+  （db92eb8 moshuai），非本卡改动，未动；需墨帅裁 2 字
+- bash scripts/check-tokens.sh：色值硬编码=0 / Layout 单源 PASS；禁词命中 12 处全在 dist
+  study 文章正文（"no annual dues"/"no sign-up needed"，R12.4 起存量，ts/tsx/html=0），
+  文章为验收定稿未动
+- 真实浏览器（vite preview 5181，Playwright chromium）：
+  · /sitemap/：title "Site Map — Every HamFirst Page | HamFirst"、canonical=hamfirst.com/sitemap/、
+    无 noindex；桌面 4 列 / 390px 1 列；hero/4 组/列表左缘 84px(桌面)/44px(390) 全对齐，
+    行高 40px 一致、重叠 0、scrollWidth==clientWidth
+  · 404：直达 / SPA pushState 进入 / 从正常页点链接离开三态——404 态 canonical=null og:url=null
+    robots=noindex；离开后 canonical/og:url 复写、noindex 摘除
+  · Learn 下拉（桌面）：LICENSE GUIDES 标签 + 7 项；手机抽屉同；4 篇长文落地 H1 逐页核对
+  · FrequenciesHub/FAQ/3 级考试页/how-to 新内链均在 DOM；how-to 残留 {占位符}=0；
+    /practice-exam/ → /practice-exam/technician/ 重定向正常
+- 截图（PNG→JPG）：~/.hermes/profiles/mojie/cache/scratch/r17_2-shots/ 01 桌面 Learn 下拉 /
+  02 桌面 /sitemap/ / 03 桌面 404 / 04 频率底栏 / 05 考试页 / 06 FAQ 尾行 / 07 手机抽屉 /
+  08 手机 /sitemap/ / 09 手机 404 / 10 手机考试页
+- 测量环境备注：browser_exec 无头会话会给 <title> 注入「🐴 」前缀（data: 静态页同现，
+  为 harness 产物非站点代码）；墨引审计样本里的 🐴 标题即此，勿当 bug 追
+协作：墨枢 R17.1（真 404 + /practice-exam/ hub 入 sitemap.xml + 生成器改造）同一工作树
+未提交（19:38–19:48 改 scripts/gen-public-routes.mjs、src/index.ts、src/seo/sitemap.ts 等）；
+本卡只提交 web/ 自身文件，未碰其改动。HTML 目录页已列 /practice-exam/（对应其 hub 入清单）。
