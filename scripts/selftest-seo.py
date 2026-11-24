@@ -3,7 +3,9 @@
 覆盖：Content-Type=xml、<loc> 条数=公开路由清单数、每条 loc 相对 dev origin 200、
 robots 含环境对应绝对 Sitemap URL（dev 缺省=请求 origin）、生成器 freshness（git diff 为空）。
 R17.1 追加：sitemap 每条 lastmod + /practice-exam/ hub；真 404（未知路由 404 状态码+壳、/llms.txt 404 纯文本）；
-www→apex 301（含 query、含 /api/*）；/log/→/logbook/ 301（含 query、子路径映射）。"""
+www→apex 301（含 query、含 /api/*）；/log/→/logbook/ 301（含 query、子路径映射）。
+R17.3 追加：页面路径先进 Worker（run_worker_first "/*" 减静态资源）——预渲染页 /pricing/ 经 Worker 透传且带安全头、
+www→apex 301 对预渲染页仍生效；/pricing、/index.html 由 html_handling 规范化 307；/assets/*、/spa-shell.html 仍由资产层直出。"""
 
 import http.client
 import re
@@ -125,15 +127,30 @@ def main():
         st, h, body = raw("GET", "/llms.txt")
         check("/llms.txt → explicit 404", st == 404, str(st))
         check("/llms.txt NOT SPA shell (text/plain)", h.get("content-type", "").startswith("text/plain") and "<html" not in body.lower(), h.get("content-type", ""))
-        for probe in ["/pricing", "/account/", "/account/subscription/", "/checkout/", "/practice-exam/technician/review/", "/practice-exam/"]:
+        # R17.3：/pricing 已有预渲染页 → 无尾斜杠形态由 html_handling 规范化 307 到 /pricing/（经 Worker 透传资产层裁决）
+        st, h, _ = raw("GET", "/pricing")
+        check("known route /pricing (no slash) → 307 /pricing/ (html_handling)", st == 307 and h.get("location") == "/pricing/", f"{st} {h.get('location')}")
+        for probe in ["/account/", "/account/subscription/", "/checkout/", "/practice-exam/technician/review/", "/practice-exam/"]:
             st, h, body = raw("GET", probe)
-            check(f"known route {probe} still 200 shell", st == 200 and "<div id=\"root\">" in body, str(st))
+            check(f"known route {probe} still 200 shell", st == 200 and "<div id=\"root\"></div>" in body, str(st))
         st, h, _ = raw("GET", "/pricing/")
-        check("worker-served shell keeps _headers security headers (nosniff+HSTS)",
+        check("worker-served page keeps _headers security headers (nosniff+HSTS)",
               "nosniff" in h.get("x-content-type-options", "") and "includeSubDomains" in h.get("strict-transport-security", ""),
               f"{h.get('x-content-type-options')} / {h.get('strict-transport-security')}")
-        st, h, body = raw("GET", "/index.html")
-        check("static file still served by asset layer (cache-control + etag)", st == 200 and "etag" in h, f"{st} {h.get('cache-control')}")
+        # 资产层直出的静态文件（run_worker_first 排除项）：etag + _headers 规则生效
+        st, h, _ = raw("GET", "/og-image.png")
+        check("static file still served by asset layer (etag)", st == 200 and "etag" in h, f"{st} {h.get('cache-control')}")
+        # 空壳模板不是页面：/spa-shell.html 被 html_handling 去扩展名 307 → /spa-shell 落真 404（noindex），不会以 200 裸露
+        st, h, _ = raw("GET", "/spa-shell.html")
+        check("/spa-shell.html (direct) → 307 /spa-shell, not a 200 page", st == 307 and h.get("location") == "/spa-shell", f"{st} {h.get('location')}")
+        st, h, _ = raw("GET", "/spa-shell")
+        check("/spa-shell → 404 + noindex (shell template is not a page)", st == 404 and "noindex" in h.get("x-robots-tag", ""), f"{st} {h.get('x-robots-tag')}")
+        st, h, _ = raw("GET", "/index.html")
+        check("/index.html → 307 / (html_handling，首页唯一规范 URL)", st == 307 and h.get("location") == "/", f"{st} {h.get('location')}")
+        assets_js = sorted(p.name for p in (PROJ / "public/assets").glob("*.js"))
+        if assets_js:
+            st, h, _ = raw("GET", f"/assets/{assets_js[0]}")
+            check("hashed asset served by asset layer (cache-control immutable from _headers)", st == 200 and "immutable" in h.get("cache-control", ""), f"{st} {h.get('cache-control')}")
 
         # ---- R17.1：301 ----
         print("== 2d. R17.1 301 (www→apex, /log/→/logbook/) ==")

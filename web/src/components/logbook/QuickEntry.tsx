@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useImeInput } from '../../lib/ime'
 import {
   bandFromFreq,
@@ -23,7 +23,12 @@ export function QuickEntry({ onAdd }: { onAdd: (e: QsoEntry) => void }) {
   // spread 拆开以保持与既有用法一致（ime.ts 返回 { value, setValue, imeProps }）
 
   const [mode, setMode] = useState<QsoMode>('SSB')
-  const [time, setTime] = useState(() => utcNow().timeUtc)
+  // R17.3 预渲染：初始值留空，不在 SSR 产物里烘焙构建时刻（每次 build 都会变、上线后还是旧时间）；
+  // 水合后挂载即填当前 UTC 时间（与 reset/提交后的行为一致）
+  const [time, setTime] = useState('')
+  useEffect(() => {
+    setTime(utcNow().timeUtc)
+  }, [])
   const [err, setErr] = useState<string | null>(null)
 
   const submit = (ev: React.FormEvent) => {

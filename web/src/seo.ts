@@ -11,8 +11,9 @@
  * - 结构化数据（单源派生，不手抄文案）：
  *     faqJsonLd()       → FAQPage（/legal/faq/，问题对直接取页面 FAQ 数据前 8 条）
  *     breadcrumbJsonLd()→ BreadcrumbList（关键页：首页/工具 hub/详情页三层）
- * - SPA 无 SSR：url 原始 HTML 保持 SPA 壳属预期；本模块只保证路由切换后
- *   DOM 里的 title/description/canonical/og 每页独立且正确。
+ * - R17.3 构建期预渲染：scripts/prerender.mjs 对 PUBLIC_ROUTES 逐路由 renderToString，
+ *   head 由 resolveSeo() + renderHeadTags()（本模块纯函数）生成——与 useSEO 同一份数据与
+ *   拼装规则，保证「不执行 JS 的 curl 取回的 head」=「渲染态 head」。运行时仍为纯 SPA。
  */
 import { useEffect } from 'react'
 
@@ -22,6 +23,15 @@ export interface Crumb {
   path: string
 }
 
+/** 一条路由解析完成的全部 head 数据（useSEO 运行时挂载 / 预渲染期输出共用） */
+export interface ResolvedSeo {
+  title: string
+  description: string
+  canonical: string
+  crumbs: Crumb[]
+  ogImage: string
+}
+
 export interface SeoMeta {
   title: string
   description: string
@@ -29,7 +39,7 @@ export interface SeoMeta {
   crumbs?: Crumb[]
 }
 
-/** useSEO 的动态覆盖项（动态路由如 /practice-exam/:level/ 传实际值） */
+/** useSEO 的动态覆盖项（动态路由如 /practice-exam/:level/ 传实际值；文案单源见 lib/examSeo.ts） */
 export interface SeoOverrides extends Partial<SeoMeta> {
   /** canonical 实际路径，默认取 routeKey 本身 */
   path?: string
@@ -482,44 +492,95 @@ function upsertBreadcrumbLd(meta: SeoMeta, canonical: string): void {
 }
 
 /**
+ * 路由 → head 数据（纯函数，无 DOM 依赖）：SEO_ROUTES 取文案，overrides 覆盖动态路由的实际值。
+ * useSEO（运行时）与 scripts/prerender.mjs（构建期）共用，确保两态 head 一致。
+ */
+export function resolveSeo(routeKey: string, overrides?: SeoOverrides): ResolvedSeo {
+  const base = SEO_ROUTES[routeKey] ?? SEO_ROUTES['*']
+  const meta: SeoMeta = {
+    title: overrides?.title ?? base.title,
+    description: overrides?.description ?? base.description,
+    crumbs: 'crumbs' in (overrides ?? {}) ? overrides?.crumbs : base.crumbs,
+  }
+  const path = overrides?.path ?? routeKey
+  const canonical = /^https?:\/\//.test(path) ? path : siteOrigin() + path
+  return {
+    title: meta.title,
+    description: meta.description,
+    canonical,
+    crumbs: meta.crumbs ?? [],
+    ogImage: siteOrigin() + OG_IMAGE_PATH,
+  }
+}
+
+function escapeHtmlAttr(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+/**
+ * head 标签串（纯函数）：title / description / canonical / og 六件套 / twitter card / 面包屑 ld+json。
+ * 与 useSEO 写入 DOM 的集合逐项对应；供构建期预渲染注入每路由 HTML 的 <head>。
+ */
+export function renderHeadTags(seo: ResolvedSeo): string {
+  const attr = (s: string) => escapeHtmlAttr(s)
+  const ld = JSON.stringify(breadcrumbJsonLd(seo.crumbs, seo.canonical)).replace(/</g, '\\u003c')
+  return [
+    `<title>${attr(seo.title)}</title>`,
+    `<meta name="description" content="${attr(seo.description)}" />`,
+    `<link rel="canonical" href="${attr(seo.canonical)}" />`,
+    `<meta property="og:title" content="${attr(seo.title)}" />`,
+    `<meta property="og:description" content="${attr(seo.description)}" />`,
+    `<meta property="og:url" content="${attr(seo.canonical)}" />`,
+    `<meta property="og:image" content="${attr(seo.ogImage)}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="${attr(SITE_NAME)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    seo.crumbs.length > 0
+      ? `<script type="application/ld+json" data-seo="breadcrumb">${ld}</script>`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n    ')
+}
+
+/**
  * 路由级 SEO 挂载：title / meta description / canonical / og 四件 + 面包屑 ld+json。
  * 动态路由（/practice-exam/:level/ 等）传 overrides 覆盖文案与实际 path。
  */
 export function useSEO(routeKey: string, overrides?: SeoOverrides): void {
   useEffect(() => {
-    const base = SEO_ROUTES[routeKey] ?? SEO_ROUTES['*']
-    const meta: SeoMeta = {
-      title: overrides?.title ?? base.title,
-      description: overrides?.description ?? base.description,
-      crumbs: 'crumbs' in (overrides ?? {}) ? overrides?.crumbs : base.crumbs,
-    }
-    const path = overrides?.path ?? routeKey
-    const canonical = /^https?:\/\//.test(path) ? path : siteOrigin() + path
+    const seo = resolveSeo(routeKey, overrides)
     /* R17.2：404 页（通配 '*' 且无实际 path 覆盖）不输出 canonical / og:url ——
        否则 '*' 拼进 URL 会被编码成 https://hamfirst.com%2A/（畸形 canonical，
        爬虫会把任意死 URL 归并到它）；搜索引擎本就忽略 404 页 canonical。
        SPA 内由正常页跳到 404 时须把上一页残留的 canonical/og:url 一并摘除。
        同时打 noindex：真 404 状态码（R17.1）落地前服务端仍是 200 软 404，
-       noindex 是软 404 的正确处置；真 404 落地后无害（页本身不再被索引）。 */
+       noindex 是软 404 的正确处置；真 404 落地后无害（页本身不再被索引）。
+       预渲染（R17.3）不走 '*'：entry.tsx 对未命中路由直接抛错，不会落 404 产物。 */
     const isNotFound = routeKey === '*' && !overrides?.path
-    document.title = meta.title
-    upsertMeta('name', 'description', meta.description)
+    document.title = seo.title
+    upsertMeta('name', 'description', seo.description)
     if (isNotFound) {
       removeHead('link[rel="canonical"]')
       removeHead('meta[property="og:url"]')
       upsertSeoRobots('noindex')
     } else {
-      upsertCanonical(canonical)
-      upsertMeta('property', 'og:url', canonical)
+      upsertCanonical(seo.canonical)
+      upsertMeta('property', 'og:url', seo.canonical)
       upsertSeoRobots(null)
     }
-    upsertMeta('property', 'og:title', meta.title)
-    upsertMeta('property', 'og:description', meta.description)
-    upsertMeta('property', 'og:image', siteOrigin() + OG_IMAGE_PATH)
+    upsertMeta('property', 'og:title', seo.title)
+    upsertMeta('property', 'og:description', seo.description)
+    upsertMeta('property', 'og:image', seo.ogImage)
     upsertMeta('property', 'og:type', 'website')
     upsertMeta('property', 'og:site_name', SITE_NAME)
     upsertMeta('name', 'twitter:card', 'summary_large_image')
-    upsertBreadcrumbLd(meta, canonical)
+    upsertBreadcrumbLd({ title: seo.title, description: seo.description, crumbs: seo.crumbs }, seo.canonical)
   }, [routeKey, overrides?.title, overrides?.description, overrides?.path, JSON.stringify(overrides?.crumbs)])
 }
 

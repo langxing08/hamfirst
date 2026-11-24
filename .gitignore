@@ -4,3 +4,10 @@ node_modules/
 data/seed.sql
 *.log
 paypal-plans-*.json
+# R17.3 预渲染 SSR 中间产物（构建后即弃）
+web/.prerender-ssr/
+
+# R17.3：web/dist 为构建产物（vite build + 预渲染），部署目录是 public/（scripts/sync-public.sh 同步），不入库
+web/dist/
+# R17.3 渲染态回归：baseline/ 为「抽掉预渲染页」的对照截图（与 prerender/ 逐字节相同），不入库
+web/screenshots/prerender-regression/baseline/

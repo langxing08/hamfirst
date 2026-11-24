@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""R8.11 全站跳转穷举：收集 src/ 全部内部链接目标 vs main.tsx 路由表，死链必须=0。"""
+"""R8.11 全站跳转穷举：收集 src/ 全部内部链接目标 vs routes.tsx 路由表，死链必须=0。"""
 import re, pathlib, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 src = root / 'src'
 
-main = (src / 'main.tsx').read_text()
+main = (src / 'routes.tsx').read_text()
 routes = set(re.findall(r"path:\s*'([^']+)'", main))
 # 展开 /log/* 通配承接（/log/ 前缀均有 301 → /logbook/）
 routes.add('/log/*')
@@ -27,10 +27,14 @@ def route_match(path: str) -> bool:
 
 links = {}  # href -> [file:line]
 for f in sorted(src.rglob('*')):
-    if f.suffix not in ('.ts', '.tsx') or f.name == 'main.tsx':
+    if f.suffix not in ('.ts', '.tsx') or f.name in ('main.tsx', 'routes.tsx'):
         continue
     for i, line in enumerate(f.read_text().splitlines(), 1):
+        # 预渲染 head 模板（seo.ts renderHeadTags）里的 href="${attr(x)}" 不是站内链接目标
+        line = re.sub(r'"\$\{[^"]*\}"', '"__tmpl__"', line)
         for m in re.finditer(r"""(?<![a-zA-Z])(?:href|to)\s*[=:]\s*\{?\s*["']([^"']+)["']""", line):
+            if m.group(1) == "__tmpl__":
+                continue
             links.setdefault(m.group(1), []).append(f'{f.relative_to(src)}:{i}')
 
 dead = []

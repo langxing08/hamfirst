@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Layout } from '../../components/layout/Layout'
 import { WorkbenchShell } from '../../components/logbook/WorkbenchShell'
 import { QuickEntry } from '../../components/logbook/QuickEntry'
@@ -65,9 +65,15 @@ export function NewEntryPage() {
 
 /** 完整表单（8 核心字段两列网格 + MORE ADIF FIELDS 折叠区） */
 function FullForm({ onAdd }: { onAdd: (e: QsoEntry) => boolean }) {
-  const now = utcNow()
-  const [date, setDate] = useState(now.dateUtc)
-  const [time, setTime] = useState(now.timeUtc)
+  // R17.3 预渲染：日期/时间初始值留空，不在 SSR 产物里烘焙构建时刻（每次 build 都会变、上线后还是旧值）；
+  // 水合后挂载即填当前 UTC（与 reset 行为一致）
+  const [date, setDate] = useState('')
+  const [time, setTime] = useState('')
+  useEffect(() => {
+    const now = utcNow()
+    setDate(now.dateUtc)
+    setTime(now.timeUtc)
+  }, [])
   const call = useImeInput({ clean: (v) => v.toUpperCase() })
   const [freq, setFreq] = useState('')
   const [band, setBand] = useState('')

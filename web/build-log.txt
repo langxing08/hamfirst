@@ -446,3 +446,68 @@ Skill 调用：skill_view(mojie-frontend-redlines)（老板令 11-15）；卡身
 - 证据：~/.hermes/profiles/mojie/cache/scratch/r17_4/（verify.cjs / verify.log / shots/*.jpg+results.json）
 说明：登录态在本地无 Google 凭据，用 route 打桩 /api/auth/session；游客路径全部走真后端真 D1
 部署：未执行（墨帅统一）；staging/生产上线后需按上述路径复验一次
+========================================
+R17.3 全站预渲染（构建期 renderToString，t_94385c20 墨界，2026-11-24）
+========================================
+方案：Vite SSR build（web/scripts/prerender/entry.tsx → web/.prerender-ssr/，构建后即弃）+
+     每路由 renderToString(<StaticRouter><useRoutes(routes)></StaticRouter>) 落
+     dist/<route>/index.html；head = 壳模板去 title/description/canonical + renderHeadTags(resolveSeo(route))
+     （与运行时 useSEO 同源 seo.ts，注入后逐页断言 description/canonical 与 seo 数据逐字相等、title 恰 1 个）；
+     #root 直接嵌正文，浏览器加载后 createRoot 重渲染同一棵树（非 hydrateRoot；JS/CSS 引用不变）。
+     vite-ssg 弃用：与 react-router v6 data router（createBrowserRouter）不兼容且会改架构。
+范围：src/seo/public-routes.generated.ts PUBLIC_ROUTES（60 条 = 与 sitemap 同源）− 客户端重定向 /practice-exam/
+     （Navigate，SSR 出不了正文 → 跳过交壳）= 59 页预渲染；/account/*、/checkout/*、review 私有页不预渲染，走空壳。
+     清单变更（如 R17.2 加 /sitemap/）脚本自动跟随，无需改脚本。
+壳：prerender.mjs 另落 dist/spa-shell.html（vite 原始空 #root 模板）→ sync-public 进 public/；
+     Worker（src/seo/pages.ts）对私有页/404 取壳改取 /spa-shell.html（预渲染后 index.html 已是首页正文，
+     继续取它会让 /account/、404 先吐首页内容+首页 canonical，回退 R17.2「404 不带 canonical」）。
+     public/_headers 加 /spa-shell.html X-Robots-Tag: noindex；直访 /spa-shell.html 被 html_handling 去扩展名
+     307 → /spa-shell → 真 404 noindex（selftest-seo 断言），不会以 200 裸露成空白页。
+Worker 裁决链（pages.ts）：www→apex 301 / /log→/logbook 301 / /llms.txt 404 不变；之后先问资产层
+     env.ASSETS.fetch：预渲染页（<route>/index.html）或 html_handling 规范化 307（/pricing→/pricing/、
+     /index.html→/）原样透传（补 _headers 两条安全头，经绑定取回的响应不套 _headers）；
+     资产层 404 才轮到 SPA_ROUTES 判定 → 空壳 200 / 404+noindex。非路由不接受资产层 200。
+wrangler.toml（三处 assets 段同步）：run_worker_first 从 ["/api/*","/sitemap.xml","/robots.txt"] 改为
+     ["/*", "!/assets/*", "!/fonts/*", "!/brand/*", "!/favicon*", "!/apple-touch-icon.png", "!/og-image.png",
+     "!/indexnow-*", "!/spa-shell.html"]——页面路径先进 Worker（否则 www→apex 301 对已有静态文件的预渲染页失效：
+     资产层先命中不进 Worker），哈希资产/字体/图标走资产层直出（不进 Worker、不计费）。
+     html_handling 未覆盖 → 默认 auto-trailing-slash（实测：/folder→307 /folder/；/folder/→200 folder/index.html；
+     /folder/index.html→307 /folder/）。无尾斜杠形态不产出重复内容，canonical=带尾斜杠。
+产物：scripts/sync-public.sh（rsync -a --delete，排除 404.html/_headers/robots.txt/indexnow-*；同步后自检每条
+     非重定向公开路由在 public/ 有 index.html 且引用的 /assets/* 存在）。web/dist 改为 .gitignore（构建产物不入库，
+     原 79 个误跟踪文件 git rm --cached）；public/ 仍为入库的部署目录（2.2 MB，59 页 7 KB–20 KB）。
+源码拆分：web/src/routes.tsx（路由表唯一真源，main.tsx 与预渲染共用）；seo.ts/main.tsx 拆分；
+     web/src/lib/examSeo.ts（考试页 SEO 覆盖项单源）；logbook QuickEntry/NewEntry 时间初始值改为挂载后
+     useEffect 填当前 UTC（原 useState(utcNow()) 会把构建时刻烘焙进 HTML，每次 build 都变、上线后还是旧时间）。
+构建命令：cd web && npm run build（tsc --noEmit && vite build && node scripts/prerender.mjs）&& npm run sync:public
+验证（全部真实输出，worktree r17.3-prerender rebase 到 master a399421 后重跑）：
+- 根仓 tsc --noEmit: 0 错；web tsc --noEmit: 0 错
+- npm run build: PASS —— vite 156 modules 11.96s；dist/index.html 2.08 kB / css 86.80 kB / js 632.44 kB
+  (gzip 189.70 kB)；[prerender] 59/60 routes (1 redirect skipped: /practice-exam/) · SSR bundle 5455ms ·
+  render+write 1163ms · prerender 总计 6618ms；npm run build 整体 real 52s。59 页全 ok（h1=1；
+  main 可见字符 study 6808–10189 ≥800、工具/法律/定价 375–2583 ≥200）
+- bash scripts/sync-public.sh: sync-public OK — 59 prerendered pages in public/, assets resolve
+- python3 scripts/selftest-prerender.py（起 wrangler dev，curl 级不执行 JS，逐 59 路由）: 16 pass / 0 fail
+  · 每页 200 text/html；title×1 / description×1（≥50 字）/ canonical×1 且 == https://hamfirst.com+自身路径 /
+    og 六件套 / twitter:card / #root 非空 / <main> 内 H1≥1 / 正文阈值 / 恰 1 module script + 1 stylesheet 且存在于 public/assets
+  · ld+json 全部合法；BreadcrumbList 当且仅当 seo.ts 该路由有 crumbs（48 条有），末项==canonical；
+    /legal/faq/ FAQPage；/study/* 15 页 Article+FAQPage（正文 <JsonLd/> 预渲染天然带出）
+  · title 跨路由唯一 / canonical 跨路由唯一
+  · URL 形态 117 探针：无尾斜杠与 /index.html 形态全部 307 到带尾斜杠 canonical
+  · 私有页（/account/、/account/subscription/、/checkout/、review、/practice-exam/）200 且字节==spa-shell.html
+    （不是首页产物）；未知路径 404 + X-Robots-Tag: noindex + 同一空壳；public/account、public/checkout 不存在
+- python3 scripts/selftest-seo.py: 48 pass / 0 fail（含 R17.3 新增：/pricing→307 /pricing/；/index.html→307 /；
+  /spa-shell.html→307→/spa-shell 404 noindex；/og-image.png 资产层直出带 etag；/assets/*.js 带 immutable；
+  worker 透传预渲染页仍带 nosniff+HSTS；www.hamfirst.com/pricing/?utm=1&x=2 → 301 apex 带 query；
+  生成器 freshness git diff 为空——提交后复跑）
+- bash scripts/unit-test.sh: 140 tests / 140 pass / 0 fail
+- python3 scripts/check-links.py: routes=66 internal-link-targets=70 DEAD LINKS=0；HTML sitemap coverage 59 ⊇ 60 ✓
+- python3 scripts/selftest-visual-prerender.py（新脚本，渲染态回归）: 12/12 screenshots identical
+  · 基线 = 同一 Worker+JS，public/ 抽掉全部 59 个预渲染 index.html（= R17.3 前纯 SPA 形态）；对照 = public/ 现状；
+    两侧各起 wrangler dev（8787），headless Chrome 1280×2600 / 390×4200，--virtual-time-budget=8000 等 JS 执行完
+  · 首页 / /practice-exam/technician/ / /calculators/dipole/ / /study/technician/t9-antennas/ / /pricing/ /
+    /account/ × 桌面+390 = 12 张 PNG 逐字节相同（filecmp）；截图非空白（distinct colors 2899–8095）
+  · 截图 JPG 入库 web/screenshots/prerender-regression/prerender/（baseline/ 对照不入库，gitignore）
+- 存量 FAIL（非本卡引入，master 同样 FAIL，R17.2 段已记录）：verify:seo 首页 desc 162>160（老板批文案未动）；
+  check-tokens 禁词 12 处全在 study 文章正文（"dues"/"sign-up"，R12.4 起存量，ts/tsx/html=0）
+- 完整 selftest.sh 链（R8.1 core / tools / billing / logbook / seo / prerender）提交后复跑结果见下一行

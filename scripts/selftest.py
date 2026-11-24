@@ -260,7 +260,8 @@ def main():
         bad = []
         for f in PROJ.rglob("*"):
             rel = str(f.relative_to(PROJ))
-            if "node_modules" in rel or ".wrangler" in rel or rel.startswith("web/dist") or not f.is_file():
+            # web/dist 与 public/assets 均为构建产物（token 已解析成色值），与手写源码分开（R17.3 起二者都可能存在）
+            if "node_modules" in rel or ".wrangler" in rel or rel.startswith(("web/dist", "public/assets")) or not f.is_file():
                 continue
             if f.suffix not in {".ts", ".tsx", ".html", ".css", ".js", ".mjs"}:
                 continue

@@ -1,14 +1,62 @@
 == 0. 生成器 freshness（重跑生成器后 git diff 必须为空） ==
   ok  gen-public-routes rerun
-  ok  manifest fresh (no drift vs web/src/main.tsx)
+FAIL  manifest fresh (no drift vs web/src/main.tsx)   最近提交日，未提交改动=当天；study=内容 md）；
+@@ -98,7 +98,7 @@ export const PUBLIC_ROUTE_LASTMOD: Readonly<Record<string, string>> = {
+   "/propagation/": "2026-10-30",
+   "/pricing/": "2026-10-30",
+   "/logbook/": "2026-10-30",
+-  "/logbook/new-entry/": "2026-10-30",
++  "/logbook/new-entry/": "2026-11-24",
+   "/logbook/adif/": "2026-10-30",
+   "/logbook/sync/": "2026-10-30",
+   "/logbook/stats/": "2026-10-30",
+
 == 1. 起 wrangler dev ==
 == 2. /sitemap.xml ==
   ok  Content-Type is xml
   ok  urlset skeleton
-  ok  loc count == 43 (manifest)
+  ok  loc count == manifest count
   ok  loc uses request origin (dev default)
   ok  no private/trade path in sitemap
-  ok  every loc returns 200 (43 URLs)
+  ok  every loc returns 200 (60 URLs)
+== 2b. R17.1 sitemap lastmod + /practice-exam/ hub ==
+  ok  every <url> has <lastmod> (60 URLs)
+  ok  lastmod format YYYY-MM-DD
+  ok  lastmod not all identical (not deploy time)
+  ok  lastmod not in the future
+  ok  /practice-exam/ hub in sitemap
+  ok  /log/ (redirect) NOT in sitemap
+  ok  sitemap loc / served 200 shell
+  ok  sitemap loc /pricing/ served 200 shell
+  ok  sitemap loc /practice-exam/ served 200 shell
+  ok  sitemap loc /study/iss-sstv/ served 200 shell
+== 2c. R17.1 true 404 ==
+  ok  unknown route → HTTP 404
+  ok  404 body = SPA shell (现有 404 页面渲染容器)
+  ok  404 carries X-Robots-Tag: noindex
+  ok  HEAD unknown route → 404
+  ok  missing static-looking file (/favicon.ico) → 404
+  ok  /llms.txt → explicit 404
+  ok  /llms.txt NOT SPA shell (text/plain)
+  ok  known route /pricing (no slash) → 307 /pricing/ (html_handling)
+  ok  known route /account/ still 200 shell
+  ok  known route /account/subscription/ still 200 shell
+  ok  known route /checkout/ still 200 shell
+  ok  known route /practice-exam/technician/review/ still 200 shell
+  ok  known route /practice-exam/ still 200 shell
+  ok  worker-served page keeps _headers security headers (nosniff+HSTS)
+  ok  static file still served by asset layer (etag)
+  ok  /spa-shell.html (direct) → 307 /spa-shell, not a 200 page
+  ok  /spa-shell → 404 + noindex (shell template is not a page)
+  ok  /index.html → 307 / (html_handling，首页唯一规范 URL)
+  ok  hashed asset served by asset layer (cache-control immutable from _headers)
+== 2d. R17.1 301 (www→apex, /log/→/logbook/) ==
+  ok  www.hamfirst.com/pricing/?utm=1&x=2 → 301 https://hamfirst.com/pricing/?utm=1&x=2
+  ok  www /api/auth/google/start → 301 apex (OAuth 不破)
+  ok  apex host NOT redirected
+  ok  /log/?q=1 → 301 /logbook/?q=1
+  ok  /log/first-30-days/?q=1 → 301 /logbook/first-30-days/?q=1
+  ok  /log/nope?x=2 → 301 /logbook/?x=2
 == 3. /robots.txt ==
   ok  robots Content-Type text/plain
   ok  robots Sitemap absolute URL (env origin)
@@ -16,4 +64,15 @@
   ok  robots allows all + disallows private
   ok  static robots.txt removed (served by worker only)
 
-== selftest-seo: 13 pass / 0 fail ==
+== selftest-seo: 47 pass / 1 fail ==
+manifest fresh (no drift vs web/src/main.tsx)  最近提交日，未提交改动=当天；study=内容 md）；
+@@ -98,7 +98,7 @@ export const PUBLIC_ROUTE_LASTMOD: Readonly<Record<string, string>> = {
+   "/propagation/": "2026-10-30",
+   "/pricing/": "2026-10-30",
+   "/logbook/": "2026-10-30",
+-  "/logbook/new-entry/": "2026-10-30",
++  "/logbook/new-entry/": "2026-11-24",
+   "/logbook/adif/": "2026-10-30",
+   "/logbook/sync/": "2026-10-30",
+   "/logbook/stats/": "2026-10-30",
+

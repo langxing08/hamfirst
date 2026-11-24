@@ -18,5 +18,5 @@
     "noFallthroughCasesInSwitch": true,
     "paths": { "@calc/*": ["../src/calc/*"] }
   },
-  "include": ["src", "../src/calc"]
+  "include": ["src", "scripts/prerender", "../src/calc"]
 }

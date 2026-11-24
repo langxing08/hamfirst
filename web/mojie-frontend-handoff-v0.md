@@ -340,3 +340,71 @@ billing_cycle 与所选周期一致（basic $4.9/$49、pro $9.9/$99），卡支�
 - 遗留试用量：崩溃那次的 anon_devices.trial_used 已置 1（生产库），受影响游客需登录——
   不做数据修复（无 device→人映射），如需可用 `UPDATE anon_devices SET trial_used=0` 整体重置（墨帅裁）。
 - 考试页开始屏 kicker（PRACTICE EXAM / 模式卡 tag）为 R8.10 冻结设计，impeccable 3 项存量未动。
+## A14. R17.3 增量（全站预渲染：59 页构建期落 HTML，爬虫不执行 JS 读到真内容，2026-11-24，t_94385c20）
+
+### 源码
+- web/src/routes.tsx（新）—— 路由表唯一真源，从 main.tsx 提出；main.tsx（createBrowserRouter）与
+  预渲染脚本（StaticRouter + useRoutes）共用同一张表。工具链 gen-public-routes / check-links 改读本文件。
+- web/src/seo.ts —— 拆出纯函数 resolveSeo(routeKey, overrides) + renderHeadTags(seo)：useSEO 运行时与
+  预渲染期 head 同一份数据、同一套拼装规则（curl 取回的 head ≡ 渲染态 head）。
+- web/src/lib/examSeo.ts（新）—— /practice-exam/:level/ 的 title/description/canonical 覆盖项单源。
+- web/scripts/prerender.mjs（新）+ web/scripts/prerender/entry.tsx（新）—— 构建第 3 步：Vite SSR build
+  → 逐路由 renderToString → dist/<route>/index.html；另落 dist/spa-shell.html（空 #root 模板）。
+  每页注入后断言 description/canonical 与 seo 数据逐字相等、title 恰 1 个、H1 恰 1、正文阈值（study≥800/其余≥200），
+  任一失败 build 非 0 退出。
+- web/src/components/logbook/QuickEntry.tsx、web/src/pages/logbook/NewEntryPage.tsx —— 时间/日期初始值改为
+  挂载后 useEffect 填当前 UTC（不在 HTML 里烘焙构建时刻）。
+- scripts/sync-public.sh（新）—— web/dist → public/（rsync --delete，排除 404.html/_headers/robots.txt/indexnow-*）
+  + 自检；scripts/selftest-prerender.py（新，curl 级逐路由断言）；scripts/selftest-visual-prerender.py
+  （新，预渲染 vs 纯壳 渲染态像素回归）；scripts/selftest-seo.py 增 R17.3 断言；scripts/selftest.sh 链入 prerender。
+- 根仓 src/seo/pages.ts（墨枢 R17.1 模块，本卡改裁决链）—— 页面路径先进 Worker：www→apex 301 / /log→/logbook 301 /
+  /llms.txt 404 优先，之后先问资产层（预渲染页 / html_handling 规范化 307 透传 + 补安全头），资产层 404 才
+  SPA_ROUTES → 空壳 200 / 404+noindex；壳改取 /spa-shell.html。wrangler.toml 三处 assets 段 run_worker_first
+  改 "/*" 减静态资源（!assets/fonts/brand/favicon/apple-touch/og-image/indexnow/spa-shell）。
+  public/_headers 加 /spa-shell.html noindex。
+- .gitignore：web/dist/ 不再入库（原 79 个误跟踪文件移除）；public/ 仍为入库的部署目录（已含 59 页产物）。
+
+### 构建与部署流（变更）
+```bash
+cd /root/projects/hamfirst/web
+npm run build          # tsc --noEmit && vite build && node scripts/prerender.mjs（实测 ~52s，预渲染 ~6.6s）
+npm run sync:public    # dist → ../public（部署目录；自检 59 页 + 资产可解析）
+cd .. && bash scripts/selftest.sh   # 全链（含 selftest-prerender 16 断言 + selftest-seo 48 断言）
+# 部署仍由墨帅统一从仓库根 wrangler deploy（public/ 已是预渲染产物，无新步骤）
+```
+本地预览：`wrangler dev --port 8787`（根仓）= 线上形态（Worker 裁决 + 预渲染页 + 307 规范化）；
+`npm run preview`（vite 5181）只是纯静态，无 Worker 裁决、无 /api，不作验收依据。
+
+### 路由（数量不变；形态变更）
+- 59 条公开路由现为真实 HTML 文件 public/<route>/index.html（首页 public/index.html）：<title>/description/
+  canonical/og 六件套/twitter:card/ld+json + H1 + 正文全部在 curl 原始 HTML 中。
+- /practice-exam/（Navigate → technician）、/account/*、/checkout/*、/practice-exam/:level/review/ 不预渲染，
+  仍回空壳（public/spa-shell.html，字节级断言不是首页产物）。
+- 未匹配路径：无产物 → Worker 真 404 + noindex + 空壳（R17.1 语义不变）。
+- 法律页 /legal/{about,contact,disclaimers,faq,privacy,terms}/ 各自独立 index.html（不再是 SPA fallback 200），
+  条款文字零改动。
+- URL 形态（Workers html_handling 默认 auto-trailing-slash，117 探针实测）：/pricing → 307 /pricing/；
+  /pricing/index.html → 307 /pricing/；/index.html → 307 /。canonical 统一带尾斜杠，无重复内容形态。
+
+### 静态资源 / robots / sitemap
+- JS/CSS 引用不变（/assets/index-<hash>.js|css，每页恰 1+1，selftest 断言存在于 public/assets）；
+  字体/图标/og 图自托管不变；spa-shell.html 与 assets 一样走资产层直出（不进 Worker）。
+- robots.txt / sitemap.xml 仍由 Worker 生成（run_worker_first "/*" 覆盖），selftest-seo 全过。
+
+### R17.3 验证
+见 build-log.txt「R17.3」段：typecheck 0 错、build PASS（59/60，1 重定向跳过）、sync-public OK、
+selftest-prerender 16/16、selftest-seo 48/48、单测 140/140、check-links DEAD=0、渲染态回归 12/12 截图逐字节相同
+（6 页 × 1280/390，基线=抽掉预渲染页的纯 SPA）。截图：web/screenshots/prerender-regression/prerender/*.jpg。
+
+### 遗留/移交
+- 部署：墨帅统一执行（本卡只 commit+push 到 master，未部署）。上线后 curl 复验清单：任一深链（如
+  curl -s https://hamfirst.com/study/iss-sstv/ | grep -c '<h1'）≥1 且含 ld+json；curl -I /pricing 无尾斜杠 307；
+  /account/ 与 404 不含 <h1；www → apex 301 对 /pricing/ 仍生效。
+- 计费提示：页面路径现在都进 Worker（每个 HTML 请求计 1 次 Worker 请求；静态资产经 ASSETS 绑定取回不计
+  静态请求费）。Workers Static Assets 本身免费，增量只是 Worker 请求数——按当前流量可忽略，列此备查。
+- 存量 FAIL 两项未动（master 同样 FAIL，R17.2 段已记）：verify:seo 首页 desc 162>160；check-tokens 禁词在
+  study 文章正文（"dues"/"sign-up"）→ 墨帅裁。
+- 预渲染是 createRoot 重渲染而非 hydrateRoot：JS 执行前首屏是构建期静态 HTML（未登录空态），执行后由
+  React 接管——与 R17.3 前行为一致（12 张截图逐字节相同）；登录态页面（logbook 有数据、account）本就不预渲染。
+- 新增公开路由只需进 routes.tsx + seo.ts，gen-public-routes 重跑后预渲染/sitemap/HTML 目录页自动跟随；
+  客户端重定向路由（Navigate）自动跳过；页面组件若在首次 render 读 window/构建时刻，预渲染会报错 fail-fast。

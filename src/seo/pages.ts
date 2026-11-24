@@ -2,8 +2,10 @@
  * R17.1 SEO P0 后端：非 /api/* 页面路由的 Worker 侧裁决（真 404 / 规范域名 301 / 旧路由 301）
  * 真源：R17.1 任务卡 ｜ moyin-seo-geo-audit-v2.md P0-1/P0-2/P0-5
  *
- * 生效前提：wrangler [assets] not_found_handling = "none" —— 命中静态文件由资产层直接回（不进 Worker、
- * 不计费），未命中（SPA 深链/死链）才进本模块。此前 "single-page-application" 让任何死链回 200 壳（软 404）。
+ * 生效前提：wrangler [assets] not_found_handling = "none" + run_worker_first = ["/*", "!<静态资源>…"]——
+ * 页面路径一律先进本模块（R17.3 预渲染后 /pricing/ 等已有静态文件，若资产层先命中，www→apex 301
+ * 对这些页会失效）；哈希资产/字体/图标等静态资源走资产层直出（不进 Worker、不计费）。
+ * 此前 "single-page-application" 让任何死链回 200 壳（软 404）。
  *
  * 裁决顺序：
  *   1. www.<host> → https://<host> + 原 path + 原 query（301；/api/* 含 OAuth 回调一并跳——从 www 发起的
@@ -11,8 +13,10 @@
  *   2. /log、/log/、/log/<sub> → /logbook/…（301，query 保留；子路径映射到存在的 /logbook/<sub>/，
  *      不存在的子路径回 /logbook/ —— 与路由表 Navigate 语义一致）
  *   3. /llms.txt → 404 text/plain（不建真 llms.txt——老板已拍板；也不回 SPA 壳）
- *   4. 命中 SPA_ROUTES（路由表全量，含私有/重定向/:level 展开；容忍无尾斜杠）→ SPA 壳 200
- *   5. 其余 → 404 状态码 + SPA 壳（浏览器端渲染现有 NotFoundPage）+ X-Robots-Tag: noindex
+ *   4. 先问资产层：预渲染页（R17.3 build 时落盘的 <route>/index.html）或 html_handling 的规范化 307
+ *      （/pricing → /pricing/、/index.html → /）原样返回；非路由不接受资产层 200；资产层 404 才落到 5/6
+ *   5. 命中 SPA_ROUTES（路由表全量，含私有/重定向/:level 展开；容忍无尾斜杠）→ SPA 壳 200
+ *   6. 其余 → 404 状态码 + SPA 壳（浏览器端渲染现有 NotFoundPage）+ X-Robots-Tag: noindex
  *
  * resolvePage 为纯函数（单测直测）；handlePage 负责取壳与响应头。
  */
@@ -61,15 +65,25 @@ export function canonicalHostRedirect(url: URL): string | null {
 }
 
 async function spaShell(request: Request, env: Env, status: 200 | 404): Promise<Response> {
-  // 取壳：显式请求 /index.html（原请求是未命中路径，直接透传会再次落到 not_found_handling）
-  const shellUrl = new URL("/index.html", request.url);
+  // 取壳：显式请求静态文件（原请求是未命中路径，直接透传会再次落到 not_found_handling）。
+  // R17.3 预渲染后 /index.html 已是首页正文（带首页 head），不能再当壳用——否则 /account/、
+  // /checkout/ 与 404 响应会先吐出首页内容 + 首页 canonical（R17.2「404 不带 canonical」回退）。
+  // 壳 = web/scripts/prerender.mjs 落盘的空 #root 模板 public/spa-shell.html（随 sync-public 进 public/）。
+  const shellUrl = new URL("/spa-shell.html", request.url);
   const shellReq = new Request(shellUrl, { method: request.method === "HEAD" ? "HEAD" : "GET" });
   const res = await env.ASSETS.fetch(shellReq);
+  return withAssetHeaders(res, status, status === 404 ? "noindex" : null);
+}
+
+/**
+ * 经 ASSETS 绑定取回的响应不再套 public/_headers（仅资产层直出生效）→ 在此补齐 _headers /* 的两条安全头，契约不变。
+ * noindex 仅 404 壳需要（R17.1）；200 壳/预渲染页的头与资产层直出保持一致。
+ */
+function withAssetHeaders(res: Response, status: number, robots: string | null): Response {
   const headers = new Headers(res.headers);
-  // 经 ASSETS 绑定取回的响应不再套 public/_headers（仅资产层直出生效）→ 在此补齐 _headers /* 的两条安全头，契约不变
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
-  if (status === 404) headers.set("X-Robots-Tag", "noindex");
+  if (robots) headers.set("X-Robots-Tag", robots);
   return new Response(res.body, { status, headers });
 }
 
@@ -84,9 +98,18 @@ export async function handlePage(request: Request, env: Env): Promise<Response> 
         status: 404,
         headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex" },
       });
-    case "not-found":
-      return await spaShell(request, env, 404);
-    default:
-      return await spaShell(request, env, 200);
   }
+  // R17.3：页面路径先进 Worker（run_worker_first "/*"），所以要先问资产层——命中的是预渲染页
+  // （<route>/index.html，带完整 head/canonical/JSON-LD）或 html_handling 的斜杠规范化 307（/pricing → /pricing/），
+  // 原样返回；资产层 404（not_found_handling = "none"）才轮到壳/真 404。
+  const asset = await env.ASSETS.fetch(request);
+  if (asset.status !== 404) {
+    // 非路由只接受资产层的规范化 307（/index.html → /）；200 一律不认——否则 /spa-shell 这类
+    // html_handling 补扩展名命中的模板文件会以 200 裸露成空白页（软 404）。
+    if (d.kind === "shell" || (asset.status >= 300 && asset.status < 400)) {
+      return withAssetHeaders(asset, asset.status, null);
+    }
+  }
+  if (d.kind === "not-found") return await spaShell(request, env, 404);
+  return await spaShell(request, env, 200);
 }

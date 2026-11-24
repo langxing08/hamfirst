@@ -14,3 +14,5 @@ echo "== selftest (R8.7 logbook) =="
 python3 scripts/selftest-logbook.py 2>&1 | tee selftest-logbook-last.log
 echo "== selftest (R9.2 seo: sitemap+robots) =="
 python3 scripts/selftest-seo.py 2>&1 | tee selftest-seo-last.log
+echo "== selftest (R17.3 prerender: 逐路由原始 HTML) =="
+python3 scripts/selftest-prerender.py 2>&1 | tee selftest-prerender-last.log

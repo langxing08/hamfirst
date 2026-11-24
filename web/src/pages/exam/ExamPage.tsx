@@ -12,6 +12,7 @@ import {
   type ExamLevel,
 } from '../../data/exams'
 import { useSEO } from '../../seo'
+import { examSeoOverrides } from '../../lib/examSeo'
 import { fetchSessionState, SIGNIN_URL, type SessionState } from '../../lib/session'
 import {
   answerQuestion,
@@ -62,13 +63,13 @@ export function ExamPage() {
   const chapterParam = searchParams.get('chapter')
   const focusChapter =
     chapterParam && def.chapters.some((c) => c.code === chapterParam) ? chapterParam : null
-  useSEO('/practice-exam/:level/', {
-    path: `/practice-exam/${level}/`,
-    title: `${def.h1} — Real FCC Questions | HamFirst`,
-    description: `Take a full ${def.label.toLowerCase()} license practice exam built from the current NCVEC question pool — timed, instantly scored, with review of every question.`,
-  })
+  useSEO('/practice-exam/:level/', examSeoOverrides(level))
 
-  const [session, setSession] = useState<SessionState>({ kind: 'loading' })
+  // R17.3：构建期预渲染（无 window）按游客态出首屏——H1/章节卡/说明文案进静态 HTML；
+  // 浏览器运行时仍从 loading 起，挂载后 /api/auth/session 回填真实登录态（行为不变）。
+  const [session, setSession] = useState<SessionState>({
+    kind: typeof window === 'undefined' ? 'guest' : 'loading',
+  })
   const [phase, setPhase] = useState<Phase>('start')
   const [wall, setWall] = useState(false)
   const [exam, setExam] = useState<ExamSession | null>(null)

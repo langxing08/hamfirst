@@ -4,6 +4,7 @@ import { Layout } from '../../components/layout/Layout'
 import { Button } from '../../components/ui/Button'
 import { LEVEL_DEFS, chapterOf, findChapter, isExamLevel, type ExamLevel } from '../../data/exams'
 import { useSEO } from '../../seo'
+import { examReviewSeoOverrides } from '../../lib/examSeo'
 import { SIGNIN_URL } from '../../lib/session'
 import { getReview, type ReviewResult } from '../../lib/examApi'
 
@@ -25,10 +26,7 @@ export function ExamReviewPage() {
   const def = LEVEL_DEFS[level]
   const [params] = useSearchParams()
   const examId = params.get('exam_id')
-  useSEO('/practice-exam/:level/review/', {
-    path: `/practice-exam/${level}/review/`,
-    title: `${def.label} Exam Review | HamFirst`,
-  })
+  useSEO('/practice-exam/:level/review/', examReviewSeoOverrides(level))
 
   const [state, setState] = useState<
     | { kind: 'loading' }
