@@ -11,6 +11,13 @@
 export type Cycle = 'monthly' | 'yearly'
 export type Tier = 'basic' | 'pro'
 
+/**
+ * 未上线功能的统一标注 —— 全站单一真源（R17.6，墨策 P1-1）。
+ * 定价卡 / 首页旅程与工具格 / 日志工作台 一律引用本常量，禁止各处手写。
+ * 写法锁定小写 coming soon（墨账定价文案 v3 R2）。
+ */
+export const COMING_SOON = 'coming soon'
+
 export interface PriceLine {
   /** 大字价格，如 $49 */
   value: string
@@ -78,8 +85,8 @@ export const PLAN_CARDS: PlanCardData[] = [
     features: [
       'Everything in Free',
       'Deep explanations, no monthly cap',
-      'Missed-question loop and a 14-day plan that ends on exam day',
-      'Bookmarks and streaks synced across your devices',
+      `Missed-question loop and a 14-day plan that ends on exam day — ${COMING_SOON}`,
+      `Bookmarks and streaks synced across your devices — ${COMING_SOON}`,
       'Printable cut-lists, batch runs, saved builds',
       'Custom CW strings at every speed, with stats',
       'Full frequency views, ready to print',
@@ -99,9 +106,9 @@ export const PLAN_CARDS: PlanCardData[] = [
       'RF compliance reports, ready to export',
       'Feedline planning that keeps your signal out of the coax',
       'Morse poster PDF (US Letter + A4) — print it, hang it.',
-      'Logbook workbench — coming soon',
-      'Sync LoTW, QRZ, eQSL and ClubLog — coming soon.',
-      'Voice logging, 60 min/month — coming soon',
+      `Logbook workbench — ${COMING_SOON}`,
+      `Sync LoTW, QRZ, eQSL and ClubLog — ${COMING_SOON}.`,
+      `Voice logging, 60 min/month — ${COMING_SOON}`,
     ],
   },
 ]

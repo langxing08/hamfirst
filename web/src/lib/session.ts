@@ -84,6 +84,37 @@ export async function patchMe(
   }
 }
 
+/* ---------- Waitlist（未上线功能「Notify me」邮箱收集，R17.6） ---------- */
+
+/** 与后端 src/waitlist.ts 的 source 枚举逐字一致；多出的值后端回 400 SOURCE_INVALID */
+export type WaitlistSource = 'exam_result' | 'log_placeholder' | 'journey'
+
+/** 与后端 EMAIL_RE 同口径（简化 RFC 正则） */
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/**
+ * POST /api/waitlist {email, source}——首次 201 / 重复 200（库级幂等，响应体一致）。
+ * 失败回后端错误码：EMAIL_INVALID / SOURCE_INVALID / RATE_LIMITED / CSRF_REJECTED；
+ * 静态预览无后端或断网回 NETWORK。调用方必须据 ok 分支，失败不得假装成功。
+ */
+export async function joinWaitlist(
+  email: string,
+  source: WaitlistSource,
+): Promise<{ ok: true } | { ok: false; code: string }> {
+  try {
+    const res = await fetch('/api/waitlist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim(), source }),
+    })
+    if (res.ok) return { ok: true }
+    const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null
+    return { ok: false, code: body?.error?.code ?? 'REQUEST_FAILED' }
+  } catch {
+    return { ok: false, code: 'NETWORK' }
+  }
+}
+
 export interface CheckoutResult {
   checkout_url: string
 }

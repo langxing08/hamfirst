@@ -1,8 +1,10 @@
+import { COMING_SOON } from '../../data/pricing'
+
 const CELLS = [
   { title: 'Calculators', sub: 'Dipole, EFHW, coax loss & more', href: '/calculators/' },
   { title: 'Frequencies', sub: '2m · 70cm · NOAA · ISS', href: '/ham-radio/frequencies/' },
   { title: 'Band plan', sub: 'US allocations, printable', href: '/ham-radio/band-plan/' },
-  { title: 'Logbook', sub: 'LoTW · QRZ sync, coming', href: '/logbook/' },
+  { title: 'Logbook', sub: `LoTW · QRZ sync — ${COMING_SOON}`, href: '/logbook/' },
 ]
 
 /** Operators' toolkit 四格（v8 终稿） */

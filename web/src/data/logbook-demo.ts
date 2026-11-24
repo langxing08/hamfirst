@@ -6,6 +6,7 @@
  * 统计/奖状数字为冻结 mock（本地计算管线随 R8.7 API 接入替换）。
  */
 import { newId, type QsoEntry } from '../lib/logbook'
+import { COMING_SOON } from './pricing'
 
 /** lb2-1 冻结 6 行样例（RECENT QSOS 表） */
 export const SAMPLE_QSOS: Omit<QsoEntry, 'id'>[] = [
@@ -158,10 +159,13 @@ export const AWARDS_MOCK = [
   { name: 'POTA', done: 6, total: 20, line: 'PARKS ACTIVATED' },
 ]
 
-/** 免费层入口卡（统计页+奖状页共用，逐字冻结） */
+/**
+ * 云日志说明（统计页+奖状页共用）。
+ * R17.6：首句为冻结文案逐字保留；原 cta「SEE THE CLOUD LOGBOOK」→ /pricing/ 指向未上线功能，
+ * 已下线改 Notify me，尾缀 coming soon 引用单一真源。
+ */
 export const CLOUD_ENTRY_COPY = {
-  body: 'The local logbook keeps the list. Maps, bands and DXCC progress come with the cloud logbook.',
-  cta: 'SEE THE CLOUD LOGBOOK',
+  body: `The local logbook keeps the list. Maps, bands and DXCC progress come with the cloud logbook — ${COMING_SOON}.`,
 }
 
 /** First-30-Days 周里程碑与任务（lb2-13/14 冻结 + PRD §3.3 Week1 清单级） */

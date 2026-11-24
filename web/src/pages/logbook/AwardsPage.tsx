@@ -8,12 +8,13 @@ import { useSEO } from '../../seo'
  * 奖状架 AWARDS（lb2-11/12）：三奖状行（名称 mono+计数行+进度条）。
  * 分子分母为冻结 mock；本地计算（从日志行推导 WAS/DXCC 进度）随
  * R8.7 API 的实体/州解析接入替换。
+ * R17.6：云日志未上线 → 页顶 SAMPLE PREVIEW 标注（壳 preview），入口按钮改 Notify me。
  */
 export function AwardsPage() {
   useSEO('/logbook/awards/')
   return (
     <Layout>
-      <WorkbenchShell title="Progress on the wall." current="/logbook/awards/">
+      <WorkbenchShell title="Progress on the wall." current="/logbook/awards/" preview>
         <section className="card card__pad lb-awards" aria-label="Awards">
           {AWARDS_MOCK.map((a) => (
             <div className="lb-award" key={a.name}>

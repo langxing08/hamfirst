@@ -101,3 +101,45 @@
 }
 .input::placeholder { color: var(--color-muted); }
 .input:focus { outline: 2px solid var(--color-primary); outline-offset: -1px; }
+
+/* ---- Notify me（未上线功能邮箱收集，R17.6）：色值只走 tokens ---- */
+.notify {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+}
+.notify__lead {
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.6;
+}
+.notify__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+}
+.notify__input {
+  flex: 1 1 13rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  padding: 10px 12px;
+}
+.notify__btn {
+  font-size: 0.875rem;
+  padding: 10px 18px;
+  flex: 0 0 auto;
+}
+.notify__btn:disabled { opacity: 0.6; cursor: progress; }
+.notify__error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-error);
+}
+.notify__done {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-success);
+}

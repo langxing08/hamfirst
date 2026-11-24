@@ -4,6 +4,8 @@ import { WorkbenchShell } from '../../components/logbook/WorkbenchShell'
 import { QuickEntry } from '../../components/logbook/QuickEntry'
 import { useLogbook } from '../../components/logbook/useLogbook'
 import { TierBadge } from '../../components/ui/Tools'
+import { NotifyMe } from '../../components/ui/NotifyMe'
+import { COMING_SOON } from '../../data/pricing'
 import { useImeInput } from '../../lib/ime'
 import {
   bandFromFreq,
@@ -25,7 +27,7 @@ const BANDS = ['160m', '80m', '60m', '40m', '30m', '20m', '17m', '15m', '12m', '
 
 /**
  * 录入三式 NEW ENTRY（lb2-3/4）：FULL FORM / QUICK LINE / VOICE LOGGING [PRO]。
- * Save QSO=回 OVERVIEW（列表顶新行）；语音速记=PRO 徽标贴控件，mock 可演示。
+ * Save QSO=回 OVERVIEW（列表顶新行）；语音速记=未上线说明卡+Notify me（R17.6，假演示已下线）。
  */
 export function NewEntryPage() {
   useSEO('/logbook/new-entry/')
@@ -57,7 +59,7 @@ export function NewEntryPage() {
             <QuickEntry onAdd={add} />
           </div>
         ) : null}
-        {mode === 'voice' ? <VoiceDemo onAdd={add} /> : null}
+        {mode === 'voice' ? <VoiceComingSoon /> : null}
       </WorkbenchShell>
     </Layout>
   )
@@ -213,101 +215,44 @@ function FullForm({ onAdd }: { onAdd: (e: QsoEntry) => boolean }) {
       <aside className="card card__pad lb-voice-card" aria-label="Voice logging">
         <h2 className="lb-panel-tag mono">VOICE LOGGING</h2>
         <p className="lb-voice-card__body">
-          Speak the contact while it is fresh. We turn the recording into a draft QSO — you review it,
-          confirm it, and it is in the log.
+          Speak the contact while it is fresh. We turn the recording into a draft QSO for you to
+          review and confirm.
         </p>
-        <p className="lb-voice-card__quota mono">60 MINUTES A MONTH</p>
-        <a className="btn btn--outline" href="/pricing/">
-          TRY VOICE LOGGING <TierBadge tier="PRO" />
-        </a>
+        <p className="lb-voice-card__quota mono">
+          {COMING_SOON.toUpperCase()} · 60 MINUTES A MONTH
+        </p>
+        <NotifyMe
+          source="log_placeholder"
+          label="NOTIFY ME"
+          lead="Leave your email and we'll tell you when voice logging ships."
+        />
       </aside>
     </div>
   )
 }
 
-/** 语音速记 mock 演示（PRO 徽标已贴切换段；真实录音随 PRO/后端上线） */
-function VoiceDemo({ onAdd }: { onAdd: (e: QsoEntry) => boolean }) {
-  const [phase, setPhase] = useState<'idle' | 'listening' | 'draft'>('idle')
-  const [draft, setDraft] = useState<QsoEntry | null>(null)
-  const [confirmed, setConfirmed] = useState(false)
-
-  const listen = () => {
-    setPhase('listening')
-    setConfirmed(false)
-    window.setTimeout(() => {
-      const now = utcNow()
-      setDraft({
-        id: newId(),
-        dateUtc: now.dateUtc,
-        timeUtc: now.timeUtc,
-        call: 'K5DBC',
-        freqMhz: '14.074',
-        band: '20m',
-        mode: 'SSB',
-        rstSent: '59',
-        rstRcvd: '57',
-        source: 'VOICE',
-      })
-      setPhase('draft')
-    }, 1200)
-  }
-
+/**
+ * 语音速记（R17.6 下线假演示）：原 VoiceDemo 是 1.2 秒定时器 + 写死 K5DBC 的假草稿，
+ * 「RECORD A CONTACT → CONFIRM ✓ SEE IT IN THE LOG」会把假通联写进用户本地日志。
+ * 现改为未上线说明卡（口径=定价卡「Voice logging, 60 min/month — coming soon」）+ Notify me。
+ * 同页侧栏卡同口径，保证任一模式下同屏只有一个 Notify me。
+ */
+function VoiceComingSoon() {
   return (
-    <div className="card card__pad lb-voice-demo">
-      <p className="lb-panel-tag mono">VOICE LOGGING</p>
-      {phase === 'idle' ? (
-        <>
-          <p className="lb-voice-demo__body">
-            Speak the contact while it is fresh. We turn the recording into a draft QSO — you review
-            it, confirm it, and it is in the log.
-          </p>
-          <p className="lb-voice-card__quota mono">60 MINUTES A MONTH</p>
-          <button type="button" className="btn btn--primary" onClick={listen}>
-            RECORD A CONTACT
-          </button>
-        </>
-      ) : null}
-      {phase === 'listening' ? <p className="lb-voice-demo__state mono">LISTENING…</p> : null}
-      {phase === 'draft' && draft ? (
-        confirmed ? (
-          <p className="lb-voice-demo__state mono">
-            CONFIRMED ✓ <a className="lb-link" href="/logbook/">SEE IT IN THE LOG →</a>
-          </p>
-        ) : (
-          <>
-            <p className="lb-panel-tag mono">DRAFT QSO</p>
-            <ul className="lb-voice-demo__fields mono">
-              <li>CALL {draft.call}</li>
-              <li>FREQ (MHZ) {draft.freqMhz}</li>
-              <li>BAND {draft.band}</li>
-              <li>MODE {draft.mode}</li>
-              <li>TIME (UTC) {draft.timeUtc}</li>
-              <li>RST {draft.rstSent} {draft.rstRcvd}</li>
-            </ul>
-            <div className="lb-form__actions">
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={() => {
-                  if (onAdd(draft)) setConfirmed(true)
-                }}
-              >
-                CONFIRM
-              </button>
-              <button
-                type="button"
-                className="btn btn--outline"
-                onClick={() => {
-                  setDraft(null)
-                  setPhase('idle')
-                }}
-              >
-                DISCARD
-              </button>
-            </div>
-          </>
-        )
-      ) : null}
+    <div className="card card__pad lb-voice-card">
+      <h2 className="lb-panel-tag mono">VOICE LOGGING</h2>
+      <p className="lb-voice-card__body">
+        Speak the contact while it is fresh. We turn the recording into a draft QSO for you to
+        review and confirm.
+      </p>
+      <p className="lb-voice-card__quota mono">
+        {COMING_SOON.toUpperCase()} · 60 MINUTES A MONTH
+      </p>
+      <NotifyMe
+        source="log_placeholder"
+        label="NOTIFY ME"
+        lead="Leave your email and we'll tell you when voice logging ships."
+      />
     </div>
   )
 }

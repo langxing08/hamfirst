@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { COMING_SOON } from '../../data/pricing'
 import { TierBadge } from '../ui/Tools'
 
 /**
@@ -20,11 +21,17 @@ export const WB_NAV: { label: string; href: string; pro?: boolean }[] = [
 export function WorkbenchShell({
   title,
   current,
+  preview = false,
   children,
 }: {
   title: string
   /** 当前工作台路由（与 WB_NAV.href 精确匹配） */
   current: string
+  /**
+   * true=本页内容为示例数据（云日志未上线前的占位），页顶常驻「SAMPLE PREVIEW」标注。
+   * R17.6：此前 Sync/Stats/Awards 三页 mock 数字无任何标注，对持证用户等于假数据。
+   */
+  preview?: boolean
   children: ReactNode
 }) {
   return (
@@ -65,7 +72,15 @@ export function WorkbenchShell({
           ))}
         </nav>
 
-        <div className="wb-body">{children}</div>
+        <div className="wb-body">
+          {preview ? (
+            <p className="lb-preview" role="note">
+              <span className="lb-preview__tag mono">SAMPLE PREVIEW</span>
+              Sample data, not your log. Cloud stats, awards and sync — {COMING_SOON}.
+            </p>
+          ) : null}
+          {children}
+        </div>
       </div>
     </div>
   )

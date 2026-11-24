@@ -1,3 +1,5 @@
+import { COMING_SOON } from '../../data/pricing'
+
 const STEPS: { n: string; title: string; body: string; entry?: { label: string; href: string } }[] = [
   {
     n: 'Step 1 · Curious',
@@ -17,12 +19,12 @@ const STEPS: { n: string; title: string; body: string; entry?: { label: string; 
   {
     n: 'Step 4 · Logging',
     title: 'Log it once',
-    body: 'One logbook, synced to LoTW and QRZ.',
+    body: `One logbook — LoTW and QRZ sync ${COMING_SOON}.`,
   },
   {
     n: 'Step 5 · DX',
     title: 'Chase the rare ones',
-    body: 'DXCC and WAS progress.',
+    body: `DXCC and WAS progress — ${COMING_SOON}.`,
   },
 ]
 

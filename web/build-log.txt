@@ -522,3 +522,17 @@ wrangler.toml（三处 assets 段同步）：run_worker_first 从 ["/api/*","/si
   selftest-seo 47/48（唯一 FAIL=生成器 freshness，提交后复跑）；check-links DEAD=0 + HTML 目录页 59 ⊇ 60；
   verify:seo 存量 1 FAIL（首页 desc 162）；渲染态回归结果见下一行
 - 渲染态回归（rebase 后，ExamPage 已含 R17.4）：selftest-visual-prerender 12/12 截图逐字节相同（6 页 × 1280/390）
+
+==== R17.6 增量（2026-11-25，t_4b218168；rebase 到 2ed1928 R17.3 预渲染后重建）====
+- 源码：19 文件（web/src 14 改 + NotifyMe.tsx 新；tests 2 新 + 1 改；src/seo/public-routes.generated.ts lastmod 刷新）。
+- 根仓：npm run typecheck 0 错；bash scripts/unit-test.sh 162/162（一次 161/162 瞬时，复跑 162/162 ×2）。
+- web：npm run build PASS（tsc 0 错；vite 5.28s；index.html 2.08 kB / css index-B8O1MyJb.css 87.49 kB / js index-DVDUnTf1.js 632.38 kB gzip 189.75；
+  prerender 59/60 · SSR bundle 2470ms · total 2923ms）；npm run sync:public OK 59 页。
+- 门禁：check-tokens 色值 0（禁词存量 12 处 study 正文）；check-links DEAD=0；verify:seo 存量 1 FAIL（首页 desc 162）；
+  impeccable regex 0、URL 7 页仅存量项（pricing em-dash advisory 7→9，「— coming soon」为锁定格式）。
+- selftest.sh：core 56/56 · tools 46/46 · billing 87/87 · logbook 63/63 · prerender 16/16 · seo 47/48（FAIL=生成器 freshness，
+  manifest lastmod 已随本提交，提交后复跑）；visual-prerender 12/12 截图逐字节相同。
+- 真实浏览器 80/80（wrangler dev 真后端真 D1，1440/390）：三页 SAMPLE PREVIEW + 唯一 Notify me + 0 /pricing/；Notify me 201 落库
+  （D1 回读 4 行 source 正确）/ 200 幂等 / 429 频控文案 / 非法邮箱零请求 / 无后端报错不假装成功；语音假演示清零且不写本地日志；
+  ?demo= 生产忽略 DEV 生效；首页/定价新口径；考试结果页游客邮箱条 source=exam_result、登录态不出。
+- Lighthouse（lab）：a11y 95–100（new-entry 唯一 FAIL=存量 tablist 结构）；LCP 0.4–1.5s 桌面；CLS ≤0.013，exam 落地页 0.46–0.54 存量。

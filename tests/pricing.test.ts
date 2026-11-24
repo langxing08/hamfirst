@@ -62,8 +62,8 @@ test("卡内权益清单逐字抽核（v3 §6 条目）", () => {
   assert.deepEqual(basic.features, [
     "Everything in Free",
     "Deep explanations, no monthly cap",
-    "Missed-question loop and a 14-day plan that ends on exam day",
-    "Bookmarks and streaks synced across your devices",
+    "Missed-question loop and a 14-day plan that ends on exam day — coming soon",
+    "Bookmarks and streaks synced across your devices — coming soon",
     "Printable cut-lists, batch runs, saved builds",
     "Custom CW strings at every speed, with stats",
     "Full frequency views, ready to print",

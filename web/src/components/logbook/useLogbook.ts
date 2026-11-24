@@ -12,12 +12,16 @@ import { fullEntries, sampleEntries } from '../../data/logbook-demo'
 /**
  * 本地日志 hook（localStorage 优先）。
  * ?demo=seed|full|empty 仅用于冻结组态截图/演示，不影响真实首访（空态）。
+ * R17.6：该参数曾在生产构建同样生效——任何人在 URL 加 ?demo=empty 即可清空本地日志、
+ * ?demo=full 覆盖为假数据。现仅在开发构建（import.meta.env.DEV）生效，生产忽略。
  */
+const DEV = import.meta.env?.DEV === true
+
 export function useLogbook(demo = true) {
   const [entries, setEntries] = useState<QsoEntry[]>(() => loadEntries())
 
   useEffect(() => {
-    if (!demo) return
+    if (!demo || !DEV) return
     const kind = new URLSearchParams(window.location.search).get('demo')
     if (kind === 'seed') {
       const rows = sampleEntries()

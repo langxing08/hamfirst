@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { Button } from '../../components/ui/Button'
+import { NotifyMe } from '../../components/ui/NotifyMe'
 import {
   EXAM_LEVELS,
   LEVEL_DEFS,
@@ -775,6 +776,18 @@ function ResultsScreen({
           Back to start
         </button>
       </div>
+
+      {/* R17.6：游客结果页邮箱收集（PRD §2.4 source=exam_result）——一句文案+原位反馈，不弹窗；
+          登录用户已有邮箱，不出此条 */}
+      {isGuest ? (
+        <section className="exam-notify" aria-label="Get notified">
+          <NotifyMe
+            source="exam_result"
+            label="Notify me"
+            lead="Leave your email and we'll tell you when the 14-day plan launches."
+          />
+        </section>
+      ) : null}
     </>
   )
 }

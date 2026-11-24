@@ -290,18 +290,17 @@
   width: 100%;
 }
 
-.lb-voice-demo { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; max-width: 560px; }
-.lb-voice-demo__body { margin: 0; color: var(--color-muted); line-height: 1.6; }
-.lb-voice-demo__state { margin: 0.5rem 0; letter-spacing: 0.1em; color: var(--color-text); }
-.lb-voice-demo__fields {
-  list-style: none;
-  margin: 0 0 0.5rem;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem 1.5rem;
+/* ---------- 示例数据标注（Sync/Stats/Awards 三页共用壳，R17.6） ---------- */
+.lb-preview {
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-sunken);
+  color: var(--color-text);
   font-size: 0.8125rem;
+  line-height: 1.6;
 }
+.lb-preview__tag { color: var(--color-muted); margin-right: 0.75rem; white-space: nowrap; }
 
 /* ---------- ADIF 双面板 ---------- */
 .lb-adif-grid {
@@ -371,9 +370,7 @@
 .lb-sync-card { display: flex; flex-direction: column; align-items: flex-start; gap: 0.625rem; }
 .lb-sync-card__counts { margin: 0; font-size: 0.8125rem; letter-spacing: 0.04em; color: var(--color-text); }
 .lb-sync-card__last { margin: 0; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--color-muted); }
-.lb-sync-card .btn { margin-top: 0.375rem; }
 .lb-sync-all { display: flex; flex-direction: column; align-items: flex-start; gap: 0.875rem; }
-.lb-sync-all .btn { font-size: 0.875rem; }
 
 /* ---------- 统计三联 ---------- */
 .lb-stats-grid {
@@ -427,7 +424,6 @@
 .lb-dxcc__line { margin: 0.5rem 0 0; color: var(--color-muted); line-height: 1.5; font-size: 0.875rem; }
 
 .lb-cloud-card { display: flex; flex-direction: column; align-items: flex-start; gap: 0.875rem; }
-.lb-cloud-card .btn { font-size: 0.875rem; }
 
 /* ---------- 奖状架 ---------- */
 .lb-awards { display: flex; flex-direction: column; gap: 1.5rem; }

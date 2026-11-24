@@ -411,3 +411,68 @@ selftest-prerender 16/16、selftest-seo 48/48、单测 140/140、check-links DEA
   React 接管——与 R17.3 前行为一致（12 张截图逐字节相同）；登录态页面（logbook 有数据、account）本就不预渲染。
 - 新增公开路由只需进 routes.tsx + seo.ts，gen-public-routes 重跑后预渲染/sitemap/HTML 目录页自动跟随；
   客户端重定向路由（Navigate）自动跳过；页面组件若在首次 render 读 window/构建时刻，预渲染会报错 fail-fast。
+
+## A15. R17.6 增量（未上线功能口径统一 + Notify me 邮箱收集 + 假语音演示下线 + ?demo= 门控，2026-11-25，t_4b218168）
+
+### 源码
+- `web/src/data/pricing.ts`：`export const COMING_SOON = 'coming soon'` —— 全站唯一真源（小写锁定，墨账定价文案 v3 R2）；
+  Basic 两条 / Pro 三条功能行统一后缀 `— ${COMING_SOON}`。
+- `web/src/components/ui/NotifyMe.tsx`（新）：邮箱收集组件。props `source | lead | label`；前端 EMAIL_RE 校验（非法不发请求）、
+  busy / done / error 三态原位反馈，不弹窗、不假装成功；调用 `joinWaitlist()`。
+- `web/src/lib/session.ts`：`WaitlistSource`（'exam_result' | 'log_placeholder' | 'journey'）、`EMAIL_RE`、
+  `joinWaitlist(email, source)` → `POST /api/waitlist {email, source}`；返回 `{ok, status}`，201 首次 / 200 重复 / 400 邮箱非法 /
+  401 CSRF / 429 频控（5 次/时/IP）/ 无后端或离线 → status 'NETWORK'。调用方必须分支 `ok`。
+- `web/src/components/logbook/WorkbenchShell.tsx`：新增 `preview?: boolean` —— true 时页顶常驻「SAMPLE PREVIEW · Sample data, not
+  your log. Cloud stats, awards and sync — coming soon.」
+- `web/src/pages/logbook/SyncPage.tsx` / `StatsPage.tsx`（重写，仅状态卡 + 单一 Notify me，source=log_placeholder）、
+  `AwardsPage.tsx`（preview + 复用 StatsPage 的 CloudEntryCard）：三页均 preview 标注，工作台内 /pricing/ 链接清零，
+  CONNECT / SYNC ALL NOW / SEE THE CLOUD LOGBOOK 全部下线。
+- `web/src/pages/logbook/NewEntryPage.tsx`：删除 VoiceDemo（1.2s 定时器假演示，「CONFIRM ✓ SEE IT IN THE LOG」会把假 K5DBC
+  通联写进用户真实本地日志）；语音页签 + 侧栏卡改为「COMING SOON · 60 MINUTES A MONTH」+ Notify me，任一模式同屏唯一入口。
+- `web/src/components/logbook/useLogbook.ts`：`?demo=empty|full` 仅 `import.meta.env.DEV` 生效（生产构建忽略，防 ?demo=empty
+  清空/覆盖真实本地日志）。
+- `web/src/data/logbook-demo.ts`：CLOUD_ENTRY_COPY 去 cta（原指向 /pricing/），正文加 coming soon。
+- `web/src/components/home/Journey.tsx` 步骤 4/5、`Toolkit.tsx` 日志格：改用 COMING_SOON（旧说法 "synced to LoTW" 清零）。
+- `web/src/pages/exam/ExamPage.tsx`：游客结果页底部 `.exam-notify` 邮箱条（NotifyMe source=exam_result，按钮 "Notify me"，
+  与考试页句首大写族一致）；登录态不出。
+- 样式：`ui.css` 新增 `.notify*`（色值只走 tokens）；`logbook.css` `.lb-voice-demo*` → `.lb-preview`/`.lb-preview__tag`，
+  删三处指向定价页的 `.btn` 规则；`exam.css` `.exam-notify`。
+- 预渲染：上述页面均 SSR 安全（无首次 render 读 window），59/59 路由 prerender ok；pricing/首页/logbook 三页的静态 HTML
+  已含「— coming soon」与「SAMPLE PREVIEW」正文（爬虫不执行 JS 也读到真实口径）。
+
+### 路由 / 契约
+- 路由数量不变。新增后端契约消费点：`POST /api/waitlist`（墨枢 R17.5 已交付，本卡只接前端）。
+- 法律页未动。
+
+### 测试
+- `tests/waitlist-client.test.ts`（新，前端 joinWaitlist ↔ 真 handleWaitlist 契约 4 组）；`tests/coming-soon.test.ts`（新，
+  5 条源码守卫：coming soon 单源 / 定价行后缀 / Journey+Toolkit 单源 / 三页 preview+零 /pricing/+无 VoiceDemo / ?demo= DEV 门控）；
+  `tests/pricing.test.ts` 期望串同步。守卫⑤做过突变验证（去掉 DEV 门控→测试转红→还原转绿）。
+
+### R17.6 验证（最终交付态 = rebase 到 2ed1928 R17.3 预渲染之后）
+- 根仓 `npm run typecheck` 0 错；`bash scripts/unit-test.sh` 162/162（中途一次 161/162，复跑两次 162/162，疑似并行会话干扰，未定位到具体用例）。
+- web `npm run build` PASS（tsc 0 错；vite 5.28s；css index-B8O1MyJb.css 87.49 kB / js index-DVDUnTf1.js 632.38 kB gzip 189.75；
+  prerender 59/59）；`npm run sync:public` OK 59 页。
+- check-tokens 色值 0；禁词存量 12 处（study 正文，master 同）；check-links DEAD=0；verify:seo 存量 1 FAIL（首页 desc 162>160，老板批文案未动）。
+- impeccable：regex 0；URL 模式 7 页——仅存量项（页顶 kicker、首页 11px quiz-pool、pricing em-dash advisory 7→9：新增的
+  「— coming soon」为墨账锁定格式）。
+- selftest.sh：core 56/56、tools 46/46、billing 87/87、logbook 63/63、prerender 16/16；seo 47/48（唯一 FAIL=生成器 freshness，
+  要求 manifest 已提交——本卡重跑 gen-public-routes 把 sync/stats/awards lastmod 更新为 2026-11-25 并随提交）；visual-prerender 12/12。
+- 真实浏览器（Playwright chromium，本地 wrangler dev 真后端+真 D1，桌面 1440 / 手机 390）80/80 检查通过：
+  ① Sync/Stats/Awards 三页：SAMPLE PREVIEW 在、恰好 1 个 Notify me、无旧 PRO 按钮、工作台内 0 个 /pricing/、无横向溢出、0 pageerror；
+  ② Notify me 真提交：首轮 201（D1 回读 4 行：r176.{desktop,mobile}@example.test source=log_placeholder，
+     r176.exam.{desktop,mobile}@example.test source=exam_result；重复提交 200 幂等）；第 6 次起 429 → 界面「Too many tries — try again in an hour.」；
+     非法邮箱前端拦截「Enter a valid email address.」零请求；无后端（vite preview）→「Could not send just now — please try again.」无成功态；
+  ③ New entry：语音页签/侧栏卡 COMING SOON 标注 + 唯一 Notify me，假演示文案与 .lb-voice-demo 清零，点遍语音页签本地日志条数不变；
+  ④ ?demo= 门控：生产构建 ?demo=empty / ?demo=full 均不触碰本地日志（种子 1 条原样）；DEV 构建 ?demo=empty 清空、?demo=full 置 50 条样例；
+  ⑤ 首页 Journey 步骤 4/5 与 Toolkit 日志格渲染新口径，旧说法清零；定价页五条「— coming soon」逐字渲染；
+  ⑥ 考试结果页：游客走完 10 题试用卷到结果页，邮箱条在（按钮 Notify me），请求体 source=exam_result；登录态（session 桩）不出邮箱条。
+- Lighthouse（本地 wrangler，lab）：a11y sync/stats/awards/pricing/home 100、exam 96–100、new-entry 95（唯一 FAIL=aria-required-children，
+  `.lb-modes[role=tablist]` 为 master 存量结构，非本卡引入）；LCP 桌面 0.4–1.5s / 手机 1.0–5.4s；CLS 除 exam 落地页 0.46–0.54
+  （main#main 字体加载回排，R17.3 预渲染存量，本卡不改落地页）外均 ≤0.013。
+
+### 遗留/移交
+- KNOWN_LEFTOVER（测试守卫允许且仅允许这两处）：`AdifPage.tsx`、`OverviewPage.tsx` 仍有 /pricing/ 链接——不在 R17.6 卡范围，待墨策裁。
+- `.lb-modes` 手机端页签行横向滚动（SYNC 被裁一半）为 master 存量交互，未动。
+- 手机端 `.mono-tabs`/tablist 的 aria-required-children、exam 落地页 CLS → 建议另开卡给墨英/墨界。
+- 部署未执行（卡约定：commit+push，部署由墨帅统一）。
