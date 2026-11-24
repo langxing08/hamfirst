@@ -254,6 +254,22 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* R17.4：游客自章节卡进入的整卷试用——卷顶一句提示（不弹登录墙，不堆砌） */
+.exam-trial-note {
+  margin: 0;
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-muted);
+  background: var(--color-sunken);
+  border-left: 2px solid var(--color-border);
+}
+.exam-trial-note a {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 
 .qcard {
   background: var(--color-surface);

@@ -88,7 +88,9 @@ export interface CheckoutResult {
   checkout_url: string
 }
 
-/** POST /api/billing/checkout（契约 v1 请求体 {plan: monthly|yearly}；tier 随路径透传，契约缺口已在交接记录） */
+/** POST /api/billing/checkout（PayPal）——请求体 {tier, billing_cycle}，字段名对齐仓内后端
+ *  src/billing/checkout.ts handleCheckout（billing_cycle 缺省=yearly）。
+ *  R17.4 修复：此前发 {plan: cycle, tier}，后端读不到 billing_cycle → 月付被按年付下单（金额错 10 倍）。 */
 export async function startCheckout(
   tier: 'basic' | 'pro',
   cycle: 'monthly' | 'yearly',
@@ -97,7 +99,7 @@ export async function startCheckout(
     const res = await fetch('/api/billing/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan: cycle, tier }),
+      body: JSON.stringify({ tier, billing_cycle: cycle }),
     })
     if (res.ok) {
       const data = (await res.json()) as CheckoutResult
@@ -112,7 +114,7 @@ export async function startCheckout(
 
 /** 卡支付入口（R15.2 Waffo Pancake）：POST /api/billing/checkout provider=waffo
  *  请求体对齐仓内后端 src/billing/checkout.ts（R15.1）：{tier, billing_cycle, provider} → {checkout_url}。
- *  PayPal 存量 startCheckout 一行不动（其 {plan} 与后端 billing_cycle 的契约缺口另行走交接，不在本卡私改）。 */
+ *  startCheckout（PayPal）自 R17.4 起同口径传 billing_cycle，两条链路请求体字段名一致（仅 provider 不同）。 */
 export async function startCardCheckout(
   tier: 'basic' | 'pro',
   cycle: 'monthly' | 'yearly',

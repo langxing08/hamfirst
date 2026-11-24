@@ -312,3 +312,31 @@ impeccable 0 FAIL（line-length 提示=与 /legal/* 文档列同版式，按站�
 - 真 404 状态码（R17.1）落地前，/sitemap/ 在 vite preview 与线上均为 200 软 404 场景下
   可访问；Worker 侧 SPA_ROUTES 需含 /sitemap/（墨枢生成器已自动收入）。
 - 部署由墨帅统一（本卡只 commit+push，未碰墨枢同树未提交改动）。
+
+## R17.4 P0 修复：游客章节卡崩溃 + PayPal 月付按年付下单（t_3e6a18f9，2026-11-24）
+
+### 改动
+- ExamPage.tsx —— 游客点章节卡=后端 10 题整卷试用，**不再按章过滤**（原过滤→随机卷无该章题
+  →0 题→整页崩溃且试用额度白耗）；卷顶一句 `.exam-trial-note`「Chapter practice is included
+  with a free account — sign in any time.」（仅 trial 且自章节卡进入显示；不弹登录墙）；
+  登录用户按章 practice 行为不变。兜底：空卷回开始态+可读错误；quiz 态当前位无题渲染
+  可读错误+Back to start，任何路径不白屏。
+- session.ts —— startCheckout（PayPal）请求体 `{tier, billing_cycle}`（原 `{plan, tier}` 被后端
+  缺省成 yearly，月付按年付下单）；Waffo 路径未动。
+- tests/checkout-body.test.ts（根仓）—— 10 用例：抓前端真实请求体喂真后端，落库周期/金额与所选一致。
+- public/ —— 部署产物同步 index-CSObF_M1.js / index-DooofJ_c.css（旧 hash 产物已清）。
+
+### R17.4 验证
+见 build-log.txt「R17.4」段：根仓 typecheck 0 错 + 单测 150/150；web build/typecheck PASS；
+check-tokens 色值 0；check-links DEAD=0；verify:seo 仅存量 1 FAIL；impeccable regex 0 /
+URL 模式 3 项全为考试页开始屏 kicker 存量（冻结设计，豁免）。真实浏览器（本地 wrangler dev
+真后端真 D1）：游客点章节卡桌面+390 不崩、10 题整卷、提示条在、无墙；trial_used 后再点=墙；
+首屏大按钮路径不受影响；登录态章节练习仍按章过滤；空卷兜底可读；结账页四组合抓包
+billing_cycle 与所选周期一致（basic $4.9/$49、pro $9.9/$99），卡支付路径未动。
+证据：~/.hermes/profiles/mojie/cache/scratch/r17_4/（verify.cjs / verify.log / shots/）。
+
+### 遗留/移交
+- 部署由墨帅统一；上线后 staging/生产按 build-log「R17.4」路径复验（游客点 T5 → 10 题+提示条）。
+- 遗留试用量：崩溃那次的 anon_devices.trial_used 已置 1（生产库），受影响游客需登录——
+  不做数据修复（无 device→人映射），如需可用 `UPDATE anon_devices SET trial_used=0` 整体重置（墨帅裁）。
+- 考试页开始屏 kicker（PRACTICE EXAM / 模式卡 tag）为 R8.10 冻结设计，impeccable 3 项存量未动。

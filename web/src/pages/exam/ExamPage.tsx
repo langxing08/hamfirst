@@ -31,6 +31,7 @@ import { STUDY_GUIDE_BY_CHAPTER } from '../../content/study'
  * 三状态同页切换：未开始（模式双卡+十章索引）→ 做题中 → 结果（就绪度仪表+对照块+弱章槽）。
  * 做题态不新开 URL（?mode= 参数不做，防 SEO 碎片——跳转注释 v1）。
  * 登录墙仅此簇：交互后落墙（TRIAL_USED 401 → 墙卡），非 URL 墙。
+ * R17.4：游客点章节卡=开 10 题整卷试用（不按章过滤、不弹墙，卷顶一句提示）；登录=按章练习。
  * 额度静默：页面零剩余计数、零免费承诺（v2 §1.1）。
  */
 
@@ -48,6 +49,7 @@ interface ExamSession {
   mode: 'trial' | 'practice' | 'exam'
   passMark: number
   questions: QuestionOut[]
+  /** 进入时点击的章节卡（整卷=未点击=null）。游客试用卷不按章过滤，仅用于卷顶提示 */
   chapter: string | null
 }
 
@@ -113,9 +115,16 @@ export function ExamPage() {
     try {
       const isGuest = session.kind !== 'user'
       const created = await createExam(level, isGuest ? undefined : chapter ? 'practice' : 'exam')
-      const questions = chapter
-        ? created.questions.filter((q) => chapterOf(q.id) === chapter)
-        : created.questions
+      // R17.4：游客=后端 10 题整卷试用（无章节概念），**不按章过滤**（此前过滤→ 0 题→整页崩溃）；
+      //        仅卷顶提示章节练习随免费账号开放。登录用户=按章过滤，行为不变。
+      const questions =
+        chapter && !isGuest ? created.questions.filter((q) => chapterOf(q.id) === chapter) : created.questions
+      if (!questions.length) {
+        // 兜底：任何路径不得因空卷白屏——留在开始态给可读错误
+        resetToStart()
+        setError('No questions were loaded. Please try again.')
+        return
+      }
       setExam({
         id: created.exam_id,
         mode: created.mode,
@@ -147,6 +156,8 @@ export function ExamPage() {
   async function pick(opt: OptionKey) {
     if (!exam) return
     const q = exam.questions[idx]
+    // 兜底：当前位无题（任何异常路径）不读 q.id，避免 undefined 崩溃
+    if (!q) return
     if (answers[q.id]) return
     if (exam.mode === 'exam') {
       setAnswers((a) => ({ ...a, [q.id]: { selected: opt } }))
@@ -228,19 +239,29 @@ export function ExamPage() {
         {phase === 'start' ? <StartScreen level={level} wall={wall} busy={busy} error={error} focusChapter={focusChapter} onStart={startExam} onDismissWall={() => setWall(false)} /> : null}
 
         {phase === 'quiz' && exam ? (
-          <QuizScreen
-            level={level}
-            exam={exam}
-            answers={answers}
-            idx={idx}
-            busy={busy}
-            error={error}
-            elapsed={elapsed}
-            session={session}
-            onPick={pick}
-            onIdx={setIdx}
-            onFinish={finish}
-          />
+          exam.questions[idx] ? (
+            <QuizScreen
+              level={level}
+              exam={exam}
+              answers={answers}
+              idx={idx}
+              busy={busy}
+              error={error}
+              elapsed={elapsed}
+              session={session}
+              onPick={pick}
+              onIdx={setIdx}
+              onFinish={finish}
+            />
+          ) : (
+            // 兜底：做题态下当前位无题 → 可读错误 + 回开始态，任何路径不得白屏
+            <div className="exam-error" role="alert">
+              <p className="exam-error__msg">Something went wrong while loading the questions.</p>
+              <Button variant="signin" onClick={resetToStart}>
+                Back to start
+              </Button>
+            </div>
+          )
         ) : null}
 
         {phase === 'results' && exam && finished ? (
@@ -483,6 +504,14 @@ function QuizScreen({
         <div className="exam-error" role="alert">
           <p className="exam-error__msg">{error}</p>
         </div>
+      ) : null}
+
+      {/* R17.4：游客自章节卡进入=10 题整卷试用（不按章过滤、不弹登录墙），卷顶一句提示 */}
+      {exam.mode === 'trial' && exam.chapter ? (
+        <p className="exam-trial-note" role="note">
+          Chapter practice is included with a free account —{' '}
+          <a href={SIGNIN_URL}>sign in</a> any time.
+        </p>
       ) : null}
 
       <section className="qcard" aria-label={`Question ${idx + 1}`}>

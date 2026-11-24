@@ -395,3 +395,54 @@ Skill 调用：skill_view(mojie-frontend-redlines) + skill_view(frontend-project
 协作：墨枢 R17.1（真 404 + /practice-exam/ hub 入 sitemap.xml + 生成器改造）同一工作树
 未提交（19:38–19:48 改 scripts/gen-public-routes.mjs、src/index.ts、src/seo/sitemap.ts 等）；
 本卡只提交 web/ 自身文件，未碰其改动。HTML 目录页已列 /practice-exam/（对应其 hub 入清单）。
+
+===== R17.4 P0 修复：游客章节卡崩溃 + PayPal 月付按年付下单（2026-11-24 墨界，t_3e6a18f9）=====
+Skill 调用：skill_view(mojie-frontend-redlines)（老板令 11-15）；卡身为老板批准的修法（PRD 一致）
+前置：12 次派工均配额墙中断（无产出）；第 13 次已落源码改动未提交，本次逐行复核后重跑全量验证
+根因①：ExamPage.startExam 游客 createExam(level, undefined) 回 10 题整卷试用（后端无章节概念），
+  前端仍按 chapterOf 过滤 → 随机卷恰无该章题（概率高）→ 0 题 → quiz 读 questions[0].id 整页崩；
+  且 anon_devices.trial_used 已置 1（额度白耗）。staging 旧包复现：点 T5 得 1 题（T5C03，
+  该次随机卷恰含 1 道 T5）——崩溃与否取决于抽卷，见 scratch/r17_4/shots/prefix-staging-1440.json
+根因②：session.ts startCheckout 发 {plan: cycle, tier}，后端 checkout.ts 读 billing_cycle（缺省 yearly）
+改动（3 源文件 + 1 新单测 + 产物）：
+- ExamPage.tsx：游客不按章过滤（登录用户按章 practice 行为不变）；卷顶一句
+  「Chapter practice is included with a free account — sign in any time.」（.exam-trial-note，
+  仅 mode=trial 且自章节卡进入时显示；措辞照卡）；空卷兜底=回开始态+可读错误；
+  pick() 当前位无题直接 return；quiz 态 questions[idx] 为空渲染可读错误+Back to start，不白屏
+- exam.css：.exam-trial-note（色值全走 tokens：--color-muted / --color-sunken / --color-border /
+  --color-primary）
+- session.ts：startCheckout 请求体 {tier, billing_cycle: cycle}，移除 plan；Waffo 路径未动
+- tests/checkout-body.test.ts（新，10 用例）：fetch 打桩抓前端真实请求体 → 必含 billing_cycle
+  且无 plan/provider；把该请求体原样喂真后端 handleCheckout（dev mock 收银台、KV 留痕读回）→
+  落库 tier/周期/金额与所选一致（basic $4.9/$49、pro $9.9/$99）；对照组旧 {plan:'monthly'}
+  → 后端落 yearly（证明测试能抓原缺陷）；Waffo 路径回归保护
+- public/ 部署产物同步（index-CSObF_M1.js / index-DooofJ_c.css；清旧 hash 产物
+  index-CjVrhl3S.js / index-Duw-TOLP.css，404.html/_headers/indexnow 保留）
+验证（全部真实输出，本次重跑）：
+- 根仓 npm run typecheck：0 错；bash scripts/unit-test.sh：150/150 PASS（含本卡 10 新用例）
+- web npm run build（含 tsc --noEmit）：PASS（bundle 632.63 kB gzip 189.75 kB）；typecheck 0 错
+- bash scripts/check-tokens.sh：色值硬编码=0 / Layout 单源 PASS；禁词 12 处全为 dist study
+  文章正文存量（"dues"/"sign-up"，R12.4 起，ts/tsx/html=0）
+- npm run verify:seo：62 路由 1 FAIL=存量首页 desc 162>160（老板批文案，未动）
+- python3 scripts/check-links.py：routes=66 DEAD LINKS=0；HTML sitemap coverage OK
+- impeccable 双模式：regex(src) 0；URL 模式（本地 wrangler dev 真后端）3 项全为
+  kicker-above-heading（考试页开始屏 PRACTICE EXAM / 两张模式卡 tag，R8.10 冻结设计存量，
+  非本卡改动，豁免）；新增 .exam-trial-note 在做题态，无适用规则
+- 真实浏览器（Playwright chromium，本地 wrangler dev --port 8797 + 真 D1 题库 seed，产物=本次 build）：
+  · 游客点 T5 章节卡 桌面 1440 / 手机 390：不崩（0 pageerror）、10 题整卷（走完 10 题，
+    章节跨 T1/T2/T4/T5/T7/T8/T9 与 T1/T4/T5/T6，证明未按章过滤）、卷顶提示在 DOM、无墙、
+    作答后判题正常（NOT QUITE.）；scrollWidth==clientWidth（1440/390）；提示条与题卡左缘对齐
+    （桌面 164/164，手机 44/44）；截图经视觉复核无重叠/裁切
+  · 同设备（trial_used=1）再点章节卡 → 墙「Sign in to keep practicing」，不崩
+  · 游客自 /practice-exam/ 首屏大按钮进入：落地 /practice-exam/technician/、10 题、无提示条（未受影响）
+  · 登录态章节练习（/api/auth/session 打桩，题取本地真 API 30 题）：按章过滤仍生效（只余 T5 3 题）、无提示条
+  · 空卷兜底（mock questions:[]）：留在开始屏 + 「No questions were loaded. Please try again.」，不白屏
+  · 结账页抓包（登录态打桩，/api/billing/checkout 截请求体）：
+    basic+Monthly → {tier:"basic",billing_cycle:"monthly"}（页面 $4.9/month）
+    basic+Annual  → {tier:"basic",billing_cycle:"yearly"}（$49/year）
+    pro+Monthly   → {tier:"pro",billing_cycle:"monthly"}（$9.9/month）
+    pro+Annual    → {tier:"pro",billing_cycle:"yearly"}（$99/year）
+    pro+Monthly 卡支付 → {tier:"pro",billing_cycle:"monthly",provider:"waffo"}（回归保护，未动）
+- 证据：~/.hermes/profiles/mojie/cache/scratch/r17_4/（verify.cjs / verify.log / shots/*.jpg+results.json）
+说明：登录态在本地无 Google 凭据，用 route 打桩 /api/auth/session；游客路径全部走真后端真 D1
+部署：未执行（墨帅统一）；staging/生产上线后需按上述路径复验一次
