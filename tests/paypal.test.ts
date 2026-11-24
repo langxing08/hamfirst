@@ -17,6 +17,7 @@ import {
   refundFeeConfig,
   refundQuote,
   verifyPayPalSignature,
+  type BillingEvent,
 } from "../src/billing/paypal";
 import { handleCheckout } from "../src/billing/checkout";
 import { handleCancel } from "../src/billing/cancel";
@@ -37,26 +38,64 @@ class FakeDB {
   users = new Map<number, { plan: string }>();
   subs = new Map<string, SubRow>();
   subByUser = new Map<number, string>();
+  /** R17.5 故障注入：命中的 SQL 在执行时抛错（模拟 D1 中途失败，验证 batch 整体回滚） */
+  failOn: RegExp | null = null;
 
   prepare(sql: string) {
     const s = sql.replace(/\s+/g, " ").trim();
-    const exec = (args: unknown[]) => this.dispatch(s, args);
+    const mk = (args: unknown[]) => ({
+      sql: s, args, // batch() 需要回看语句（D1PreparedStatement 在 fake 里的最小形状）
+      run: async () => this.dispatch(s, args),
+      first: async () => this.dispatch(s, args),
+    });
     return {
-      bind: (...args: unknown[]) => ({
-        run: async () => exec(args),
-        first: async () => exec(args),
-      }),
-      run: async () => exec([]),
-      first: async () => exec([]),
+      bind: (...args: unknown[]) => mk(args),
+      run: mk([]).run,
+      first: mk([]).first,
     };
   }
 
+  /** D1 batch 语义：单事务——顺序执行，任一语句抛错整体回滚到快照 */
+  async batch(stmts: { sql: string; args: unknown[]; run: () => Promise<unknown> }[]): Promise<unknown[]> {
+    const snap = this.snapshot();
+    try {
+      const out: unknown[] = [];
+      for (const st of stmts) out.push(await st.run());
+      return out;
+    } catch (e) {
+      this.restore(snap);
+      throw e;
+    }
+  }
+
+  private snapshot() {
+    return {
+      webhookIds: new Set(this.webhookIds),
+      users: new Map([...this.users].map(([k, v]) => [k, { ...v }])),
+      subs: new Map([...this.subs].map(([k, v]) => [k, { ...v }])),
+      subByUser: new Map(this.subByUser),
+    };
+  }
+
+  private restore(s: ReturnType<FakeDB["snapshot"]>) {
+    this.webhookIds = s.webhookIds; this.users = s.users; this.subs = s.subs; this.subByUser = s.subByUser;
+  }
+
   private async dispatch(s: string, args: unknown[]): Promise<unknown> {
+    if (this.failOn && this.failOn.test(s)) throw new Error(`injected failure: ${s.slice(0, 60)}`);
     if (s.startsWith("INSERT INTO webhook_events")) {
       const id = args[0] as string;
       if (this.webhookIds.has(id)) throw new Error("UNIQUE constraint failed: webhook_events.id");
       this.webhookIds.add(id);
       return { success: true };
+    }
+    if (s === "SELECT id FROM webhook_events WHERE id = ?") {
+      return this.webhookIds.has(args[0] as string) ? { id: args[0] } : null;
+    }
+    if (s === "SELECT status FROM subscriptions WHERE user_id = ?") {
+      const subId = this.subByUser.get(args[0] as number);
+      const row = subId ? this.subs.get(subId) : undefined;
+      return row ? { status: row.status } : null;
     }
     if (s.startsWith("INSERT INTO subscriptions")) { // [userId, tier, cycle, subId, periodEnd, now, provider?]
       const [userId, tier, cycle, subId, periodEnd, now, provider] = args as [number, string, string, string, string, string, string?];
@@ -289,6 +328,67 @@ test("createPayPalSubscription：PayPal 5xx → 抛错（checkout 映射 502）"
   assert.equal((await handleCheckout(req, env, 7)).status, 502);
 });
 
+// ---------- 1b. P0-2（R17.5）重复订阅门控 ----------
+
+function checkoutReq(provider?: "paypal" | "waffo") {
+  return new Request("https://app.test/api/billing/checkout", {
+    method: "POST", headers: { "content-type": "application/json", origin: "https://app.test" },
+    body: JSON.stringify({ tier: "pro", billing_cycle: "yearly", ...(provider ? { provider } : {}) }),
+  });
+}
+
+test("P0-2 checkout 门控：active 订阅再 checkout → 409 ALREADY_SUBSCRIBED + manage 入口，上游零调用", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  seedActiveSub(db, 7, "I-OLD");
+  stubFetch(okVerify);
+  const r = await handleCheckout(checkoutReq(), env, 7);
+  const body = await readJson(r);
+  assert.equal(r.status, 409);
+  const e = body.error as { code: string; message: string; action?: { kind: string; url: string } };
+  assert.equal(e.code, "ALREADY_SUBSCRIBED");
+  assert.match(e.message, /active subscription/i);
+  assert.deepEqual(e.action, { kind: "manage", url: "/account/" });
+  assert.equal(calls.length, 0, "拒绝发生在任何上游调用之前（不建新订阅）");
+});
+
+test("P0-2 checkout 门控：past_due 同拦；canceled（保留期）放行；无订阅放行", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  seedActiveSub(db, 7, "I-PD");
+  db.subs.get("I-PD")!.status = "past_due";
+  assert.equal((await handleCheckout(checkoutReq(), env, 7)).status, 409, "past_due 仍是在途订阅，拦");
+
+  seedActiveSub(db, 8, "I-CX");
+  db.subs.get("I-CX")!.status = "canceled";
+  db.subs.get("I-CX")!.canceled_at = new Date().toISOString();
+  stubFetch((url, init) => {
+    if (url.endsWith("/v1/oauth2/token")) return { status: 200, body: { access_token: "tok" } };
+    if (url.endsWith("/v1/billing/subscriptions")) {
+      assert.equal(JSON.parse(String(init?.body)).plan_id, "P-PY");
+      return { status: 201, body: { id: "I-NEW", links: [{ href: "https://pp.mock/approve", rel: "approve" }] } };
+    }
+    return { status: 404, body: {} };
+  });
+  assert.equal((await handleCheckout(checkoutReq(), env, 8)).status, 200, "已取消=契约允许的恢复路径，放行");
+  assert.equal((await handleCheckout(checkoutReq(), env, 9)).status, 200, "无订阅放行");
+});
+
+test("P0-2 checkout 门控：跨通道——PayPal 订阅中改点 Waffo 卡支付同样 409；dev mock 路径不拦", async () => {
+  const db = new FakeDB();
+  seedActiveSub(db, 7, "I-OLD");
+  // Waffo 无凭据但 staging → 本应 501；门控在 provider 分支之前 → 409 优先
+  const staging = makeEnv(db, { PAYPAL_CLIENT_ID: undefined, PAYPAL_CLIENT_SECRET: undefined, ENV_NAME: "staging" });
+  const r = await handleCheckout(checkoutReq("waffo"), staging, 7);
+  assert.equal(r.status, 409);
+  assert.equal(((await readJson(r)).error as { code: string }).code, "ALREADY_SUBSCRIBED");
+  // dev mock（无凭据、无真钱）不拦：仍返回 mock 收银台
+  const dev = makeEnv(db, { PAYPAL_CLIENT_ID: undefined, PAYPAL_CLIENT_SECRET: undefined });
+  const rDev = await handleCheckout(checkoutReq(), dev, 7);
+  assert.equal(rDev.status, 200);
+  assert.equal((await readJson(rDev)).mock, true);
+});
+
 // ---------- 2. webhook 验签 ----------
 
 test("webhook 缺凭据/缺 webhook_id → 501 NOT_READY", async () => {
@@ -450,6 +550,40 @@ test("PAYMENT.SALE.COMPLETED → 续期：period_end 顺延 + last_charged_at/pr
   assert.ok(sub.period_end > oldEnd, "period_end 顺延");
   assert.equal(sub.price_paid, 4.9);
   assert.equal(sub.last_charged_at !== null && Date.now() - new Date(sub.last_charged_at).getTime() < 120_000, true, "last_charged_at=now");
+});
+
+test("P1-1（R17.5）年付订阅 SALE.COMPLETED → period_end=+365 天（不再被首笔 SALE 缩成 +30）", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  stubFetch(okVerify);
+  // 年付订阅经真实 webhook 口径 ACTIVATED（plan_id=P-PY → yearly；PayPal 年付 plan 的 next_billing_time=+1 年）
+  const ab = activatedBody("WH-Y1-ACTIVATED", "I-SUB-Y1", "P-PY", 10);
+  ab.resource.billing_info = { next_billing_time: new Date(Date.now() + 365 * 86400_000).toISOString() };
+  const act = await handlePayPalWebhook(webhookRequest(ab), env);
+  assert.equal(act.status, 200);
+  const afterAct = db.subs.get("I-SUB-Y1")!;
+  assert.equal(afterAct.billing_cycle, "yearly");
+  const days = (iso: string) => Math.round((new Date(iso).getTime() - Date.now()) / 86400_000);
+  assert.ok(Math.abs(days(afterAct.period_end) - 365) <= 1, `ACTIVATED period_end≈+365d（实际 ${days(afterAct.period_end)}）`);
+  // 首笔 SALE.COMPLETED（PayPal 激活即扣首期款）：必须按订阅行 yearly 顺延
+  const sale = await handlePayPalWebhook(webhookRequest({
+    id: "WH-Y1-SALE", event_type: "PAYMENT.SALE.COMPLETED",
+    resource: { id: "SALE-Y1", billing_agreement_id: "I-SUB-Y1", custom_id: "10", amount: { total: "99.00", currency: "USD" } },
+  }), env);
+  assert.equal(sale.status, 200);
+  const afterSale = db.subs.get("I-SUB-Y1")!;
+  assert.ok(Math.abs(days(afterSale.period_end) - 365) <= 1, `SALE 后 period_end 仍≈+365d（实际 ${days(afterSale.period_end)}，修复前=30）`);
+  assert.equal(afterSale.price_paid, 99);
+  // 对照：月付订阅 SALE 仍 +30
+  db.subs.set("I-SUB-M1", { user_id: 11, tier: "basic", billing_cycle: "monthly", provider_sub_id: "I-SUB-M1", status: "active", auto_renew: 1,
+    period_end: "", canceled_at: null, refunded_at: null, last_charged_at: null, price_paid: null });
+  await applyBillingEvent(env, { id: "dev-sale-m1-000001", type: "RENEWED", created_at: new Date().toISOString(),
+    data: { sub_id: "I-SUB-M1", user_id: null, amount: 4.9 } });
+  assert.ok(Math.abs(days(db.subs.get("I-SUB-M1")!.period_end) - 30) <= 1, "月付 +30 不变");
+  // parser 不再对 RENEWED 硬写 period_end
+  const parsed = parsePayPalWebhook(env, { id: "WH-Y1-SALE", event_type: "PAYMENT.SALE.COMPLETED",
+    resource: { billing_agreement_id: "I-SUB-Y1", amount: { total: "99.00" } } })!;
+  assert.equal("period_end" in parsed.data, false);
 });
 
 test("PAYMENT.SALE.REFUNDED → 降档+refunded_at 留痕（老板侧退款）", async () => {
@@ -628,4 +762,55 @@ test("applyBillingEvent：dev 注入口径 CANCELLED 无 custom_id → sub 反�
   assert.equal(duplicate, false);
   assert.equal(db.users.get(12)?.plan, "free");
   assert.equal(db.subs.get("I-DEV-1")?.status, "canceled");
+});
+
+// ---------- 7. P1-2（R17.5）applyBillingEvent 原子性：D1 batch 单事务 ----------
+
+test("P1-2 事务回滚：ACTIVATED 第二条语句失败 → 抛错且 webhook_events/subscriptions/users 零残留（可重放）", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  db.users.set(7, { plan: "free" });
+  const ev: BillingEvent = {
+    id: "WH-TX-0001", type: "ACTIVATED", created_at: new Date().toISOString(),
+    data: { sub_id: "I-TX-1", user_id: 7, tier: "pro", billing_cycle: "yearly", period_end: new Date(Date.now() + 365 * 86400_000).toISOString() },
+  };
+  db.failOn = /UPDATE users SET plan = \?, updated_at/; // 标记 INSERT 与订阅 UPSERT 成功后，第三句失败
+  await assert.rejects(applyBillingEvent(env, ev), /injected failure/);
+  assert.equal(db.webhookIds.has("WH-TX-0001"), false, "幂等标记随事务回滚（修复前：标记已落，重试被当 duplicate 吞掉）");
+  assert.equal(db.subs.has("I-TX-1"), false, "订阅行随事务回滚");
+  assert.equal(db.users.get(7)?.plan, "free", "users.plan 不变");
+  // 重放（provider 重试）：成功落地
+  db.failOn = null;
+  assert.deepEqual(await applyBillingEvent(env, ev), { duplicate: false });
+  assert.equal(db.webhookIds.has("WH-TX-0001"), true);
+  assert.equal(db.subs.get("I-TX-1")?.tier, "pro");
+  assert.equal(db.users.get(7)?.plan, "pro");
+  // 再重放：duplicate:true，不重放业务写
+  db.subs.get("I-TX-1")!.tier = "basic"; // 探针：若业务被重放会被覆盖回 pro
+  assert.deepEqual(await applyBillingEvent(env, ev), { duplicate: true });
+  assert.equal(db.subs.get("I-TX-1")?.tier, "basic", "重复投递不触碰业务行");
+});
+
+test("P1-2 事务回滚：RENEWED 的 price_paid 更新失败 → period_end/last_charged_at 一并回滚；真失败不被误判 duplicate", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  seedActiveSub(db, 13, "I-TX-2");
+  const before = { ...db.subs.get("I-TX-2")! };
+  db.failOn = /UPDATE subscriptions SET price_paid = \?/;
+  await assert.rejects(applyBillingEvent(env, {
+    id: "WH-TX-0002", type: "RENEWED", created_at: new Date().toISOString(),
+    data: { sub_id: "I-TX-2", user_id: 13, amount: 4.9 },
+  }), /injected failure/);
+  assert.equal(db.webhookIds.has("WH-TX-0002"), false, "真失败：标记未落，不是 duplicate");
+  assert.deepEqual({ ...db.subs.get("I-TX-2")! }, before, "三条顺序 UPDATE 全部回滚");
+});
+
+test("P1-2 留痕不动作路径仍写幂等标记：ACTIVATED 缺 tier → 仅落 webhook_events；重复投递 duplicate", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  const ev: BillingEvent = { id: "WH-TX-0003", type: "ACTIVATED", created_at: new Date().toISOString(),
+    data: { sub_id: "I-UNKNOWN-1", user_id: null } };
+  assert.deepEqual(await applyBillingEvent(env, ev), { duplicate: false });
+  assert.equal(db.webhookIds.has("WH-TX-0003"), true);
+  assert.deepEqual(await applyBillingEvent(env, ev), { duplicate: true });
 });

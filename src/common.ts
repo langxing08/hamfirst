@@ -67,6 +67,7 @@ export type ErrCode =
   | "GRID_INVALID" // R8.5b：PATCH /api/me 网格校验失败（契约 §4）
   | "LICENSE_INVALID" // R8.5b：PATCH /api/me 执照档枚举外（契约 §4）
   | "NO_SUBSCRIPTION" // R8.5b：POST /api/billing/cancel 无订阅（契约 §8）
+  | "ALREADY_SUBSCRIBED" // R17.5：POST /api/billing/checkout 已有 active/past_due 订阅（契约 §8 → 409；换档走 /api/billing/cancel 再订，不开新 checkout）
   | "READ_ONLY" // R8.5b+R8.7 收敛：取消后只读写入口统一 403（契约 §8；R8.7 日志写入口同用此码）
   | "UPGRADE_REQUIRED" // R8.7：档位门（Pro 工作台/同步/语音）——free 档触点给升级引导
   | "EXPORT_WINDOW_CLOSED" // R8.7：取消后 90 天导出窗口已过（§10.2）
@@ -90,6 +91,7 @@ const ERR_MSG: Record<ErrCode, string> = {
   GRID_INVALID: "Grid must be a 4 or 6 character Maidenhead locator, e.g. DN70.",
   LICENSE_INVALID: "License class must be Technician, General, or Extra.",
   NO_SUBSCRIPTION: "No subscription to cancel.",
+  ALREADY_SUBSCRIBED: "You already have an active subscription — manage it from Account.",
   READ_ONLY: "Your account is read-only after cancellation. Resubscribe to keep editing.",
   UPGRADE_REQUIRED: "This feature is part of a paid plan.",
   EXPORT_WINDOW_CLOSED: "Your 90-day export window has closed.",
@@ -111,11 +113,12 @@ export function json(status: number, body: unknown, extra?: Record<string, strin
 /**
  * 统一错误体。owner 全站原则：一切 limit/门控触点先给升级引导——
  * action 字段固定 {kind, url}，前端照此渲染引导卡（登录墙或 Upgrade CTA）。
+ * kind=manage（R17.5）：已有订阅的 checkout 拒绝 → 引到账户页管理入口（非升级、非登录）。
  */
 export function err(
   status: number,
   code: ErrCode,
-  opts?: { cta?: { kind: "login" | "upgrade"; url: string }; headers?: Record<string, string> },
+  opts?: { cta?: { kind: "login" | "upgrade" | "manage"; url: string }; headers?: Record<string, string> },
 ): Response {
   return json(status, { error: { code, message: ERR_MSG[code], ...(opts?.cta ? { action: opts.cta } : {}) } }, opts?.headers);
 }

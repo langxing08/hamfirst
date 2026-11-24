@@ -188,10 +188,6 @@ const SUB_EVENT_MAP: Record<string, BillingEventType> = {
   "BILLING.SUBSCRIPTION.SUSPENDED": "SUSPENDED",
 };
 
-function plusDaysISO(days: number): string {
-  return new Date(Date.now() + days * 86400_000).toISOString();
-}
-
 function cycleDays(cycle: BillingCycle): number {
   return cycle === "yearly" ? 365 : 30;
 }
@@ -244,7 +240,8 @@ export function parsePayPalWebhook(env: Env, body: unknown): BillingEvent | null
   if (type === "ACTIVATED" && cycle) {
     periodEnd = nextBilling ?? (startTime ? new Date(new Date(startTime).getTime() + cycleDays(cycle) * 86400_000).toISOString() : undefined);
   } else if (type === "RENEWED") {
-    periodEnd = plusDaysISO(30); // SALE 到账即顺延一个周期（周期真值以订阅行 billing_cycle 为准，下面按行覆盖）
+    // P1-1（R17.5）：SALE.COMPLETED 载荷无周期信息，此处不再硬写 +30 天；period_end 留空，
+    // 由落库层按订阅行 billing_cycle（月/年）顺延（年付=+365 天）。
   }
 
   return {
@@ -264,17 +261,24 @@ export function parsePayPalWebhook(env: Env, body: unknown): BillingEvent | null
 
 // ---------- 事件落库（幂等）+ entitlements 同步 ----------
 
-export async function applyBillingEvent(env: Env, ev: BillingEvent): Promise<{ duplicate: boolean }> {
+/** 幂等标记 + 业务写合成一次 D1 batch（单事务：任一语句失败整体回滚，provider 重试可重放）。
+ *  P1-2（R17.5）前：标记先落、业务分步 → 中途失败后重试撞主键被当 duplicate 吞掉，事件永久丢失。
+ *  失败后回查 webhook_events：id 已存在=并发重复投递（duplicate:true 吞掉防重试风暴）；不存在=真失败，向上抛 → 500 → 重试重放。 */
+async function commitBillingEvent(env: Env, ev: BillingEvent, stmts: D1PreparedStatement[]): Promise<{ duplicate: boolean }> {
+  const marker = env.DB.prepare("INSERT INTO webhook_events (id, event_type) VALUES (?, ?)").bind(ev.id, ev.type);
   try {
-    await env.DB.prepare("INSERT INTO webhook_events (id, event_type) VALUES (?, ?)")
-      .bind(ev.id, ev.type)
-      .run();
-  } catch {
-    // 主键冲突=重复投递，直接吞掉（200 上报，防 PayPal 重试风暴）
-    return { duplicate: true };
+    await env.DB.batch([marker, ...stmts]);
+    return { duplicate: false };
+  } catch (e) {
+    const seen = await env.DB.prepare("SELECT id FROM webhook_events WHERE id = ?").bind(ev.id).first<{ id: string }>();
+    if (seen) return { duplicate: true };
+    throw e;
   }
+}
 
+export async function applyBillingEvent(env: Env, ev: BillingEvent): Promise<{ duplicate: boolean }> {
   const now = new Date().toISOString();
+  const stmts: D1PreparedStatement[] = [];
   if (ev.type === "ACTIVATED") {
     // tier/cycle 优先 plan_id 映射；映射不到时回落既有订阅行（防 plan env 漏配丢事件）
     let { tier, billing_cycle } = ev.data;
@@ -289,70 +293,73 @@ export async function applyBillingEvent(env: Env, ev: BillingEvent): Promise<{ d
         billing_cycle ??= isBillingCycle(row.billing_cycle) ? row.billing_cycle : undefined;
       }
     }
-    if (!tier || !billing_cycle || userId === null || !ev.data.period_end) return { duplicate: false }; // 留痕不动作
-    await env.DB.prepare(
-      `INSERT INTO subscriptions (user_id, tier, billing_cycle, provider_sub_id, status, auto_renew, period_end, last_charged_at, price_paid, provider)
-       VALUES (?, ?, ?, ?, 'active', 1, ?, ?, NULL, ?)
-       ON CONFLICT(user_id) DO UPDATE SET
-         tier=excluded.tier, billing_cycle=excluded.billing_cycle, provider_sub_id=excluded.provider_sub_id,
-         status='active', auto_renew=1, period_end=excluded.period_end,
-         last_charged_at=excluded.last_charged_at, price_paid=NULL, canceled_at=NULL, refunded_at=NULL,
-         provider=excluded.provider`,
-    )
-      .bind(userId, tier, billing_cycle, ev.data.sub_id, ev.data.period_end, now, ev.provider ?? "paypal")
-      .run();
-    await env.DB.prepare("UPDATE users SET plan = ?, updated_at = datetime('now') WHERE id = ?")
-      .bind(tier, userId)
-      .run();
+    if (!tier || !billing_cycle || userId === null || !ev.data.period_end) return commitBillingEvent(env, ev, []); // 留痕不动作
+    stmts.push(
+      env.DB.prepare(
+        `INSERT INTO subscriptions (user_id, tier, billing_cycle, provider_sub_id, status, auto_renew, period_end, last_charged_at, price_paid, provider)
+         VALUES (?, ?, ?, ?, 'active', 1, ?, ?, NULL, ?)
+         ON CONFLICT(user_id) DO UPDATE SET
+           tier=excluded.tier, billing_cycle=excluded.billing_cycle, provider_sub_id=excluded.provider_sub_id,
+           status='active', auto_renew=1, period_end=excluded.period_end,
+           last_charged_at=excluded.last_charged_at, price_paid=NULL, canceled_at=NULL, refunded_at=NULL,
+           provider=excluded.provider`,
+      ).bind(userId, tier, billing_cycle, ev.data.sub_id, ev.data.period_end, now, ev.provider ?? "paypal"),
+      env.DB.prepare("UPDATE users SET plan = ?, updated_at = datetime('now') WHERE id = ?").bind(tier, userId),
+    );
   } else if (ev.type === "RENEWED") {
     const sub = await env.DB.prepare("SELECT tier, billing_cycle, period_end FROM subscriptions WHERE provider_sub_id = ?")
       .bind(ev.data.sub_id).first<{ tier: string; billing_cycle: string; period_end: string }>();
-    if (!sub) return { duplicate: false }; // 未知订阅：事件已留痕，不重试
+    if (!sub) return commitBillingEvent(env, ev, []); // 未知订阅：事件已留痕，不重试
+    // 周期真值=订阅行 billing_cycle（月=+30 / 年=+365；P1-1 修复：不再被 SALE 事件缩成 +30 天）；事件自带真值优先
     const periodEnd = ev.data.period_end
       ?? new Date(Date.now() + cycleDays(sub.billing_cycle as BillingCycle) * 86400_000).toISOString();
-    await env.DB.prepare(
-      `UPDATE subscriptions SET status='active', period_end=?, last_charged_at=?, canceled_at=NULL, refunded_at=NULL
-       WHERE provider_sub_id = ?`,
-    ).bind(periodEnd, now, ev.data.sub_id).run();
+    stmts.push(
+      env.DB.prepare(
+        `UPDATE subscriptions SET status='active', period_end=?, last_charged_at=?, canceled_at=NULL, refunded_at=NULL
+         WHERE provider_sub_id = ?`,
+      ).bind(periodEnd, now, ev.data.sub_id),
+    );
     if (ev.data.amount !== undefined) {
-      await env.DB.prepare("UPDATE subscriptions SET price_paid = ? WHERE provider_sub_id = ?")
-        .bind(ev.data.amount, ev.data.sub_id).run();
+      stmts.push(env.DB.prepare("UPDATE subscriptions SET price_paid = ? WHERE provider_sub_id = ?")
+        .bind(ev.data.amount, ev.data.sub_id));
     }
     if (ev.data.user_id !== null) {
-      await env.DB.prepare("UPDATE users SET plan = ?, updated_at = datetime('now') WHERE id = ?")
-        .bind(sub.tier, ev.data.user_id).run();
+      stmts.push(env.DB.prepare("UPDATE users SET plan = ?, updated_at = datetime('now') WHERE id = ?")
+        .bind(sub.tier, ev.data.user_id));
     }
   } else if (ev.type === "CANCELLED" || ev.type === "EXPIRED") {
     // §10.2：取消=立即只读（entitlements 由 canceled_at 推导掉档）+90 天导出窗口
-    await env.DB.prepare(
-      `UPDATE subscriptions SET status='canceled', canceled_at=COALESCE(canceled_at, ?) WHERE provider_sub_id = ?`,
-    ).bind(now, ev.data.sub_id).run();
+    stmts.push(
+      env.DB.prepare(
+        `UPDATE subscriptions SET status='canceled', canceled_at=COALESCE(canceled_at, ?) WHERE provider_sub_id = ?`,
+      ).bind(now, ev.data.sub_id),
+    );
     if (ev.data.user_id !== null) {
-      await env.DB.prepare("UPDATE users SET plan = 'free', updated_at = datetime('now') WHERE id = ?")
-        .bind(ev.data.user_id).run();
+      stmts.push(env.DB.prepare("UPDATE users SET plan = 'free', updated_at = datetime('now') WHERE id = ?")
+        .bind(ev.data.user_id));
     } else {
-      await env.DB.prepare(
+      stmts.push(env.DB.prepare(
         `UPDATE users SET plan = 'free', updated_at = datetime('now')
          WHERE id = (SELECT user_id FROM subscriptions WHERE provider_sub_id = ?)`,
-      ).bind(ev.data.sub_id).run();
+      ).bind(ev.data.sub_id));
     }
   } else if (ev.type === "SUSPENDED") {
     // 暂停（多为扣款失败重试期）：past_due 宽限至 period_end，终态由后续 CANCELLED/ACTIVATED 事件接管
-    await env.DB.prepare(
-      `UPDATE subscriptions SET status='past_due' WHERE provider_sub_id = ?`,
-    ).bind(ev.data.sub_id).run();
+    stmts.push(env.DB.prepare("UPDATE subscriptions SET status='past_due' WHERE provider_sub_id = ?").bind(ev.data.sub_id));
   } else if (ev.type === "REFUNDED") {
-    await env.DB.prepare(
-      `UPDATE subscriptions SET status='canceled',
-         canceled_at=COALESCE(canceled_at, ?), refunded_at=COALESCE(refunded_at, ?)
-       WHERE provider_sub_id = ?`,
-    ).bind(now, ev.created_at || now, ev.data.sub_id).run();
+    stmts.push(
+      env.DB.prepare(
+        `UPDATE subscriptions SET status='canceled',
+           canceled_at=COALESCE(canceled_at, ?), refunded_at=COALESCE(refunded_at, ?)
+         WHERE provider_sub_id = ?`,
+      ).bind(now, ev.created_at || now, ev.data.sub_id),
+    );
     if (ev.data.user_id !== null) {
-      await env.DB.prepare("UPDATE users SET plan = 'free', updated_at = datetime('now') WHERE id = ?")
-        .bind(ev.data.user_id).run();
+      stmts.push(env.DB.prepare("UPDATE users SET plan = 'free', updated_at = datetime('now') WHERE id = ?")
+        .bind(ev.data.user_id));
     }
   }
-  return { duplicate: false };
+  return commitBillingEvent(env, ev, stmts);
 }
 
 // ---------- POST /api/webhooks/paypal ----------

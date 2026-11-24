@@ -54,6 +54,21 @@ export async function handleCheckout(request: Request, env: Env, userId: number)
   if (!isPaidTier(tier)) return err(400, "VALIDATION_FAILED");
   if (!isBillingCycle(cycle)) return err(400, "VALIDATION_FAILED");
 
+  // ---- P0-2 重复订阅门控（R17.5）：真收款路径（PayPal/Waffo 任一有凭据）下，已有 active/past_due 订阅的用户
+  //      拒绝开新 checkout（409 ALREADY_SUBSCRIBED + manage 入口，契约 §8）。不拦的后果：新 ACTIVATED 走
+  //      ON CONFLICT(user_id) DO UPDATE 把行指向新订阅，旧订阅在 PayPal/Waffo 侧继续扣款且本地失去引用（孤儿）。
+  //      跨通道同样拦（PayPal 订阅中再点 Waffo 卡支付）。换档/换周期不走新 checkout：先 /api/billing/cancel（或到期）再订。
+  //      门控范围=真收款环境：staging/prod 一律拦；dev 仅当所选 provider 配了真凭据（dev mock 收银台不拦：无真实扣款，
+  //      且 dev 自测常无 DB 绑定）。
+  const realMoney = (env.ENV_NAME ?? "dev") !== "dev" || (provider === "waffo" ? hasWaffoCreds(env) : hasPayPalCreds(env));
+  if (realMoney) {
+    const cur = await env.DB.prepare("SELECT status FROM subscriptions WHERE user_id = ?")
+      .bind(userId).first<{ status: string }>();
+    if (cur && (cur.status === "active" || cur.status === "past_due")) {
+      return err(409, "ALREADY_SUBSCRIBED", { cta: { kind: "manage", url: "/account/" } });
+    }
+  }
+
   if (provider === "waffo") {
     // ---- Waffo Pancake（R15.1）：登录用户 authenticated checkout，返回 checkoutUrl 由前端跳转 ----
     if (hasWaffoCreds(env)) {

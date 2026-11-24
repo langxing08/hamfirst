@@ -42,15 +42,34 @@ class FakeDB {
 
   prepare(sql: string) {
     const s = sql.replace(/\s+/g, " ").trim();
-    const exec = (args: unknown[]) => this.dispatch(s, args);
+    const mk = (args: unknown[]) => ({
+      sql: s, args, // batch() 需要回看语句（D1PreparedStatement 在 fake 里的最小形状）
+      run: async () => this.dispatch(s, args),
+      first: async () => this.dispatch(s, args),
+    });
     return {
-      bind: (...args: unknown[]) => ({
-        run: async () => exec(args),
-        first: async () => exec(args),
-      }),
-      run: async () => exec([]),
-      first: async () => exec([]),
+      bind: (...args: unknown[]) => mk(args),
+      run: mk([]).run,
+      first: mk([]).first,
     };
+  }
+
+  /** D1 batch 语义（R17.5 P1-2）：单事务——顺序执行，任一语句抛错整体回滚到快照 */
+  async batch(stmts: { run: () => Promise<unknown> }[]): Promise<unknown[]> {
+    const snap = {
+      webhookIds: new Set(this.webhookIds),
+      users: new Map([...this.users].map(([k, v]) => [k, { ...v }])),
+      subs: new Map([...this.subs].map(([k, v]) => [k, { ...v }])),
+      subByUser: new Map(this.subByUser),
+    };
+    try {
+      const out: unknown[] = [];
+      for (const st of stmts) out.push(await st.run());
+      return out;
+    } catch (e) {
+      this.webhookIds = snap.webhookIds; this.users = snap.users; this.subs = snap.subs; this.subByUser = snap.subByUser;
+      throw e;
+    }
   }
 
   private async dispatch(s: string, args: unknown[]): Promise<unknown> {
@@ -59,6 +78,14 @@ class FakeDB {
       if (this.webhookIds.has(id)) throw new Error("UNIQUE constraint failed: webhook_events.id");
       this.webhookIds.add(id);
       return { success: true };
+    }
+    if (s === "SELECT id FROM webhook_events WHERE id = ?") {
+      return this.webhookIds.has(args[0] as string) ? { id: args[0] } : null;
+    }
+    if (s === "SELECT status FROM subscriptions WHERE user_id = ?") {
+      const subId = this.subByUser.get(args[0] as number);
+      const row = subId ? this.subs.get(subId) : undefined;
+      return row ? { status: row.status } : null;
     }
     if (s.startsWith("INSERT INTO subscriptions")) { // [userId, tier, cycle, subId, periodEnd, now, provider?]
       const [userId, tier, cycle, subId, periodEnd, now, provider] = args as [number, string, string, string, string, string, string?];
@@ -468,6 +495,28 @@ function checkoutRequest(body: Record<string, unknown>): Request {
     body: JSON.stringify(body),
   });
 }
+
+test("P0-2（R17.5）checkout 门控 provider=waffo：已有订阅（含 PayPal 通道的）再点卡支付 → 409 ALREADY_SUBSCRIBED，Waffo 上游零调用", async () => {
+  // 场景 1：Waffo 订阅 active → 再开 Waffo checkout
+  const db = new FakeDB();
+  db.users.set(7, { plan: "basic", email: "buyer@example.com" });
+  db.subs.set("ORD_oldoldoldoldoldoldold", {
+    user_id: 7, tier: "basic", billing_cycle: "monthly", provider_sub_id: "ORD_oldoldoldoldoldoldold", status: "active",
+    auto_renew: 1, period_end: new Date(Date.now() + 20 * 86400_000).toISOString(), canceled_at: null, refunded_at: null,
+    last_charged_at: null, price_paid: null, provider: "waffo",
+  });
+  db.subByUser.set(7, "ORD_oldoldoldoldoldoldold");
+  stubFetch(() => ({ status: 200, body: {} }));
+  const r = await handleCheckout(checkoutRequest({ tier: "pro", billing_cycle: "yearly", provider: "waffo" }), waffoEnv(db), 7);
+  const body = await readJson(r);
+  assert.equal(r.status, 409);
+  assert.equal((body.error as { code: string }).code, "ALREADY_SUBSCRIBED");
+  assert.equal(calls.length, 0, "不发 checkout.authenticated.create");
+  // 场景 2（跨通道）：用户在 PayPal 订阅中（provider=paypal），改点 Waffo 卡支付 → 同拦
+  db.subs.get("ORD_oldoldoldoldoldoldold")!.provider = "paypal";
+  assert.equal((await handleCheckout(checkoutRequest({ tier: "pro", billing_cycle: "yearly", provider: "waffo" }), waffoEnv(db), 7)).status, 409);
+  assert.equal(calls.length, 0);
+});
 
 test("checkout waffo 真模式：authenticated checkout → checkout_url（#token 附带）+ session_id", async () => {
   const db = new FakeDB();
