@@ -25,7 +25,6 @@ export const SITEMAP_GROUPS: SitemapGroup[] = [
     title: 'Practice',
     items: [
       { href: '/', label: 'Home' },
-      { href: '/practice-exam/', label: 'Practice exams — all levels' },
       { href: '/practice-exam/technician/', label: 'Technician practice exam' },
       { href: '/practice-exam/general/', label: 'General practice exam' },
       { href: '/practice-exam/extra/', label: 'Amateur Extra practice exam' },

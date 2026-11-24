@@ -307,7 +307,8 @@ impeccable 0 FAIL（line-length 提示=与 /legal/* 文档列同版式，按站�
 - 首页 description 162 字符（老板 11-15 批）超 check-seo 160 上限 → 墨帅裁剪 2 字或豁免。
 - check-tokens 禁词在 study 文章正文命中 "dues"/"sign-up"（12 处，R12.4 起存量，
   语义为否定句非营销承诺）→ 墨帅决定豁免 content md 或改词；本卡未动定稿文章。
-- 墨枢 R17.1 生成器已把 /practice-exam/ hub 入清单；HTML 目录页已同步列出。
+- 【已过时，见 A16】墨枢 R17.1 生成器曾把 /practice-exam/ hub 入清单；R17.10（d2080b1）起该地址为服务端
+  301 → /practice-exam/technician/ 且已移出清单，HTML 目录页同步移除（t_cbb2c2a3）。
   新增公开路由须同时登记 src/data/sitemap.ts，否则 check-links FAIL。
 - 真 404 状态码（R17.1）落地前，/sitemap/ 在 vite preview 与线上均为 200 软 404 场景下
   可访问；Worker 侧 SPA_ROUTES 需含 /sitemap/（墨枢生成器已自动收入）。
@@ -476,3 +477,32 @@ selftest-prerender 16/16、selftest-seo 48/48、单测 140/140、check-links DEA
 - `.lb-modes` 手机端页签行横向滚动（SYNC 被裁一半）为 master 存量交互，未动。
 - 手机端 `.mono-tabs`/tablist 的 aria-required-children、exam 落地页 CLS → 建议另开卡给墨英/墨界。
 - 部署未执行（卡约定：commit+push，部署由墨帅统一）。
+
+## A16. R17.10 跟进增量（HTML 目录页 /sitemap/ 移除 /practice-exam/，2026-11-25，t_cbb2c2a3）
+
+### 源码
+- web/src/data/sitemap.ts —— Practice 组删「Practice exams — all levels」（href /practice-exam/）。该地址自墨枢
+  d2080b1 起为服务端 301 → /practice-exam/technician/，不在 Worker /sitemap.xml（PUBLIC_ROUTES 59）。
+  文件头注释第 10 行「不列客户端重定向」既有纪律，未动。Practice 组 6→5 项。
+- public/ —— 重建同步：59 个预渲染 index.html + spa-shell.html（js hash index-DVDUnTf1 → index-Iufkcpsd，
+  css 不变）。
+- 未动（卡约束）：src/seo/*、scripts/gen-public-routes.mjs、tests/seo.test.ts、web/src/routes.tsx 的 Navigate。
+- check-links.py 未改：修前实跑即 FAIL「listed but not in manifest: /practice-exam/」，既有「多列即 FAIL」
+  断言已覆盖本缺口。
+
+### 路由 / 契约
+无变化。/sitemap/ 仍为字面路由；robots / sitemap.xml 仍由 Worker 生成。
+
+### R17.10 跟进验证
+见 build-log.txt「R17.10 跟进」段：check-links DEAD=0 + HTML 目录页覆盖 OK（58 ⊇ manifest 59，差 1=自身）；
+build PASS 59/59；sync-public OK；根仓单测 182/182；check-tokens 色值 0；verify:seo 存量 1 FAIL（首页 desc 162）；
+impeccable 静态 HTML 模式仅存量页顶 kicker；真实浏览器 /sitemap/ 桌面四列、手机 390 单列无溢出。
+
+### 遗留/移交
+- grep 口径：public/sitemap/index.html 的 <main> 内 href="/practice-exam/" = 0；整文件仍 2 处，为全站共用的
+  页头「Practice Exams」（nav.ts:28）与页脚「Mock exam」（nav.ts:70），非目录页条目。
+- nav.ts 两处指向 301 地址：卡面列为可选，本卡决定不改——①页头「Practice Exams」语义是「全部等级」，
+  直达 technician 等于把一级导航钉死到最低等级，属产品判断；②页脚「Mock exam」在 ExamPage 里是
+  exam.mode==='exam' 的整卷模式名，与 technician 练习落页是否同一物需墨策/老板裁；③站内点击走 React Router
+  的客户端 Navigate，无网络跳转开销，功能正常。红线「导航 URL 不悄悄改」。若裁定改，各 1 行 href。
+- 同类存量（不在卡范围）：web/src/pages/PricingPage.tsx:129 定价卡 CTA href="/practice-exam/"，同样走 301。

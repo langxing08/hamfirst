@@ -540,3 +540,30 @@ wrangler.toml（三处 assets 段同步）：run_worker_first 从 ["/api/*","/si
   （D1 回读 4 行 source 正确）/ 200 幂等 / 429 频控文案 / 非法邮箱零请求 / 无后端报错不假装成功；语音假演示清零且不写本地日志；
   ?demo= 生产忽略 DEV 生效；首页/定价新口径；考试结果页游客邮箱条 source=exam_result、登录态不出。
 - Lighthouse（lab）：a11y 95–100（new-entry 唯一 FAIL=存量 tablist 结构）；LCP 0.4–1.5s 桌面；CLS ≤0.013，exam 落地页 0.46–0.54 存量。
+
+==== R17.10 跟进：HTML 目录页 /sitemap/ 移除 /practice-exam/（2026-11-25 墨界，t_cbb2c2a3；基于 d2080b1）====
+- 源码：仅 web/src/data/sitemap.ts 删 1 行（Practice 组「Practice exams — all levels」→ /practice-exam/）。
+  该地址自墨枢 R17.10（d2080b1）起为服务端 301 → /practice-exam/technician/，已不在 Worker /sitemap.xml
+  （PUBLIC_ROUTES 60→59），目录页不得再列（文件头注释第 10 行既有纪律）。Practice 组 6→5 项。
+  未动：src/seo/*、gen-public-routes、tests/seo.test.ts、routes.tsx Navigate、nav.ts（见 handoff A16 遗留）、check-links.py。
+- check-links.py（修前，HEAD 源码）：FAIL HTML sitemap coverage: manifest=59 listed=59
+    - listed but not in manifest: /practice-exam/      ← 既有「多列即 FAIL」断言已覆盖，无缺口，脚本未改
+  check-links.py（修后）：
+    routes=66 internal-link-targets=70
+    DEAD LINKS = 0  ✓
+    HTML sitemap coverage OK — 58 URLs ⊇ manifest 59  ✓   （差 1 = /sitemap/ 自身）
+- web：npm run build PASS（tsc 0 错；prerender 59/59；js index-DVDUnTf1.js → index-Iufkcpsd.js，css hash 不变
+  index-B8O1MyJb.css）；npm run sync:public OK — 59 prerendered pages in public/, assets resolve。
+  public/ 变更 = 59 个 index.html + spa-shell.html（引用新 js hash）+ assets 新旧 js 各一。
+- grep 证据：public/sitemap/index.html 的 <main>（目录页正文）内 href="/practice-exam/" = 0；
+  practice-exam 链接仅 technician / general / extra 三条等级页。
+  整文件仍命中 2 处 href="/practice-exam/"，均为全站 59 页共用的页头「Practice Exams」与页脚「Mock exam」
+  （nav.ts:28 / :70），非目录页条目——见 handoff A16 遗留。
+- 根仓：npx tsx --test tests/*.test.ts 182/182。
+- 门禁：check-tokens 色值 0（禁词存量同前）；verify:seo 存量 1 FAIL（首页 desc 162>160，老板批文案未动）；
+  impeccable 静态 HTML 模式 dist/sitemap/index.html：1 项=页顶 kicker「SITE MAP」（R17.2 存量，设计锁定版式，
+  非本卡引入）；advisory em-dash 13（本卡少 1 条）；regex 模式 src 105 文件 0。
+  URL 模式在 root 下无法启动 Chromium（需 --no-sandbox），改用静态 HTML 模式。
+- 渲染态（真实浏览器 chromium，vite preview :4197，构建产物）：/sitemap/ 桌面 1280 四组 5/32/15/6 项、
+  四列 254px、无横向溢出；手机 390 单列 302px，四组左缘 44 / 右缘 346 全对齐、无横向溢出。
+- 未部署（部署由墨帅统一）。
