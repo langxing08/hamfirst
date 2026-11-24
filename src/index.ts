@@ -7,6 +7,7 @@
 import { Env, err, json, methodNotAllowed, rateLimit, clientIp, csrfOk } from "./common";
 import { handleDevLogin, handleLogout, handleMe, handleSession, getSessionUser, handleGoogleStart, handleCallback, handleMockConsent } from "./auth";
 import { handlePlans } from "./billing/pricing";
+import { handleBillingMethods } from "./billing/ready";
 import { handleCheckout, handleMockCheckoutPage, handleMockCheckoutConfirm, handleDevBillingEvent } from "./billing/checkout";
 import { handleCancel } from "./billing/cancel";
 import { handlePayPalWebhook, handleRefundQuote } from "./billing/paypal";
@@ -96,6 +97,7 @@ export default {
 
       // --- 订阅与计费（R8.5） ---
       if (path === "/api/billing/plans") return await handlePlans(request, env);
+      if (path === "/api/billing/methods") return await handleBillingMethods(request, env); // R17.7：公开只读能力位（同 /api/health：无会话/无 CSRF）
       if (path === "/api/billing/cancel") {
         if (request.method !== "POST") return methodNotAllowed(["POST"]);
         const user = await getSessionUser(request, env);

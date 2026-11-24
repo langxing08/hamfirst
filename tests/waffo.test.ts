@@ -21,6 +21,7 @@ import {
 } from "../src/billing/waffo-pancake";
 import { applyBillingEvent } from "../src/billing/paypal";
 import { handleCheckout } from "../src/billing/checkout";
+import { billingProviderReady } from "../src/billing/ready";
 import { handleCancel } from "../src/billing/cancel";
 import type { Env } from "../src/common";
 import type { BillingEvent } from "../src/billing/paypal";
@@ -582,6 +583,37 @@ test("checkout：provider 非法 → 400；缺省 provider=paypal（存量口径
   // 缺省 paypal：无 PayPal 凭据 dev → mock（不因新增 waffo 分支改变）
   const r2 = await handleCheckout(checkoutRequest({ tier: "basic" }), makeEnv(new FakeDB()), 7);
   assert.equal((await readJson(r2)).mock, true);
+});
+
+test("R17.7 对照（waffo 真模式）：billingProviderReady ⟺ handleCheckout 不返回 501，四档 × 环境逐一", async () => {
+  stubFetch((url) => {
+    if (url.endsWith("/v1/actions/auth/issue-session-token")) {
+      return { status: 200, body: { data: { token: "jwt-tok", expiresAt: "2026-11-17T01:00:00Z" } } };
+    }
+    if (url.endsWith("/v1/actions/checkout/create-session")) {
+      return { status: 200, body: { data: { sessionId: "cs_123", checkoutUrl: "https://pay.waffo.ai/c/abc", expiresAt: "2026-11-18T00:00:00Z" } } };
+    }
+    return { status: 404, body: {} };
+  });
+  const products = ["WAFFO_PROD_BASIC_MONTHLY", "WAFFO_PROD_BASIC_YEARLY", "WAFFO_PROD_PRO_MONTHLY", "WAFFO_PROD_PRO_YEARLY"] as const;
+  const noCreds = { WAFFO_MERCHANT_ID: undefined, WAFFO_PRIVATE_KEY: undefined };
+  const matrix: { name: string; env: Env; expect: boolean }[] = [
+    { name: "dev 凭据+产品齐 → 真模式可用", env: waffoEnv(new FakeDB(), { ENV_NAME: "dev" }), expect: true },
+    { name: "staging 凭据+产品齐 → 可用", env: waffoEnv(new FakeDB(), { ENV_NAME: "staging" }), expect: true },
+    { name: "production 凭据+产品齐 → 可用", env: waffoEnv(new FakeDB(), { ENV_NAME: "production" }), expect: true },
+    ...products.map((p) => ({ name: `staging 缺 ${p}`, env: waffoEnv(new FakeDB(), { ENV_NAME: "staging", [p]: undefined }), expect: false })),
+    { name: "dev 凭据在但缺产品 var（不靠 dev 兜底）", env: waffoEnv(new FakeDB(), { ENV_NAME: "dev", WAFFO_PROD_PRO_MONTHLY: undefined }), expect: false },
+    { name: "staging 无凭据 → 不可用", env: waffoEnv(new FakeDB(), { ENV_NAME: "staging", ...noCreds }), expect: false },
+    { name: "dev 无凭据 → mock 可用", env: waffoEnv(new FakeDB(), { ENV_NAME: "dev", ...noCreds }), expect: true },
+  ];
+  const combos = [["basic", "monthly"], ["basic", "yearly"], ["pro", "monthly"], ["pro", "yearly"]] as const;
+  for (const { name, env, expect } of matrix) {
+    assert.equal(billingProviderReady(env, "waffo"), expect, name);
+    for (const [tier, billing_cycle] of combos) {
+      const r = await handleCheckout(checkoutRequest({ tier, billing_cycle, provider: "waffo" }), env, 7);
+      assert.equal(r.status === 501, !expect, `${name} / ${tier}/${billing_cycle}: checkout=${r.status}`);
+    }
+  }
 });
 
 test("waffoProductIdFor：四档映射齐", () => {

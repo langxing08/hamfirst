@@ -7,7 +7,8 @@
 
 import { Env, err, json, randomToken } from "../common";
 import { applyBillingEvent, BillingEvent, createPayPalSubscription, hasPayPalCreds, PayPalError } from "./paypal";
-import { createWaffoCheckout, hasWaffoCreds, waffoProductsConfigured } from "./waffo-pancake";
+import { createWaffoCheckout, hasWaffoCreds } from "./waffo-pancake";
+import { billingProviderReady } from "./ready";
 import { WaffoPancakeError } from "@waffo/pancake-ts";
 import {
   DEFAULT_BILLING_CYCLE,
@@ -69,10 +70,13 @@ export async function handleCheckout(request: Request, env: Env, userId: number)
     }
   }
 
+  // ---- 通道可用性（R17.7）：判据唯一真源 billingProviderReady（与 GET /api/billing/methods 共用）。
+  //      不 ready=非 dev 缺凭据，或凭据在但产品/plan vars 未回填 → 501 NOT_READY，不猜 ----
+  if (!billingProviderReady(env, provider)) return err(501, "NOT_READY");
+
   if (provider === "waffo") {
     // ---- Waffo Pancake（R15.1）：登录用户 authenticated checkout，返回 checkoutUrl 由前端跳转 ----
     if (hasWaffoCreds(env)) {
-      if (!waffoProductsConfigured(env)) return err(501, "NOT_READY"); // 产品 vars 未回填=配置不齐，不猜
       const origin = new URL(request.url).origin;
       const u = await env.DB.prepare("SELECT email FROM users WHERE id = ?")
         .bind(userId).first<{ email: string | null }>();
@@ -86,10 +90,9 @@ export async function handleCheckout(request: Request, env: Env, userId: number)
         return err(502, "INTERNAL"); // 私钥无效/上游失败：凭据已配但不通=502，本地不猜状态
       }
     }
-    // 缺凭据：与 PayPal 同一降级口径 —— staging/prod 501，dev 落 mock 收银台（下方公共路径）
-    if ((env.ENV_NAME ?? "dev") !== "dev") return err(501, "NOT_READY");
+    // 缺凭据：已由 billingProviderReady 放行=必为 dev → 落 mock 收银台（下方公共路径）；非 dev 在上方已 501
   } else if (hasPayPalCreds(env)) {
-    // ---- 真模式（PayPal Subscriptions；plan_id 未回填=配置不齐 501）----
+    // ---- 真模式（PayPal Subscriptions；plan_id 未回填已在上方由 billingProviderReady 拦为 501）----
     const origin = new URL(request.url).origin;
     try {
       const { approvalUrl, subscriptionId } = await createPayPalSubscription(env, {
@@ -104,8 +107,7 @@ export async function handleCheckout(request: Request, env: Env, userId: number)
     }
   }
 
-  // ---- mock 模式：仅 dev ----
-  if ((env.ENV_NAME ?? "dev") !== "dev") return err(501, "NOT_READY");
+  // ---- mock 模式：仅 dev（非 dev 缺凭据已在上方由 billingProviderReady 拦为 501）----
   const price = priceOf(tier, cycle);
   const token = randomToken();
   const rec: MockCheckout = { user_id: userId, tier, billing_cycle: cycle, auto_renew: autoRenew, price };

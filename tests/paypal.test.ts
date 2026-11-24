@@ -20,6 +20,7 @@ import {
   type BillingEvent,
 } from "../src/billing/paypal";
 import { handleCheckout } from "../src/billing/checkout";
+import { billingProviderReady } from "../src/billing/ready";
 import { handleCancel } from "../src/billing/cancel";
 import { getEntitlements } from "../src/billing/entitlements";
 import type { Env } from "../src/common";
@@ -316,6 +317,40 @@ test("checkout 有凭据但 plan_id 未回填 → 501 NOT_READY（不猜）", as
   const req = new Request("https://app.test/api/billing/checkout", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tier: "pro", billing_cycle: "yearly" }) });
   assert.equal((await handleCheckout(req, env, 7)).status, 501);
+});
+
+test("R17.7 对照（paypal 真模式）：billingProviderReady ⟺ handleCheckout 不返回 501，四档 × 环境逐一", async () => {
+  stubFetch((url) => {
+    if (url.endsWith("/v1/oauth2/token")) return { status: 200, body: { access_token: "tok" } };
+    if (url.endsWith("/v1/billing/subscriptions")) {
+      return { status: 201, body: { id: "I-ABC123", status: "APPROVAL_PENDING", links: [{ href: "https://pp.mock/approve", rel: "approve" }] } };
+    }
+    return { status: 404, body: {} };
+  });
+  const plans = ["PAYPAL_PLAN_BASIC_MONTHLY", "PAYPAL_PLAN_BASIC_YEARLY", "PAYPAL_PLAN_PRO_MONTHLY", "PAYPAL_PLAN_PRO_YEARLY"] as const;
+  const matrix: { name: string; over: Partial<Env>; expect: boolean }[] = [
+    { name: "dev 凭据+plan 齐 → 真模式可用", over: { ENV_NAME: "dev" }, expect: true },
+    { name: "staging 凭据+plan 齐 → 可用", over: { ENV_NAME: "staging" }, expect: true },
+    { name: "production 凭据+plan 齐 → 可用", over: { ENV_NAME: "production" }, expect: true },
+    ...plans.map((p) => ({ name: `staging 缺 ${p}`, over: { ENV_NAME: "staging", [p]: undefined }, expect: false })),
+    { name: "dev 凭据在但缺 plan（不靠 dev 兜底）", over: { ENV_NAME: "dev", PAYPAL_PLAN_BASIC_MONTHLY: undefined }, expect: false },
+    { name: "staging 无凭据 → 不可用", over: { ENV_NAME: "staging", PAYPAL_CLIENT_ID: undefined, PAYPAL_CLIENT_SECRET: undefined }, expect: false },
+    { name: "dev 无凭据 → mock 可用", over: { ENV_NAME: "dev", PAYPAL_CLIENT_ID: undefined, PAYPAL_CLIENT_SECRET: undefined }, expect: true },
+    { name: "ENV_NAME 缺省 + 无凭据 → mock 可用", over: { ENV_NAME: undefined, PAYPAL_CLIENT_ID: undefined, PAYPAL_CLIENT_SECRET: undefined }, expect: true },
+  ];
+  const combos = [["basic", "monthly"], ["basic", "yearly"], ["pro", "monthly"], ["pro", "yearly"]] as const;
+  for (const { name, over, expect } of matrix) {
+    const env = makeEnv(new FakeDB(), over);
+    if (over.ENV_NAME === undefined) delete env.ENV_NAME;
+    assert.equal(billingProviderReady(env, "paypal"), expect, name);
+    for (const [tier, billing_cycle] of combos) {
+      const req = new Request("https://app.test/api/billing/checkout", {
+        method: "POST", headers: { "content-type": "application/json", origin: "https://app.test" },
+        body: JSON.stringify({ tier, billing_cycle, provider: "paypal" }) });
+      const r = await handleCheckout(req, env, 7);
+      assert.equal(r.status === 501, !expect, `${name} / ${tier}/${billing_cycle}: checkout=${r.status}`);
+    }
+  }
 });
 
 test("createPayPalSubscription：PayPal 5xx → 抛错（checkout 映射 502）", async () => {

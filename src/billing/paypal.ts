@@ -67,6 +67,12 @@ export function planIdFor(env: Env, tier: PaidTier, cycle: BillingCycle): string
   );
 }
 
+/** 四档 plan_id 是否全部回填（R17.7：billingProviderReady 用；任一缺失=该通道 checkout 必 501，不猜） */
+export function paypalPlansConfigured(env: Env): boolean {
+  return (["basic", "pro"] as const).every((tier) =>
+    (["monthly", "yearly"] as const).every((cycle) => Boolean(planIdFor(env, tier, cycle))));
+}
+
 export function tierCycleFromPlanId(env: Env, planId: string): { tier: PaidTier; cycle: BillingCycle } | null {
   for (const tier of ["basic", "pro"] as const) {
     for (const cycle of ["monthly", "yearly"] as const) {
