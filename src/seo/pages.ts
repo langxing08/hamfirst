@@ -12,6 +12,9 @@
  *      登录先落 apex 再起 state cookie，callback 仍走 apex URI）
  *   2. /log、/log/、/log/<sub> → /logbook/…（301，query 保留；子路径映射到存在的 /logbook/<sub>/，
  *      不存在的子路径回 /logbook/ —— 与路由表 Navigate 语义一致）
+ *      不存在的子路径回 /logbook/ —— 与路由表 Navigate 语义一致）
+ *   2b. /practice-exam、/practice-exam/ → /practice-exam/technician/（301，query 保留；R17.10）
+ *      —— 路由表里是 <Navigate>（深链兜底），应用里没有 hub 页；墨帅复核撤回 R17.1「hub 入 sitemap」
  *   3. /llms.txt → 404 text/plain（不建真 llms.txt——老板已拍板；也不回 SPA 壳）
  *   4. 先问资产层：预渲染页（R17.3 build 时落盘的 <route>/index.html）或 html_handling 的规范化 307
  *      （/pricing → /pricing/、/index.html → /）原样返回；非路由不接受资产层 200；资产层 404 才落到 5/6
@@ -47,6 +50,10 @@ export function resolvePage(url: URL): PageDecision {
     if (rest === "" || rest === "/") target = "/logbook/";
     else if (!SPA_SET.has(target)) target = SPA_SET.has(target + "/") ? target + "/" : "/logbook/";
     return { kind: "redirect", location: target + url.search };
+  }
+
+  if (p === "/practice-exam" || p === "/practice-exam/") {
+    return { kind: "redirect", location: "/practice-exam/technician/" + url.search };
   }
 
   if (p === "/llms.txt") return { kind: "not-found-text" };

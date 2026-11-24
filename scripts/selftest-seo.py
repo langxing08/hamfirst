@@ -2,8 +2,9 @@
 """selftest-seo.py — R9.2 自测：起 wrangler dev，curl 级断言 /sitemap.xml 与 /robots.txt。
 覆盖：Content-Type=xml、<loc> 条数=公开路由清单数、每条 loc 相对 dev origin 200、
 robots 含环境对应绝对 Sitemap URL（dev 缺省=请求 origin）、生成器 freshness（git diff 为空）。
-R17.1 追加：sitemap 每条 lastmod + /practice-exam/ hub；真 404（未知路由 404 状态码+壳、/llms.txt 404 纯文本）；
+R17.1 追加：sitemap 每条 lastmod；真 404（未知路由 404 状态码+壳、/llms.txt 404 纯文本）；
 www→apex 301（含 query、含 /api/*）；/log/→/logbook/ 301（含 query、子路径映射）。
+R17.10 追加：/practice-exam/ 不入 sitemap 且 Worker 侧 301 → /practice-exam/technician/（query 保留；应用无 hub 页）。
 R17.3 追加：页面路径先进 Worker（run_worker_first "/*" 减静态资源）——预渲染页 /pricing/ 经 Worker 透传且带安全头、
 www→apex 301 对预渲染页仍生效；/pricing、/index.html 由 html_handling 规范化 307；/assets/*、/spa-shell.html 仍由资产层直出。"""
 
@@ -124,15 +125,16 @@ def main():
         check(f"every loc returns 200 ({len(locs)} URLs)", not bad, "; ".join(bad[:5]))
 
         # ---- R17.1：sitemap lastmod + hub ----
-        print("== 2b. R17.1 sitemap lastmod + /practice-exam/ hub ==")
+        print("== 2b. R17.1 sitemap lastmod；R17.10 /practice-exam/ 不入 sitemap（服务端 301） ==")
         lms = re.findall(r"<lastmod>([^<]+)</lastmod>", sm)
         check(f"every <url> has <lastmod> ({len(locs)} URLs)", len(lms) == len(locs), f"{len(lms)} lastmod vs {len(locs)} loc")
         check("lastmod format YYYY-MM-DD", all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) for d in lms), ",".join(d for d in lms if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d))[:200])
         check("lastmod not all identical (not deploy time)", len(set(lms)) > 1, f"{len(set(lms))} distinct")
         check("lastmod not in the future", max(lms) <= committer_today(), f"{max(lms)} > committer today {committer_today()}")
-        check("/practice-exam/ hub in sitemap", "<loc>http://127.0.0.1:8787/practice-exam/</loc>" in sm)
+        check("R17.10 /practice-exam/ (301 address) NOT in sitemap", "<loc>http://127.0.0.1:8787/practice-exam/</loc>" not in sm)
+        check("/practice-exam/technician/ in sitemap", "<loc>http://127.0.0.1:8787/practice-exam/technician/</loc>" in sm)
         check("/log/ (redirect) NOT in sitemap", "<loc>http://127.0.0.1:8787/log/</loc>" not in sm)
-        for probe in ["/", "/pricing/", "/practice-exam/", "/study/iss-sstv/"]:
+        for probe in ["/", "/pricing/", "/practice-exam/technician/", "/study/iss-sstv/"]:
             st, _, body = raw("GET", probe)
             check(f"sitemap loc {probe} served 200 shell", st == 200 and "<div id=\"root\">" in body, f"{st}")
 
@@ -152,9 +154,18 @@ def main():
         # R17.3：/pricing 已有预渲染页 → 无尾斜杠形态由 html_handling 规范化 307 到 /pricing/（经 Worker 透传资产层裁决）
         st, h, _ = raw("GET", "/pricing")
         check("known route /pricing (no slash) → 307 /pricing/ (html_handling)", st == 307 and h.get("location") == "/pricing/", f"{st} {h.get('location')}")
-        for probe in ["/account/", "/account/subscription/", "/checkout/", "/practice-exam/technician/review/", "/practice-exam/"]:
+        for probe in ["/account/", "/account/subscription/", "/checkout/", "/practice-exam/technician/review/"]:
             st, h, body = raw("GET", probe)
             check(f"known route {probe} still 200 shell", st == 200 and "<div id=\"root\"></div>" in body, str(st))
+        # R17.10：/practice-exam/ 不是页面（路由表 Navigate、应用无 hub）→ Worker 侧 301 到 technician，query 保留
+        for probe, want in [("/practice-exam/", "/practice-exam/technician/"),
+                            ("/practice-exam", "/practice-exam/technician/"),
+                            ("/practice-exam/?chapter=T3", "/practice-exam/technician/?chapter=T3")]:
+            st, h, _ = raw("GET", probe)
+            check(f"{probe} → 301 {want}", st == 301 and h.get("location") == want, f"{st} {h.get('location')}")
+        for probe in ["/practice-exam/technician/", "/practice-exam/general/", "/practice-exam/extra/"]:
+            st, h, body = raw("GET", probe)
+            check(f"exam level page {probe} unaffected (200)", st == 200, str(st))
         st, h, _ = raw("GET", "/pricing/")
         check("worker-served page keeps _headers security headers (nosniff+HSTS)",
               "nosniff" in h.get("x-content-type-options", "") and "includeSubDomains" in h.get("strict-transport-security", ""),

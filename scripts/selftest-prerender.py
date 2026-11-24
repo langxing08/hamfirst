@@ -254,7 +254,7 @@ def main():
         acc_st, _, acc = raw("GET", "/account/")
         check("/account/ served 200 as empty shell (bytes == spa-shell.html, not home)", acc_st == 200 and acc == shell,
               f"status={acc_st} ==shell:{acc == shell} ==home:{acc == home}")
-        for p in ["/account/subscription/", "/checkout/", "/practice-exam/technician/review/", "/practice-exam/"]:
+        for p in ["/account/subscription/", "/checkout/", "/practice-exam/technician/review/"]:  # /practice-exam/ 自 R17.10 起为 301
             st, _, b = raw("GET", p)
             check(f"{p} served 200 as empty shell", st == 200 and b == shell, f"status={st} ==shell:{b == shell}")
         nf_st, nf_h, unknown = raw("GET", "/nope-r173-not-a-route/")

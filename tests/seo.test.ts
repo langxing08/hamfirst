@@ -44,8 +44,25 @@ function committerToday(): string {
     : `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
-test("公开路由清单：60 条（58 存量 + R17.1 /practice-exam/ hub 强制项 + R17.2 /sitemap/ 页；路由表 − 通配/404×2 − 重定向×2 − 私有×3 − 登录专属 review − :level 展开×3）", () => {
-  assert.equal(PUBLIC_ROUTES.length, 60);
+test("公开路由清单：59 条（路由表 − 通配/404×2 − 重定向×3（/log/、/log/first-30-days/、/practice-exam/）− 私有×3 − 登录专属 review − :level 展开×3；R17.10 撤回 /practice-exam/ hub 强制项）", () => {
+  assert.equal(PUBLIC_ROUTES.length, 59);
+});
+
+/** 路由表里全部客户端重定向 path（element=<Navigate … />），与生成器同一条正则。
+ *  本文件是 ESM（无 __dirname，t_5f4a3e1b）→ 由 import.meta.url 推导仓库根，不依赖进程 cwd。 */
+function navigatePaths(): string[] {
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const main = readFileSync(join(root, "web/src/routes.tsx"), "utf8");
+  return [...main.matchAll(/\{\s*path:\s*'([^']*)'\s*,\s*element:\s*<Navigate\b/g)].map((m) => m[1]);
+}
+
+test("R17.10 守卫：路由表 <Navigate> 的 path 全集 ∩ PUBLIC_ROUTES = ∅（sitemap 不得收录应用里不存在、仅靠客户端跳转的地址）", () => {
+  const nav = navigatePaths();
+  assert.ok(nav.includes("/practice-exam/") && nav.includes("/log/"), `Navigate 解析失效: ${JSON.stringify(nav)}`);
+  const leaked = nav.filter((p) => PUBLIC_ROUTES.includes(p) || PUBLIC_ROUTES.includes(p.replace(/\/$/, "") || "/"));
+  assert.deepEqual(leaked, [], `client-redirect route leaked into sitemap: ${leaked.join(", ")}`);
+  assert.ok(!PUBLIC_ROUTES.includes("/practice-exam/"));
+  assert.ok(!PUBLIC_ROUTE_LASTMOD["/practice-exam/"]);
 });
 
 test("清单不含私有/交易/重定向/通配/参数残留", () => {
@@ -54,14 +71,14 @@ test("清单不含私有/交易/重定向/通配/参数残留", () => {
     assert.ok(!r.includes(":"), `param leaked: ${r}`);
     assert.ok(!r.startsWith("/account/"), `private leaked: ${r}`);
     assert.ok(!r.startsWith("/checkout/"), `trade leaked: ${r}`);
-    // R17.1：/practice-exam/ hub 经老板批入 sitemap（HUB_FORCE_INCLUDE），不再视为重定向泄漏
-    assert.ok(r !== "/log/", `redirect leaked: ${r}`);
+    // R17.10：/practice-exam/ 回归「客户端重定向」默认排除项（Worker 侧 301 承接）
+    assert.ok(r !== "/log/" && r !== "/practice-exam/", `redirect leaked: ${r}`);
     assert.ok(!r.endsWith("/review/"), `login-exclusive leaked: ${r}`);
   }
 });
 
 test("清单关键路由在场且 URL 形态规范（尾斜杠、非 //）", () => {
-  for (const must of ["/", "/pricing/", "/practice-exam/", "/practice-exam/technician/", "/practice-exam/general/", "/practice-exam/extra/", "/logbook/", "/legal/terms/", "/morse-code/chart/"]) {
+  for (const must of ["/", "/pricing/", "/practice-exam/technician/", "/practice-exam/general/", "/practice-exam/extra/", "/logbook/", "/legal/terms/", "/morse-code/chart/"]) {
     assert.ok(PUBLIC_ROUTES.includes(must), `missing ${must}`);
   }
   for (const r of PUBLIC_ROUTES) {
@@ -141,10 +158,29 @@ test("时区口径守卫：生成器「今天」= 提交者日历日（git %cs �
   assert.equal(committerToday(), genTodayExpr, "committerToday() must equal generator TODAY expression in committer TZ");
 });
 
-test("R17.1 sitemap：/practice-exam/ hub 在场，/log/* 不在场", () => {
+test("R17.10 sitemap：/practice-exam/（301 地址）不在场，三张等级页在场，/log/* 不在场", () => {
   const xml = buildSitemapXml("https://hamfirst.com");
-  assert.ok(xml.includes("<loc>https://hamfirst.com/practice-exam/</loc>"));
+  assert.ok(!xml.includes("<loc>https://hamfirst.com/practice-exam/</loc>"));
+  for (const lv of ["technician", "general", "extra"]) {
+    assert.ok(xml.includes(`<loc>https://hamfirst.com/practice-exam/${lv}/</loc>`), lv);
+  }
   assert.ok(!xml.includes("<loc>https://hamfirst.com/log/</loc>"));
+});
+
+test("R17.10 /practice-exam/ → /practice-exam/technician/ 301：query 保留，无尾斜杠同跳，www 先于其生效，等级页/未知子路径不受影响", () => {
+  assert.deepEqual(resolvePage(U("https://hamfirst.com/practice-exam/")), { kind: "redirect", location: "/practice-exam/technician/" });
+  assert.deepEqual(resolvePage(U("https://hamfirst.com/practice-exam")), { kind: "redirect", location: "/practice-exam/technician/" });
+  assert.deepEqual(resolvePage(U("https://hamfirst.com/practice-exam/?chapter=T3&x=1")), { kind: "redirect", location: "/practice-exam/technician/?chapter=T3&x=1" });
+  assert.deepEqual(resolvePage(U("https://hamfirst.com/practice-exam?chapter=T3")), { kind: "redirect", location: "/practice-exam/technician/?chapter=T3" });
+  // 规范域名 301 排在最前：www 上的 /practice-exam/ 先落 apex 原路径，再由 apex 301 到 technician
+  assert.deepEqual(resolvePage(U("https://www.hamfirst.com/practice-exam/?a=1")), { kind: "redirect", location: "https://hamfirst.com/practice-exam/?a=1" });
+  // 三张等级页与其余 SPA 路由裁决不变（壳 200）
+  for (const r of ["/practice-exam/technician/", "/practice-exam/general/", "/practice-exam/extra/", "/practice-exam/technician/review/"]) {
+    assert.deepEqual(resolvePage(U("https://hamfirst.com" + r)), { kind: "shell" }, r);
+  }
+  // 只认 hub 两个形态：子路径不误跳
+  assert.deepEqual(resolvePage(U("https://hamfirst.com/practice-exam/nope/")), { kind: "not-found" });
+  assert.deepEqual(resolvePage(U("https://hamfirst.com/practice-exams/")), { kind: "not-found" });
 });
 
 test("R17.1 www → apex 301：保留 path + query，含 /api/* 回调；apex/预览域/本地不跳", () => {
@@ -175,14 +211,14 @@ test("R17.1 真 404：未知路由 → not-found；/llms.txt → 显式 404（�
   assert.deepEqual(resolvePage(U("https://hamfirst.com/assets/nope.js")), { kind: "not-found" });
   assert.deepEqual(resolvePage(U("https://hamfirst.com/llms.txt")), { kind: "not-found-text" });
   for (const r of SPA_ROUTES) {
-    if (r === "/log/" || r === "/log/first-30-days/") continue; // 服务端 301 承接（上一用例）
+    if (r === "/log/" || r === "/log/first-30-days/" || r === "/practice-exam/") continue; // 服务端 301 承接（上一用例 + R17.10）
     assert.deepEqual(resolvePage(U("https://hamfirst.com" + r)), { kind: "shell" }, r);
   }
   for (const r of ["/pricing", "/logbook", "/practice-exam/technician"]) {
     assert.deepEqual(resolvePage(U("https://hamfirst.com" + r)), { kind: "shell" }, r);
   }
   // 私有页与登录专属页回壳（由前端守卫），不被误判 404
-  for (const r of ["/account/", "/account/subscription/", "/checkout/", "/practice-exam/technician/review/", "/practice-exam/"]) {
+  for (const r of ["/account/", "/account/subscription/", "/checkout/", "/practice-exam/technician/review/"]) {
     assert.deepEqual(resolvePage(U("https://hamfirst.com" + r)), { kind: "shell" }, r);
   }
 });
