@@ -4,11 +4,44 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
 import { PUBLIC_ROUTES, PUBLIC_ROUTE_LASTMOD, SPA_ROUTES } from "../src/seo/public-routes.generated";
 import { buildSitemapXml, buildRobotsTxt } from "../src/seo/sitemap";
 import { canonicalHostRedirect, resolvePage } from "../src/seo/pages";
 
 const U = (s: string) => new URL(s);
+
+/**
+ * 「今天」= 提交者日历日（YYYY-MM-DD），与 manifest 的 lastmod 口径严格一致。
+ *
+ * 背景（t_07c6d847，R17.6 复跑定位的存量缺陷）：原用例用 new Date().toISOString().slice(0,10)
+ * （UTC 日）当上界，而生成器 scripts/gen-public-routes.mjs 的 TODAY / git %cs 是提交者本地
+ * 日历日（已固化为提交里的 +08:00 偏移，不随运行机器 TZ 变化）。CST 00:00–08:00 时 UTC 还是
+ * 昨天 → 当天提交的 lastmod 被误判为「未来」，且该时段全世界任何机器都挂。
+ *
+ * 上界取「UTC 瞬间 + 提交者偏移」算出的日历日：任何机器、任何 TZ 跑都与 manifest 同口径，
+ * 不放水（严格 ≤），也不会在西半球 TZ 上误报。git 不可用（如导出的 tarball）时回退本地日。
+ */
+function committerToday(): string {
+  let offsetMin = NaN;
+  try {
+    // 例：2026-11-25T01:03:56+08:00 → +08:00 → 480 分钟
+    const iso = execFileSync("git", ["log", "-1", "--format=%cI"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    const m = /([+-])(\d{2}):?(\d{2})$/.exec(iso);
+    if (m) offsetMin = (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3]));
+  } catch {
+    /* git 不可用 → 回退本地日 */
+  }
+  const shiftedMs = Date.now() + (Number.isNaN(offsetMin) ? 0 : offsetMin * 60_000);
+  const d = new Date(shiftedMs);
+  // 有偏移：时间轴已平移到提交者时区，用 UTC 分量渲染；无偏移（回退）：用运行机器本地分量
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return Number.isNaN(offsetMin)
+    ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+    : `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
 
 test("公开路由清单：60 条（58 存量 + R17.1 /practice-exam/ hub 强制项 + R17.2 /sitemap/ 页；路由表 − 通配/404×2 − 重定向×2 − 私有×3 − 登录专属 review − :level 展开×3）", () => {
   assert.equal(PUBLIC_ROUTES.length, 60);
@@ -71,11 +104,37 @@ test("R17.1 sitemap：每条 <url> 带合法 <lastmod>（YYYY-MM-DD，不晚于�
     assert.ok(loc && lm, `missing loc/lastmod in ${u}`);
     assert.match(lm, /^\d{4}-\d{2}-\d{2}$/, `bad lastmod ${lm}`);
     assert.equal(lm, PUBLIC_ROUTE_LASTMOD[loc!.replace("https://hamfirst.com", "")]);
-    assert.ok(lm <= new Date().toISOString().slice(0, 10), `lastmod in the future: ${lm}`);
+    const today = committerToday();
+    assert.ok(lm <= today, `lastmod in the future: ${lm} > committer today ${today}`);
     dates.add(lm);
   }
   assert.ok(dates.size > 1, "all lastmod identical → suspicious (deploy time masquerading as lastmod)");
   assert.ok(PUBLIC_ROUTE_LASTMOD["/study/iss-sstv/"] <= "2026-11-24", "study lastmod should be content-file date");
+});
+
+test("时区口径守卫：生成器「今天」= 提交者日历日（git %cs 固化为提交内偏移，不随机器 TZ 变），本用例上界同口径，不得用 UTC 日（CST 00:00–08:00 复发防线）", () => {
+  // 编译后 __dirname=.test-out/tests；源码在仓库根。用例与生成器必须同一口径，否则凌晨必挂（t_07c6d847）。
+  const root = join(__dirname, "..", "..");
+  const gen = readFileSync(join(root, "scripts/gen-public-routes.mjs"), "utf8");
+  // 生成器：TODAY 由 getFullYear/getMonth/getDate（生成器进程本地日历日 = 提交者机器的日历日）拼出
+  assert.match(gen, /const TODAY = `\$\{now\.getFullYear\(\)\}-\$\{String\(now\.getMonth\(\) \+ 1\)/, "generator TODAY must be a calendar date (not UTC)");
+  // 生成器：不得用 toISOString 取日期（UTC 日）；也不得用 %cI/%ct 换算 UTC 日（会把口径改掉）
+  assert.ok(!/toISOString\(\)\.slice\(0,\s*10\)/.test(gen), "generator must not derive date from toISOString (UTC)");
+  assert.match(gen, /git\(\["log", "-1", "--format=%cs", "--", f\]\)/, "committed-file date must stay git %cs (committer local calendar date)");
+  // 用例自身：lastmod 上界走 committerToday()，不许再出现 UTC 日当「今天」（先剥注释，注释里引用写法不算）
+  const selfRaw = readFileSync(join(__dirname, "seo.test.js"), "utf8");
+  const self = selfRaw.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  assert.ok(!/toISOString\(\)\.slice\(0,\s*10\)/.test(self), "seo.test must not use UTC date as lastmod upper bound");
+  assert.match(self, /lm <= today;[\s\S]{0,120}committer today/, "lastmod upper bound must come from committerToday()");
+  // 口径自洽：committerToday 与生成器 TODAY 表达式在同一时刻、同一时区下必须给出同一字符串。
+  // 取提交者偏移（从 %cI 解析，与 committerToday 同源），把 now 平移到提交者时区后分别渲染。
+  const cI = execFileSync("git", ["log", "-1", "--format=%cI"], { encoding: "utf8" }).trim();
+  const om = /([+-])(\d{2}):?(\d{2})$/.exec(cI)!;
+  const offMin = (om[1] === "-" ? -1 : 1) * (Number(om[2]) * 60 + Number(om[3]));
+  const shifted = new Date(Date.now() + offMin * 60_000); // 时间轴已平移到提交者时区，用 UTC 分量渲染 = 提交者本地分量
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const genTodayExpr = `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}`;
+  assert.equal(committerToday(), genTodayExpr, "committerToday() must equal generator TODAY expression in committer TZ");
 });
 
 test("R17.1 sitemap：/practice-exam/ hub 在场，/log/* 不在场", () => {

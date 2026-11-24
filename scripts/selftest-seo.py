@@ -48,6 +48,28 @@ def raw(method, path, host=None):
     return out
 
 
+def committer_today() -> str:
+    """「今天」= 提交者日历日，与 manifest lastmod（git %cs）同口径；不随运行机器 TZ 变（t_07c6d847）。
+
+    原 time.strftime("%Y-%m-%d") 取运行机器本地日：CST 机器正确，西半球 TZ 机器会把
+    CST 当天提交的 lastmod 误判为未来。改为读 git 最近提交的 %cI 偏移，把 now 平移到
+    提交者时区后取日历日；git 不可用时回退本地日。
+    """
+    off_min = None
+    try:
+        iso = subprocess.run(["git", "log", "-1", "--format=%cI"], cwd=PROJ, capture_output=True, text=True).stdout.strip()
+        m = re.search(r"([+-])(\d{2}):?(\d{2})$", iso)
+        if m:
+            off_min = (-1 if m.group(1) == "-" else 1) * (int(m.group(2)) * 60 + int(m.group(3)))
+    except Exception:
+        pass
+    if off_min is None:
+        return time.strftime("%Y-%m-%d")
+    import datetime as _dt
+    d = _dt.datetime.fromtimestamp(time.time() + off_min * 60, _dt.timezone.utc)
+    return d.strftime("%Y-%m-%d")
+
+
 def main():
     global PASS, FAIL
     print("== 0. 生成器 freshness（重跑生成器后 git diff 必须为空） ==")
@@ -55,7 +77,7 @@ def main():
     check("gen-public-routes rerun", r.returncode == 0, r.stderr[-300:])
     d = subprocess.run(["git", "diff", "--exit-code", "--", "src/seo/public-routes.generated.ts"],
                        cwd=PROJ, capture_output=True, text=True)
-    check("manifest fresh (no drift vs web/src/main.tsx)", d.returncode == 0, d.stdout[-400:])
+    check("manifest fresh (no drift vs web/src/routes.tsx)", d.returncode == 0, d.stdout[-400:])
 
     print("== 1. 起 wrangler dev ==")
     dev = subprocess.Popen(
@@ -107,7 +129,7 @@ def main():
         check(f"every <url> has <lastmod> ({len(locs)} URLs)", len(lms) == len(locs), f"{len(lms)} lastmod vs {len(locs)} loc")
         check("lastmod format YYYY-MM-DD", all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) for d in lms), ",".join(d for d in lms if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d))[:200])
         check("lastmod not all identical (not deploy time)", len(set(lms)) > 1, f"{len(set(lms))} distinct")
-        check("lastmod not in the future", max(lms) <= time.strftime("%Y-%m-%d"), max(lms))
+        check("lastmod not in the future", max(lms) <= committer_today(), f"{max(lms)} > committer today {committer_today()}")
         check("/practice-exam/ hub in sitemap", "<loc>http://127.0.0.1:8787/practice-exam/</loc>" in sm)
         check("/log/ (redirect) NOT in sitemap", "<loc>http://127.0.0.1:8787/log/</loc>" not in sm)
         for probe in ["/", "/pricing/", "/practice-exam/", "/study/iss-sstv/"]:
