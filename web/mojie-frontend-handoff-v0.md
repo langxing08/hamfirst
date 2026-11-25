@@ -621,7 +621,7 @@ selftest-prerender 22/22；浏览器 72/72（无/有 JS × 双视口）；链接
 - web/src/styles/ui.css —— `.btn--google`（14/20/500、1px #747775、G 20、gap 10、max-w 400、hover 只加阴影）+ `--block/--sm`。
 - web/src/styles/exam.css / home.css / layout.css —— P0-1~P0-3 样式；页脚 ≤600 单列整行可点（规则放 layout.css，Layout 单源）。
 - web/src/styles/touch.css（新增）+ main.tsx + base.css（`--tap-min: 44px`）—— P0-6：≤600 触控目标最小 44×44（正文内联链接除外）。
-- public/ —— 重建同步（index-Cc_Q_942.js / index-99RSlk4b.css）。
+- public/ —— 重建同步（index-BV340AGG.js / index-Bpl1Qz2I.css）。
 
 ### 路由 / 契约
 - 路由零变化；登录入口统一 `data-signin` + SIGNIN_URL；无后端/接口改动。
@@ -631,7 +631,7 @@ selftest-prerender 22/22；浏览器 72/72（无/有 JS × 双视口）；链接
 
 ### 验证
 见 build-log.txt「R18.2」段：typecheck 0 / build 59/59 + sync OK / 单测 202/202 / selftest-prerender 22/22 /
-check-tokens 色值 0 + Layout PASS（禁词 = 存量 24 行 study 正文，HEAD 已有，本批未增）；
+check-tokens 色值 0 + Layout PASS（禁词 = 存量 24 行 study 正文，HEAD 已有，本批未增）；impeccable regex 0 / URL 模式仅存量项（badge 11px、页顶 kicker），本批新增 0；
 浏览器 DOM 实测双视口（本地 wrangler :8797 + 本地 D1）：触控 364 → 2（余 2 为正文内联链接，规格明示豁免）。
 
 ### 遗留/移交

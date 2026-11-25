@@ -265,8 +265,7 @@
 .exam-start-note {
   margin: -0.75rem 0 0;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.06em;
+  font-size: 0.75rem; /* 规格行 69：12px mono 小字；不加字距（句子小字，非短标签） */
   color: var(--color-muted);
 }
 /* R17.4：游客自章节卡进入的整卷试用——卷顶一句提示（不弹登录墙，不堆砌） */
