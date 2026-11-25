@@ -627,3 +627,50 @@ Skill 调用：skill_view(mojie-frontend-redlines)（老板令 11-15）；契约
   缩略图上「贴边」为缩放伪影）；手机 390 整页无横向溢出、汉堡完整；邮箱输入与 Notify me 左缘对齐
 - 未跑：Lighthouse（本卡未改公共预渲染页，/checkout/ 为私有页）；selftest.sh 全链（卡面门禁=tsc/build/单测/check-tokens）
 - 未部署（部署由墨帅统一）。
+
+===== Waffo 店铺审核前置：定价页计费/续订/取消说明 + 双周期价格无 JS 可读（2026-11-25 墨界，t_a6b69881；基于 eafe64c）=====
+Skill 调用：skill_view(mojie-frontend-redlines)（老板令 11-15）；依据=Waffo /mor/account-reviews「Pricing page is complete」
+背景：现网 /pricing/ 原始 HTML 只有年付价（月付靠切换按钮的 JS 才出现），全页无自动续订/取消说明。
+口径修订（老板本卡下令，覆盖 2026-10-27「卡内无计费小字」做减法终态；定价真源 $0/$4.9·$49/$9.9·$99、
+  Save 17% annually、默认年付 一律未动）：付费卡 CTA 下恢复一行计费说明；另一周期价格常驻卡片。
+改动（5 源文件 + 1 脚本 + 产物）：
+- web/src/data/pricing.ts：新增 PRICING_BILLING_COPY（altLead='or'；note='Billed monthly or yearly.
+  Renews automatically until you turn it off. Cancel anytime.'）——既有锁定串一字未改；说明与付款页同一术语族
+  （renewOnYearly「…until you turn it off.」/ cancelLine「Cancel anytime.」）。
+- web/src/pages/PricingPage.tsx：PlanCard 大价下一行「or $4.9/month」（切到 Monthly 即「or $49/year」，取自价格真源
+  plan.prices 的另一周期，不是手写第二份）；付费卡 CTA 下渲染计费说明，Free 卡保留原微文案。两段都是普通 DOM 文本，
+  不走 noscript/hidden —— 预渲染 HTML（不执行 JS）与浏览器渲染态是同一份文本；切换按钮交互不变。
+- web/src/styles/pricing.css：.pricing-card__alt（13px muted；三卡都渲染，Free 留空占位 → 分隔线三卡对齐）；
+  .pricing-card__footnote 11px→12px（披露可读；muted #475467 on #FFF ≈ 7.5:1）+ text-wrap:balance
+  （impeccable 390 报「anytime.」末行孤词后加；不支持的浏览器回退常规断行）。色值全走 tokens。
+- scripts/selftest-prerender.py：新增第 5 步（3 条）——/pricing/ 原始 HTML 含双周期价格 + 说明；
+  「or $4.9/month」「or $9.9/month」各恰好 1 处；说明在两张付费卡各 1 处（Free 卡无）。
+- tests/pricing.test.ts：原「卡内无计费小字」断言改为「仍无对比表/FAQ，说明只走 PRICING_BILLING_COPY」；新增 2 用例
+  （说明三要素 + 术语族 + 文案不带金额；源码守卫：另一周期价取自真源、付费卡渲染说明、披露节点不 hidden）；
+  禁词/≤94 字符/零全角三张表并入新常量。
+- web/screenshots/pricing-*.png 5 张按新构建重拍（1440×900 / 390×844）。
+- public/ 重建同步：58 页 hash 归一后与 eafe64c 逐字节相同，仅 /pricing/ 正文不同；
+  js/css hash 变（index-DmszFIj6.js→index-CaS-h4UM.js，index-DaSlxDwu.css→index-XceYDIbm.css）；spa-shell 同步。
+验证（全部真实输出；脚本 /root/.hermes/profiles/mojie/cache/scratch/pricing-check.mjs，日志同目录）：
+- web npm run build（tsc --noEmit + vite + prerender）：PASS（prerender 59/59）；npm run sync:public OK 59 页
+- 根仓 npm run typecheck：0 错；npx tsx --test tests/*.test.ts：197/197（基线 eafe64c 实测 195，+2）
+- bash scripts/check-tokens.sh（= web npm run verify）：色值 0 / Layout 单源 PASS / 禁词 FAIL=存量 24 行
+  （dist/study「sign-up」「dues」及其 js，R12.4 起；pricing 0 命中；master 同样 FAIL）
+- python3 scripts/check-links.py：routes=66 DEAD LINKS=0；npm run verify:seo：1 FAIL=存量首页 desc 162>160
+- python3 scripts/selftest-prerender.py：18/18（原 15 + 本卡 3）
+- 真实浏览器（Playwright chromium，vite preview :5299 构建产物）47/47：
+  · 无 JS（javaScriptEnabled:false）1440/390：$49 /year、or $4.9/month、$99、or $9.9/month、说明 ×2 都在；无横向溢出
+  · 有 JS 初始 Annual：$49/year + or $4.9/month、$99/year + or $9.9/month；切 Monthly：$4.9/month + or $49/year、
+    $9.9/month + or $99/year，说明不变；Save 17% annually 仍在 Annual 格；Free=$0 无另一周期价 + 原微文案
+  · 版式：桌面三卡等高 726/同一行；Free/Basic 分隔线卡内偏移一致（203），Pro +9（原设计内边距）；
+    手机 Pro +13（≤900px 徽标占位 padding-top 3rem）；另一周期行三卡等高 19px；说明 12px（桌面 2 行/手机 3 行）
+  · 交互未破坏：游客点 Choose Basic → Sign in 引导卡；0 pageerror
+- impeccable 双模式：regex src 105 文件 0；URL 1280×800 / 390×844 / 静态 dist/pricing 各 1 项=
+  页顶 kicker「PLANS & PRICING」above h1（R8 存量，设计锁定版式，历次 build-log 已记豁免）；
+  advisory em-dash 9（存量）；加 text-wrap:balance 后 390 的 2 条 straggler advisory 消失
+- Lighthouse（本机 vite preview，lighthouse 移动端模拟；对照页 /calculators/ 同环境）：/pricing/ perf 72 /
+  a11y 100 / best-practices 100 / seo 92；FCP 0.9s、LCP 0.9s、CLS 0、TBT 2390ms（对照 /calculators/：perf 66、
+  LCP 3.1s、TBT 2190ms —— TBT 来自 634kB 单包，存量，非本卡引入）；seo 92=预览环境无 robots.txt
+- 存量未修（非本卡引入，如实上报）：① 手机 390「Save 17% annually」在 Annual 格内折成两行（R17.3 旧截图同样折行）；
+  ② 月付字面 '$4.9'/'$9.9'（R17.8 已提请墨策/老板裁）；③ 三卡 CTA 顶边本就不等高（Free 卡底小字行数不同）。
+- 未部署（部署由墨帅统一）。

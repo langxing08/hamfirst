@@ -15,6 +15,8 @@
   4. URL 形态：无尾斜杠与 /index.html 形态 307/308 到带尾斜杠 canonical（Workers html_handling=auto-trailing-slash）
   5. 私有页与未匹配路径不落预渲染页：public/account、public/checkout 不存在；/account/ 等私有页回空壳 public/spa-shell.html
      （字节相等，不是首页产物）；未知路径 404 + noindex + 同一空壳
+  6. /pricing/ 计价披露（Waffo 店铺审核 t_a6b69881）：不执行 JS 的原始 HTML 里月付+年付价格、
+     「Billed monthly or yearly. Renews automatically… Cancel anytime.」都在（两张付费卡各一处）
 """
 
 import html as htmlmod
@@ -262,6 +264,20 @@ def main():
               nf_st == 404 and "noindex" in nf_h.get("x-robots-tag", "") and unknown == shell,
               f"status={nf_st} robots={nf_h.get('x-robots-tag', '')} ==shell:{unknown == shell}")
         check("unknown path has no file in public/", not (PROJ / "public/nope-r173-not-a-route").exists())
+
+        print("== 5. /pricing/ 无 JS 可读（Waffo 店铺审核 t_a6b69881）：月付+年付价格、自动续订/取消说明都在原始 HTML 里 ==")
+        pr_st, _, pricing = raw("GET", "/pricing/")
+        ptext = visible_text(pricing)
+        need = ["$4.9", "/month", "$49", "/year", "$9.9", "$99",
+                "Billed monthly or yearly.", "Renews automatically until you turn it off.", "Cancel anytime."]
+        miss = [s for s in need if s not in ptext]
+        check(f"/pricing/ 200 + 原始 HTML 含双周期价格与计费说明（{len(need)} 项，不执行 JS）", pr_st == 200 and not miss,
+              f"status={pr_st} missing={miss}")
+        check("/pricing/ 另一周期价格行 or $4.9/month 与 or $9.9/month 各恰好 1 处（不靠切换按钮才出现）",
+              ptext.count("or $4.9/month") == 1 and ptext.count("or $9.9/month") == 1,
+              f"or $4.9/month x{ptext.count('or $4.9/month')} or $9.9/month x{ptext.count('or $9.9/month')}")
+        check("/pricing/ 计费说明在两张付费卡各 1 处（Free 卡无）",
+              ptext.count("Billed monthly or yearly.") == 2, f"x{ptext.count('Billed monthly or yearly.')}")
 
     finally:
         dev.terminate()

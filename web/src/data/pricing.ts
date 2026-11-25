@@ -116,6 +116,17 @@ export const PLAN_CARDS: PlanCardData[] = [
 /** MOST POPULAR 徽标（锁定串，全大写） */
 export const MOST_POPULAR = 'MOST POPULAR'
 
+/** 定价卡计费说明（Waffo 店铺审核前置，任务卡 t_a6b69881 口径新增——不动上方既有锁定串）。
+ *  审核清单 /mor/account-reviews 原文：定价页须在结账前写明每档 名称/价格/计费周期（是否自动续订）/权益。
+ *  2026-10-27「卡内无计费小字」的做减法终态自本卡起修订：付费卡 CTA 下恢复一行计费说明；
+ *  另一周期的价格常驻卡片（预渲染 HTML 不执行 JS，月付与年付都读得到，不依赖切换按钮）。 */
+export const PRICING_BILLING_COPY = {
+  /** 另一周期价格行的前缀，与价格真源拼成 or $4.9/month */
+  altLead: 'or',
+  /** 付费卡 CTA 下计费说明（月付年付同一句，不随切换变） */
+  note: 'Billed monthly or yearly. Renews automatically until you turn it off. Cancel anytime.',
+} as const
+
 /** 付款页披露（PRD §3.5/§9：退款锁定串；手续费率不对外披露，实际费率以后端 PayPal 账号为准） */
 export const CHECKOUT_COPY = {
   refundLine: '7-day refund, processing fee applies.',

@@ -153,6 +153,15 @@
   font-size: 0.875rem;
   color: var(--color-muted);
 }
+/* 另一周期价格行（t_a6b69881）：大价下一行小字，如 or $4.9/month；
+   min-height 让 Free 卡（无另一周期价）与付费卡等高，三卡分隔线对齐 */
+.pricing-card__alt {
+  margin: -0.25rem 0 0.75rem;
+  min-height: 1.1875rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-muted);
+}
 .pricing-card__tagline {
   margin: 0 0 1.75rem;
   font-size: 0.875rem;
@@ -216,12 +225,15 @@
 .btn--danger:hover {
   background: color-mix(in srgb, var(--color-error) 85%, var(--color-inverse-bg));
 }
+/* 卡底小字：Free 微文案 + 付费档计费/续订/取消说明（t_a6b69881 起 0.75rem，披露可读）；
+   text-wrap: balance 防 390px 下末行孤词（「anytime.」单独成行），不支持的浏览器回退常规断行 */
 .pricing-card__footnote {
   margin: 0;
-  font-size: 0.6875rem;
-  line-height: 1.45;
+  font-size: 0.75rem;
+  line-height: 1.5;
   color: var(--color-muted);
   text-align: center;
+  text-wrap: balance;
 }
 
 /* ---------- 付款页 ---------- */

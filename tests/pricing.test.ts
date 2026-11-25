@@ -5,8 +5,9 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
-  PRICING_HEAD, CYCLE_TOGGLE, PLAN_CARDS, MOST_POPULAR, CHECKOUT_COPY, ACCOUNT_COPY,
+  PRICING_HEAD, CYCLE_TOGGLE, PLAN_CARDS, MOST_POPULAR, PRICING_BILLING_COPY, CHECKOUT_COPY, ACCOUNT_COPY,
 } from "../web/src/data/pricing";
 
 const basic = PLAN_CARDS.find((p) => p.key === "basic")!;
@@ -52,10 +53,34 @@ test("CTA 三标签与三卡标语（v3 锁定串）", () => {
   assert.equal(pro.tagline, "The whole station");
 });
 
-test("Free 卡底微文案（终审保留）与做减法：卡内无计费小字/对比表/FAQ", () => {
+test("Free 卡底微文案（终审保留）；做减法终态：仍无对比表/FAQ，计费说明只走 PRICING_BILLING_COPY", () => {
   assert.equal(free.footnote, "You only pay when you want more.");
   assert.equal(basic.footnote, undefined);
   assert.equal(pro.footnote, undefined);
+});
+
+test("Waffo 店铺审核（t_a6b69881）：付费卡计费说明 = 月/年计费 + 自动续订 + 可随时取消，与付款页同一术语族", () => {
+  const note = PRICING_BILLING_COPY.note;
+  assert.match(note, /Billed monthly or yearly\./);
+  assert.match(note, /Renews automatically until you turn it off\./);
+  assert.ok(note.endsWith(" Cancel anytime."));
+  assert.equal(CHECKOUT_COPY.cancelLine, "Cancel anytime.");
+  assert.ok(CHECKOUT_COPY.renewOnYearly.endsWith("until you turn it off."));
+  // 定价真源不变：说明里的周期与价格全部来自 PLAN_CARDS，文案自身不带任何金额
+  assert.ok(!/\$/.test(note) && !/\$/.test(PRICING_BILLING_COPY.altLead));
+});
+
+test("定价卡源码守卫（t_a6b69881）：另一周期价格与计费说明常驻渲染，无 JS 的预渲染 HTML 读得到", () => {
+  const src = readFileSync(new URL("../web/src/pages/PricingPage.tsx", import.meta.url), "utf8");
+  // 另一周期价格取自价格真源（yearly↔monthly 互补），不是手写第二份价格
+  assert.match(src, /plan\.prices\[cycle === 'yearly' \? 'monthly' : 'yearly'\]/);
+  assert.match(src, /PRICING_BILLING_COPY\.altLead\} \$\{altPrice\.value\}\$\{altPrice\.unit\}/);
+  // 付费卡 CTA 下渲染计费说明；Free 卡保留原微文案
+  assert.match(src, /isFree \? plan\.footnote : PRICING_BILLING_COPY\.note/);
+  // 两段都不藏在 hidden / noscript 里（无 JS 与有 JS 是同一份 DOM 文本）
+  for (const m of src.matchAll(/<(p|span|div)[^>]*className="pricing-card__(alt|footnote)"[^>]*>/g)) {
+    assert.ok(!/\bhidden\b/.test(m[0]), `披露节点不得 hidden: ${m[0]}`);
+  }
 });
 
 test("卡内权益清单逐字抽核（v3 §6 条目）", () => {
@@ -78,7 +103,7 @@ test("卡内权益清单逐字抽核（v3 §6 条目）", () => {
 
 test("禁词扫描（22 项禁词表 + 定价否决词）零命中", () => {
   const all = JSON.stringify({
-    PRICING_HEAD, CYCLE_TOGGLE, PLAN_CARDS, MOST_POPULAR, CHECKOUT_COPY, ACCOUNT_COPY,
+    PRICING_HEAD, CYCLE_TOGGLE, PLAN_CARDS, MOST_POPULAR, PRICING_BILLING_COPY, CHECKOUT_COPY, ACCOUNT_COPY,
   });
   const banned = [
     "free forever", "forever", "unlimited", "always", "stay free", "export anytime",
@@ -97,6 +122,7 @@ test("每句 ≤94 字符（390px 断行预算，按句切分）", () => {
     ...(free.footnote ? [free.footnote] : []),
     CHECKOUT_COPY.refundLine, CHECKOUT_COPY.refundDetail,
     CHECKOUT_COPY.renewOnMonthly, CHECKOUT_COPY.renewOnYearly, CHECKOUT_COPY.renewOff,
+    PRICING_BILLING_COPY.note,
     ACCOUNT_COPY.readOnlyNotice, ACCOUNT_COPY.cancelBody,
   ];
   const sentences = texts.flatMap((t) => t.split(/(?<=\.)\s+/));
@@ -106,6 +132,6 @@ test("每句 ≤94 字符（390px 断行预算，按句切分）", () => {
 });
 
 test("英文交付串零全角字符", () => {
-  const all = JSON.stringify({ PRICING_HEAD, CYCLE_TOGGLE, PLAN_CARDS, CHECKOUT_COPY, ACCOUNT_COPY });
+  const all = JSON.stringify({ PRICING_HEAD, CYCLE_TOGGLE, PLAN_CARDS, PRICING_BILLING_COPY, CHECKOUT_COPY, ACCOUNT_COPY });
   assert.ok(!/[＀-￯]/.test(all), "fullwidth char found");
 });

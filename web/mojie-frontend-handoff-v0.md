@@ -145,13 +145,13 @@ R8.4 共享模块），页面不自写公式。RF 暴露用 OET-65 五段表，3
 ### 新增路由（4 条，main.tsx「定价/付款/账号组」段）
 | 路由 | 页面 | 说明 |
 |---|---|---|
-| /pricing/ | PricingPage | 冻结稿 pricing 01/02/04/05 终态：页首+月年切换+三卡（无对比表/FAQ/卡底计费小字） |
+| /pricing/ | PricingPage | 冻结稿 pricing 01/02/04/05 终态：页首+月年切换+三卡（无对比表/FAQ）；A18 起付费卡带计费披露：大价下常驻另一周期价 + CTA 下「Billed monthly or yearly. Renews automatically until you turn it off. Cancel anytime.」，预渲染 HTML 无 JS 可读 |
 | /checkout/ | CheckoutPage | ?tier=basic\|pro&cycle=monthly\|yearly；默认年付；自动续订醒目勾选框默认勾选可改不续订；7-day refund+手续费口径 |
 | /account/ | AccountPage | 账户设置（callsign/grid/license_class，PATCH /api/me 契约口径校验） |
 | /account/subscription/ | SubscriptionPage | 订阅管理+取消流（确认弹窗 Keep 默认焦点；取消=立即只读+90 天导出） |
 
 ### 新增源码
-- src/data/pricing.ts —— 定价/付款/账号交付串唯一真源（v3+H1-A 终裁逐字；数字 $4.9/$49/$9.9/$99）
+- src/data/pricing.ts —— 定价/付款/账号交付串唯一真源（v3+H1-A 终裁逐字；数字 $4.9/$49/$9.9/$99）；A18 起含 PRICING_BILLING_COPY（定价卡计费说明）
 - src/lib/session.ts —— 会话/账号 API 客户端（契约 §3/§7 端点；401=游客态；静态预览无后端时诚实降级不造数据）
 - src/components/ui/SignInGate.tsx —— 未登录门控引导卡（SIGN IN 图标徽标+BASIC/PRO 徽标前置，禁暗门）
 - src/styles/pricing.css —— 三页组样式（零色值，全 token；Pro 卡 --color-accent 边框+MOST POPULAR）
@@ -545,3 +545,29 @@ impeccable regex 0、URL 仅存量 CHECKOUT kicker；selftest-prerender 15/15；
   全站禁词「$4.99/$9.99」所改），结账页订单摘要按字面显示「$4.9 /month」，观感像掉了一位数；是否改 '$4.90'/'$9.90'
   或改禁词表属定价文案决定，本卡未动。
 - 环境备注：impeccable URL 模式在 root 下需 `IMPECCABLE_BROWSER=/tmp/chrwrap/chrome`（--no-sandbox 包装），否则 Chromium 拒启。
+
+## A18. 定价页计费披露增量（Waffo 店铺审核前置，2026-11-25，t_a6b69881）
+
+### 源码
+- web/src/data/pricing.ts —— 新增 `PRICING_BILLING_COPY`（`altLead` / `note`）；既有锁定串与价格一字未改。
+- web/src/pages/PricingPage.tsx —— 付费卡大价下一行另一周期价（`or $4.9/month` ↔ `or $49/year`，取自 `plan.prices`）；
+  CTA 下渲染计费说明；Free 卡不变。两段都是普通 DOM 文本（无 noscript/hidden）。
+- web/src/styles/pricing.css —— `.pricing-card__alt`（三卡渲染，Free 占位等高）；`.pricing-card__footnote` 12px + `text-wrap: balance`。
+- scripts/selftest-prerender.py —— 第 5 步：/pricing/ 原始 HTML 无 JS 可读断言（3 条）。
+- tests/pricing.test.ts —— 修订 1 条 + 新增 2 条。
+- public/ —— 重建同步（仅 js/css hash 变：index-CaS-h4UM.js / index-XceYDIbm.css）；其余 58 页 hash 归一后逐字节不变。
+
+### 口径变更（提请墨策/墨账同步 decisions）
+- 2026-10-27「卡内无计费小字」做减法终态，自本卡起修订为：付费卡 CTA 下一行计费说明（老板本卡下令，Waffo 审核清单要求）。
+- 卡底小字号 11px → 12px（Free 卡微文案同步）。
+
+### 验证
+见 build-log.txt「Waffo 店铺审核前置」段：build 59/59 + sync-public OK；typecheck 0；单测 197/197（基线 195）；
+selftest-prerender 18/18；浏览器 47/47（无 JS × 双视口 + 切换交互 + 版式）；impeccable 仅存量 kicker；
+Lighthouse /pricing/ a11y 100 / BP 100 / LCP 0.9s / CLS 0。
+
+### 遗留/移交
+- 存量未修：手机 390 切换格「Save 17% annually」折两行（改动前同样）；'$4.9'/'$9.9' 字面（A17 已提）。
+- 未部署：部署由墨帅统一执行（`cd web && npm run build && npm run sync:public` 产物已就位）。
+- 上线后复核口径：`curl -s https://hamfirst.com/pricing/ | grep -c "Renews automatically"` 应为 2；
+  `grep -c "or \$4.9/month"` 应为 1（不带 JS）。
