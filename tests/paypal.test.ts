@@ -98,8 +98,13 @@ class FakeDB {
       const row = subId ? this.subs.get(subId) : undefined;
       return row ? { status: row.status } : null;
     }
+    if (s === "SELECT id FROM users WHERE id = ?") { // R17.9 用户存在性守卫
+      return this.users.has(args[0] as number) ? { id: args[0] } : null;
+    }
     if (s.startsWith("INSERT INTO subscriptions")) { // [userId, tier, cycle, subId, periodEnd, now, provider?]
       const [userId, tier, cycle, subId, periodEnd, now, provider] = args as [number, string, string, string, string, string, string?];
+      // R17.9：镜像真库外键 subscriptions.user_id REFERENCES users(id)（0003_reserved_v15.sql:78）——用户不在库即抛
+      if (!this.users.has(userId)) throw new Error("FOREIGN KEY constraint failed");
       const row: SubRow = {
         user_id: userId, tier, billing_cycle: cycle, provider_sub_id: subId, status: "active", auto_renew: 1,
         period_end: periodEnd, canceled_at: null, refunded_at: null, last_charged_at: now, price_paid: null,
@@ -141,11 +146,12 @@ class FakeDB {
       return { success: true };
     }
     if (s.startsWith("UPDATE users SET plan = 'free'")) { // [userId]
-      this.users.set(args[0] as number, { plan: "free" });
+      if (this.users.has(args[0] as number)) this.users.set(args[0] as number, { plan: "free" }); // R17.9 镜像真库：UPDATE 命中 0 行不写
       return { success: true };
     }
     if (s.startsWith("UPDATE users SET plan = ?, updated_at")) { // [plan, userId]
-      this.users.set(args[1] as number, { plan: args[0] as string });
+      const uid = args[1] as number;
+      if (this.users.has(uid)) this.users.set(uid, { plan: args[0] as string }); // R17.9 镜像真库：UPDATE 命中 0 行不写
       return { success: true };
     }
     if (s === "SELECT tier, billing_cycle, status, period_end, auto_renew, canceled_at, refunded_at FROM subscriptions WHERE user_id = ?") {
@@ -591,6 +597,7 @@ test("P1-1（R17.5）年付订阅 SALE.COMPLETED → period_end=+365 天（不�
   const db = new FakeDB();
   const env = makeEnv(db);
   stubFetch(okVerify);
+  db.users.set(10, { plan: "free" }); // R17.9 FakeDB 镜像外键后须种用户（真库 subscriptions.user_id REFERENCES users(id)）
   // 年付订阅经真实 webhook 口径 ACTIVATED（plan_id=P-PY → yearly；PayPal 年付 plan 的 next_billing_time=+1 年）
   const ab = activatedBody("WH-Y1-ACTIVATED", "I-SUB-Y1", "P-PY", 10);
   ab.resource.billing_info = { next_billing_time: new Date(Date.now() + 365 * 86400_000).toISOString() };
@@ -848,4 +855,48 @@ test("P1-2 留痕不动作路径仍写幂等标记：ACTIVATED 缺 tier → 仅�
   assert.deepEqual(await applyBillingEvent(env, ev), { duplicate: false });
   assert.equal(db.webhookIds.has("WH-TX-0003"), true);
   assert.deepEqual(await applyBillingEvent(env, ev), { duplicate: true });
+});
+
+// ---------- 8. R17.9 用户不在库：事件留痕不动作、200、不触发 provider 无限重试 ----------
+
+test("R17.9 ACTIVATED + user_id 不在库 → 不抛异常；仅落 webhook_events；subscriptions/users 零写入；重发 duplicate", async () => {
+  // staging 沙箱实测（2026-11-25）：下单后删号再付款 → INSERT subscriptions 撞外键 → 500 → Waffo 重试 4 次
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  const ev: BillingEvent = { id: "WH-FK-0001", type: "ACTIVATED", created_at: new Date().toISOString(),
+    data: { sub_id: "I-FK-1", user_id: 999999, tier: "basic", billing_cycle: "monthly", period_end: "2026-12-25T23:59:59.999Z" } };
+  assert.deepEqual(await applyBillingEvent(env, ev), { duplicate: false }, "修复前：外键异常向上抛 → 500");
+  assert.equal(db.webhookIds.has("WH-FK-0001"), true, "事件留痕");
+  assert.equal(db.subs.has("I-FK-1"), false, "订阅行未写");
+  assert.equal(db.users.size, 0, "users 零写入");
+  assert.deepEqual(await applyBillingEvent(env, ev), { duplicate: true }, "同一事件重发按幂等去重，不二次尝试写库");
+});
+
+test("R17.9 ACTIVATED：事件 user_id 非空但不在库 → 即使 sub_id 有既有订阅行也不自动接管（留痕不动作，人工核）", async () => {
+  // 回落链只在 user_id 缺失时按 sub_id 反查；user_id 非空却指向不存在的人=identity 失真/错位，
+  // 自动信任订阅行会把别人的付费挂到错账号上——保守不动，webhook_events 留痕供人工比对 provider 订单
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  seedActiveSub(db, 21, "I-FK-2");
+  db.subs.get("I-FK-2")!.status = "canceled";
+  const ev: BillingEvent = { id: "WH-FK-0002", type: "ACTIVATED", created_at: new Date().toISOString(),
+    data: { sub_id: "I-FK-2", user_id: 999999, tier: "pro", billing_cycle: "yearly", period_end: "2027-11-25T23:59:59.999Z" } };
+  assert.deepEqual(await applyBillingEvent(env, ev), { duplicate: false });
+  assert.equal(db.webhookIds.has("WH-FK-0002"), true, "事件留痕");
+  assert.equal(db.subs.get("I-FK-2")?.status, "canceled", "既有订阅行不被改写");
+  assert.equal(db.subs.get("I-FK-2")?.tier, "basic");
+  assert.equal(db.users.get(21)?.plan, "basic", "老用户 plan 不动");
+});
+
+test("R17.9 自查：RENEWED/CANCELLED/REFUNDED 带「不在库」的 user_id → 不抛异常（UPDATE 命中 0 行不写 users）", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  seedActiveSub(db, 31, "I-FK-3");
+  for (const [id, type] of [["WH-FK-R", "RENEWED"], ["WH-FK-C", "CANCELLED"], ["WH-FK-F", "REFUNDED"]] as const) {
+    await assert.doesNotReject(applyBillingEvent(env, {
+      id, type, created_at: new Date().toISOString(),
+      data: { sub_id: "I-FK-3", user_id: 999999 },
+    }), `${type} 分支不得因 user_id 不在库抛错`);
+  }
+  assert.equal(db.users.has(999999), false, "幽灵 user_id 不得被写入 users");
 });

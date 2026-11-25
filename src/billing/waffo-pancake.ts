@@ -232,7 +232,7 @@ export async function handleWaffoWebhook(request: Request, env: Env): Promise<Re
     const client = waffoClient(env);
     event = client.webhooks.verify(raw, sig, { environment: waffoEnvironment(env) });
   } catch {
-    return err(403, "SIGNATURE_INVALID"); // 缺头/坏签/重放（5 分钟容差）一律拒
+    return err(403, "SIGNATURE_INVALID"); // 缺头/坏签/重放（SDK 默认 45 分钟容差）一律拒
   }
 
   const { apply, known } = normalizeWaffoEvent(event as Parameters<typeof normalizeWaffoEvent>[0]);

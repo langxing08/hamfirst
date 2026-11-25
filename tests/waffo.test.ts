@@ -90,6 +90,8 @@ class FakeDB {
     }
     if (s.startsWith("INSERT INTO subscriptions")) { // [userId, tier, cycle, subId, periodEnd, now, provider?]
       const [userId, tier, cycle, subId, periodEnd, now, provider] = args as [number, string, string, string, string, string, string?];
+      // R17.9：镜像真库外键 subscriptions.user_id REFERENCES users(id)（0003_reserved_v15.sql:78）——用户不在库即抛
+      if (!this.users.has(userId)) throw new Error("FOREIGN KEY constraint failed");
       const row: SubRow = {
         user_id: userId, tier, billing_cycle: cycle, provider_sub_id: subId, status: "active", auto_renew: 1,
         period_end: periodEnd, canceled_at: null, refunded_at: null, last_charged_at: now, price_paid: null,
@@ -111,6 +113,9 @@ class FakeDB {
     if (s === "SELECT id FROM users WHERE email = ?") {
       for (const [id, u] of this.users) if (u.email === args[0]) return { id };
       return null;
+    }
+    if (s === "SELECT id FROM users WHERE id = ?") { // R17.9 用户存在性守卫
+      return this.users.has(args[0] as number) ? { id: args[0] } : null;
     }
     if (s.startsWith("UPDATE subscriptions SET status='active', period_end=?")) { // [periodEnd, now, subId]
       const [periodEnd, now, subId] = args as [string, string, string];
@@ -716,4 +721,17 @@ test("applyBillingEvent(provider=waffo)：落库带 provider=waffo；重复投�
   assert.equal(db.users.get(7)?.plan, "basic");
   const second = await applyBillingEvent(waffoEnv(db), ev);
   assert.equal(second.duplicate, true);
+});
+
+test("R17.9 applyBillingEvent(ACTIVATED)：user_id 不在库 → 留痕不动作、不抛（修复前撞外键 500）", async () => {
+  // staging 沙箱实测（2026-11-25）：Waffo 投递 status=pending/httpStatus=500/attemptCount 4
+  const db = new FakeDB();
+  const { apply } = normalizeWaffoEvent(waffoEvent({
+    id: "ORD_user_gone_000000001",
+    data: { merchantProvidedBuyerIdentity: "999999", orderMetadata: { user_id: "999999", tier: "basic", billing_cycle: "monthly" } },
+  }));
+  assert.deepEqual(await applyBillingEvent(waffoEnv(db), apply!), { duplicate: false });
+  assert.equal(db.webhookIds.has(apply!.id), true, "事件留痕");
+  assert.equal(db.subs.size, 0, "订阅行未写");
+  assert.equal(db.users.size, 0);
 });

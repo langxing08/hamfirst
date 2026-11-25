@@ -300,6 +300,11 @@ export async function applyBillingEvent(env: Env, ev: BillingEvent): Promise<{ d
       }
     }
     if (!tier || !billing_cycle || userId === null || !ev.data.period_end) return commitBillingEvent(env, ev, []); // 留痕不动作
+    // R17.9 用户存在性守卫：subscriptions.user_id 外键 REFERENCES users(id)（0003_reserved_v15.sql:78）——
+    // 下单后删号/用户行被清理时，直接 INSERT 撞外键 → 500 → provider 无限重试（staging 沙箱实测 Waffo 重试 4 次）。
+    // 与「未知订阅」同口径：留痕、不动作、200（钱在 provider 侧有记录，人工可查 webhook_events 补开）。
+    const user = await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(userId).first<{ id: number }>();
+    if (!user) return commitBillingEvent(env, ev, []); // 留痕不动作
     stmts.push(
       env.DB.prepare(
         `INSERT INTO subscriptions (user_id, tier, billing_cycle, provider_sub_id, status, auto_renew, period_end, last_charged_at, price_paid, provider)
