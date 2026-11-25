@@ -567,3 +567,63 @@ wrangler.toml（三处 assets 段同步）：run_worker_first 从 ["/api/*","/si
 - 渲染态（真实浏览器 chromium，vite preview :4197，构建产物）：/sitemap/ 桌面 1280 四组 5/32/15/6 项、
   四列 254px、无横向溢出；手机 390 单列 302px，四组左缘 44 / 右缘 346 全对齐、无横向溢出。
 - 未部署（部署由墨帅统一）。
+
+===== R17.8 结账/定价入口按真实可用通道显隐（2026-11-25 墨界，t_cb72c246；基于 206f2aa = 含 R17.6/R17.7/R17.10）=====
+Skill 调用：skill_view(mojie-frontend-redlines)（老板令 11-15）；契约=墨枢 R17.7（42843ab）GET /api/billing/methods → {paypal, waffo}
+背景：老板令「Waffo 晚点再做」——生产 PayPal/Waffo 凭据都没放；R15.2 的「Pay with card」上线即 501。
+前置：首轮（run 1，基线 bf4d285，methods 未合入）代码+浏览器 91/91+真后端 12/12 已过，跑全量门禁时配额墙中断；
+  本轮在 detached worktree 复核逐行改动，R17.7 已合入后对真实响应字段收口，并重跑全部门禁。
+改动（5 源文件 + 1 新单测 + 产物）：
+- web/src/lib/session.ts：BillingMethods 类型（字段名即契约 paypal/waffo）、fetchBillingMethods()
+  （GET /api/billing/methods，AbortController 2s 超时；非 2xx/断网/非 JSON/缺字段/非布尔 一律回
+  NO_BILLING_METHODS {false,false}——钱的入口宁可少显示，不亮点了会报错的按钮；不缓存）、
+  parseBillingMethods()、checkoutPaymentView() 三态归约（undefined→loading / 双 false→closed / 其余→ready）
+- web/src/pages/CheckoutPage.tsx：进页与 /api/auth/session 并行请求 methods；支付区（aria-label="Billing options"）三态：
+  · loading：占位盒「Checking payment options…」（role=status，aria-busy=true，高度=支付钮 50px，不可点、不先亮后消失）
+  · ready：周期切换/续订/退款披露照旧；PayPal 钮受 showPaypal、Pay with card 钮+合规小字受 showCard 各自独立显隐
+    （样式沿用既有，零新按钮外观）
+  · closed：「Online payment isn't open yet.」+ Notify me 邮箱收集（复用 R17.6 NotifyMe → POST /api/waitlist，
+    原位反馈不弹窗）；周期切换/续订勾选/退款披露/任何支付钮 一律不渲染（无死控件）
+- web/src/data/pricing.ts：METHODS_CLOSED_COPY（loading / line / notifyLead / notifyLabel / notifyDone 单源）
+- web/src/components/ui/NotifyMe.tsx：新增可选 doneLine（缺省值=原文案，R17.6 三处调用点行为不变）；
+  结账 closed 态传「You’re on the list ✓ We’ll email you when online payment opens.」
+  （复核截图发现借用默认「when it ships」与支付语境不符后本轮修正）
+- web/src/styles/pricing.css：.checkout-methods-loading（占位盒）/ .checkout-closed；色值全走 tokens
+  （--color-muted / --color-text），check-tokens 色值 0
+- tests/billing-methods-client.test.ts（新，9 用例）：请求口径/单通道透传/非 2xx/形状不对/断网/2s 超时 abort/
+  三态归约/closed 态 source 喂真后端 handleWaitlist 201 落库/源码守卫（两钮独立显隐、小字随卡钮、closed 零支付钮、
+  支付钮只在付款页）
+- 支付按钮入口范围：全站 grep，PayPal 钮与卡钮的 className 只在 CheckoutPage.tsx 出现（单测⑥守卫）；/pricing/ 等页无支付钮
+- 邮箱归因：CLOSED_WAITLIST_SOURCE='journey'（后端 /api/waitlist source 枚举无 checkout 专属值，本卡不改后端；
+  常量单点，后端加值后只改一行）
+- public/ 重建同步：59 预渲染页 + spa-shell.html 仅 js/css hash 变（index-Iufkcpsd.js→index-DmszFIj6.js，
+  index-B8O1MyJb.css→index-DaSlxDwu.css）；逐页 hash 归一后 md5 全等（/checkout/ 为私有页走 spa-shell，不预渲染）
+验证（全部真实输出；证据目录见 Kanban 卡 t_cb72c246 evidence/run2/）：
+- web npm run build（tsc --noEmit + vite + prerender）：PASS（css 87.83 kB / js 633.72 kB gzip 190.20；prerender 59/59）；
+  npm run sync:public OK 59 页
+- 根仓 npm run typecheck：0 错；npx tsx --test tests/*.test.ts：191/191（基线 206f2aa 为 182，+9）
+- bash scripts/check-tokens.sh：色值硬编码=0 / Layout 单源 PASS / 禁词 FAIL=存量 24 行（全在 dist 的 study 文章正文
+  「dues」「sign-up」，R12.4 起；src ts/tsx/html=0，与本卡无关，master 同样 FAIL）
+- python3 scripts/check-links.py：routes=66 DEAD LINKS=0；HTML sitemap coverage OK（58 ⊇ manifest 59）
+- npm run verify:seo：1 FAIL=存量首页 desc 162>160（老板批文案未动）
+- impeccable 双模式：regex(src 105 文件) 0；URL 模式 /checkout/?tier=pro 1280×800 与 390×844 各 1 项=
+  页顶 kicker「CHECKOUT」above h1（R8 存量，设计锁定版式，非本卡引入）；新增 PAYMENT kicker/占位盒/诚实面板无命中
+- python3 scripts/selftest-prerender.py：15/15
+- 真实浏览器 A（Playwright chromium，vite preview :5298 构建产物，GET /api/billing/methods 打桩）91/91：
+  三态 × 1440/390：双可用=PayPal 钮+卡钮+小字+周期/续订在；仅 PayPal=零卡钮零小字；都不可用=零支付钮、
+  一句实话逐字、恰好 1 个 Notify me、零周期切换零续订勾选、aria-busy 已撤、无横向溢出、0 pageerror；
+  每态 methods 恰好 1 次 GET；请求中=占位在/零支付钮/aria-busy=true/占位高==PayPal 钮高（50/50 双视口）；
+  404 / 500-HTML / 形状不对 / 超时 → 诚实面板（超时实测 2077ms / 2043ms，占位先出现）；
+  非法邮箱前端拦截零请求；留邮箱 201 → 成功态原位反馈，请求体 {email, source:'journey'}
+- 真实浏览器 B（本地 wrangler dev 真后端 + 真 D1，产物=本次 build，methods 不打桩，R17.7 真实响应）44/44：
+  · A 配置 dev 无凭据 → 真响应 {"paypal":true,"waffo":true} → 双钮（14/14；未登录点 PayPal → Sign in 引导卡不变）
+  · B 配置 --var ENV_NAME:production 无凭据 → 真响应 {"paypal":false,"waffo":false} → 诚实面板（18/18）；
+    Notify me → 真后端 POST /api/waitlist 201 → 成功态「…when online payment opens.」；D1 回读 2 行 source=journey
+  · C 配置 production + 本地 .dev.vars 的 Waffo 凭据/产品 → 真响应 {"paypal":false,"waffo":true} → 仅卡钮+小字（12/12）
+  · 附带：同邮箱重复提交 → 200 幂等（脚本断言 201 故记 FAIL，行为正确）；同 IP 第 6 次 → 429 →
+    「Too many tries — try again in an hour.」不假装成功（截图 shots-real/mobile-B-429-ratelimited.png）
+  · curl：methods 200 + Cache-Control: no-store + JSON；POST → 405
+- 视觉复核（vision）：桌面/手机 各态截图无裁切/重叠；卡片底部留白实测 25px（双可用/仅 PayPal/仅卡 一致；
+  缩略图上「贴边」为缩放伪影）；手机 390 整页无横向溢出、汉堡完整；邮箱输入与 Notify me 左缘对齐
+- 未跑：Lighthouse（本卡未改公共预渲染页，/checkout/ 为私有页）；selftest.sh 全链（卡面门禁=tsc/build/单测/check-tokens）
+- 未部署（部署由墨帅统一）。

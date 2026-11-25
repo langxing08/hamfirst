@@ -11,6 +11,7 @@ export function NotifyMe({
   source,
   lead,
   label,
+  doneLine,
   className = '',
 }: {
   source: WaitlistSource
@@ -18,6 +19,8 @@ export function NotifyMe({
   lead: string
   /** 按钮标签（随页面族大小写） */
   label: string
+  /** 成功态那一句（须与 lead 说的是同一件事；缺省=功能上线通知口径） */
+  doneLine?: string
   className?: string
 }) {
   const id = useId()
@@ -54,7 +57,7 @@ export function NotifyMe({
   if (done) {
     return (
       <p className={`notify__done ${className}`.trim()} role="status">
-        You&rsquo;re on the list ✓ We&rsquo;ll email you when it ships.
+        {doneLine ?? 'You’re on the list ✓ We’ll email you when it ships.'}
       </p>
     )
   }

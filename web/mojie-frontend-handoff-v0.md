@@ -506,3 +506,42 @@ impeccable 静态 HTML 模式仅存量页顶 kicker；真实浏览器 /sitemap/ 
   exam.mode==='exam' 的整卷模式名，与 technician 练习落页是否同一物需墨策/老板裁；③站内点击走 React Router
   的客户端 Navigate，无网络跳转开销，功能正常。红线「导航 URL 不悄悄改」。若裁定改，各 1 行 href。
 - 同类存量（不在卡范围）：web/src/pages/PricingPage.tsx:129 定价卡 CTA href="/practice-exam/"，同样走 301。
+
+## A17. R17.8 增量（结账/定价入口按真实可用通道显隐，2026-11-25，t_cb72c246）
+
+### 源码
+- web/src/lib/session.ts —— `BillingMethods {paypal, waffo}`、`fetchBillingMethods()`（GET /api/billing/methods，
+  2s 超时，任何异常 → `{paypal:false, waffo:false}`）、`parseBillingMethods()`、`checkoutPaymentView()`。
+- web/src/pages/CheckoutPage.tsx —— 支付区三态：loading（占位盒）/ ready（PayPal 钮、Pay with card 钮各自独立显隐）/
+  closed（「Online payment isn't open yet.」+ Notify me，零死控件）。
+- web/src/data/pricing.ts —— `METHODS_CLOSED_COPY` 文案单源（本轮复核新增 notifyDone）。
+- web/src/components/ui/NotifyMe.tsx —— 新增可选 `doneLine`（缺省=原文案，R17.6 调用点不受影响）。
+- web/src/styles/pricing.css —— `.checkout-methods-loading` / `.checkout-closed`（色值走 tokens）。
+- tests/billing-methods-client.test.ts —— 9 用例（契约/兜底/超时/三态/真后端闭环/源码守卫）。
+- public/ —— 重建同步（仅 js/css hash 变：index-DmszFIj6.js / index-DaSlxDwu.css）。
+- 未动：后端 src/（契约由 R17.7 墨枢交付）、支付按钮样式、PricingPage/AccountPage（无支付钮）。
+
+### 路由 / 契约
+- 路由无变化；/checkout/ 仍为私有页（spa-shell，不预渲染）。
+- 契约：`GET /api/billing/methods` → `{"paypal":boolean,"waffo":boolean}`（公开只读、no-store、HEAD/GET，
+  POST 405）。前端字段名逐字对齐；响应缺任一字段或非布尔 → 视为都不可用。
+- closed 态邮箱收集：`POST /api/waitlist {email, source:'journey'}`（常量 `CLOSED_WAITLIST_SOURCE` 单点）。
+
+### 测试
+- `npx tsx --test tests/billing-methods-client.test.ts`；全量 191/191（基线 182，+9）。
+- 浏览器验收脚本：Kanban 卡 t_cb72c246 evidence/verify.cjs（打桩三态）/ evidence/run2/verify-real2.cjs（真后端）。
+
+### R17.8 验证
+见 build-log.txt「R17.8」段：build 59/59 + sync-public OK；根仓 typecheck 0 错；单测 191/191；
+check-tokens 色值 0（禁词 FAIL=study 正文存量 24 行，src=0）；check-links DEAD=0；verify:seo 存量 1 FAIL（首页 desc）；
+impeccable regex 0、URL 仅存量 CHECKOUT kicker；selftest-prerender 15/15；
+真实浏览器 打桩 91/91 + 真后端三种真实配置 44/44（dev 双 true / production 双 false / production+Waffo 仅 waffo true）。
+
+### 遗留/移交
+- waitlist 归因：结账 closed 态复用 `source:'journey'`。若要单独统计「等线上支付开放」的邮箱，需墨枢在
+  /api/waitlist 的 source 枚举加值（如 `checkout_closed`），前端只改 `CLOSED_WAITLIST_SOURCE` 一行 + 单测⑤自动跟进。
+- 上线效果：生产当前无凭据 → 用户进 /checkout/ 看到诚实面板 + Notify me；dev 环境仍双钮（mock 收银台）。
+- 定价口径（非本卡，提请墨策/老板裁）：web/src/data/pricing.ts 月付字面量为 '$4.9' / '$9.9'（R15 定价终稿为规避
+  全站禁词「$4.99/$9.99」所改），结账页订单摘要按字面显示「$4.9 /month」，观感像掉了一位数；是否改 '$4.90'/'$9.90'
+  或改禁词表属定价文案决定，本卡未动。
+- 环境备注：impeccable URL 模式在 root 下需 `IMPECCABLE_BROWSER=/tmp/chrwrap/chrome`（--no-sandbox 包装），否则 Chromium 拒启。

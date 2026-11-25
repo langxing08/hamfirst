@@ -167,6 +167,61 @@ export async function startCardCheckout(
   }
 }
 
+/* ---------- 支付方式能力端点（R17.8；后端 R17.7 墨枢） ---------- */
+
+/** GET /api/billing/methods 响应体——字段名即契约：{paypal, waffo} */
+export interface BillingMethods {
+  paypal: boolean
+  waffo: boolean
+}
+
+/** 请求超时（任务卡口径 2s）：超时/失败/形状不对一律按「都不可用」处理 */
+export const BILLING_METHODS_TIMEOUT_MS = 2000;
+
+/** 两个通道都不可用（失败兜底值） */
+export const NO_BILLING_METHODS: BillingMethods = { paypal: false, waffo: false };
+
+/**
+ * GET /api/billing/methods → {paypal, waffo}。
+ * 任何异常（断网 / 非 2xx / 超 2s / 响应体不是两个布尔）都回 NO_BILLING_METHODS：
+ * 钱的入口宁可少显示，绝不因为探测失败亮出点了会报错的按钮。
+ * 不缓存（后端 no-store），每次进页现问。
+ */
+export async function fetchBillingMethods(): Promise<BillingMethods> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), BILLING_METHODS_TIMEOUT_MS);
+  try {
+    const res = await fetch('/api/billing/methods', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: ctrl.signal,
+    });
+    if (!res.ok) return NO_BILLING_METHODS;
+    return parseBillingMethods(await res.json());
+  } catch {
+    return NO_BILLING_METHODS;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** 响应体必须是 {paypal: boolean, waffo: boolean}；缺字段/非布尔一律视为未开放 */
+export function parseBillingMethods(body: unknown): BillingMethods {
+  if (typeof body !== 'object' || body === null) return NO_BILLING_METHODS;
+  const b = body as Record<string, unknown>;
+  if (typeof b.paypal !== 'boolean' || typeof b.waffo !== 'boolean') return NO_BILLING_METHODS;
+  return { paypal: b.paypal, waffo: b.waffo };
+}
+
+/** 付款页支付区的三种展示态 */
+export type CheckoutPaymentView = 'loading' | 'closed' | 'ready';
+
+/** undefined=请求进行中（占位）；两个都不可用=诚实面板；其余=按 enabled 渲染按钮 */
+export function checkoutPaymentView(methods: BillingMethods | undefined): CheckoutPaymentView {
+  if (!methods) return 'loading';
+  return methods.paypal || methods.waffo ? 'ready' : 'closed';
+}
+
 export interface CancelResult {
   status: 'canceled'
   period_end: string

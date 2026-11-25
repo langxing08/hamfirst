@@ -135,6 +135,18 @@ export const CARD_CHECKOUT_COPY = {
   note: 'Card payments run through Waffo — your card details never touch this site.',
 } as const
 
+/** 支付方式能力端点未开放时的付款页面板（R17.8，任务卡口径）：
+ *  PayPal / Pay with card 两个通道都不可用时，支付区整块换成一句实话 + Notify me 邮箱收集。 */
+export const METHODS_CLOSED_COPY = {
+  /** 请求进行中的占位文案（占位盒不闪烁出又消失的按钮） */
+  loading: 'Checking payment options…',
+  line: "Online payment isn't open yet.",
+  notifyLead: "Leave your email and we'll tell you when online payment opens.",
+  notifyLabel: 'Notify me',
+  /** 成功态：与 notifyLead 同一件事（线上支付开放），不借用功能上线口径 */
+  notifyDone: 'You’re on the list ✓ We’ll email you when online payment opens.',
+} as const
+
 /** 账号组（账户设置/订阅管理/取消流；PRD §10.2 红线：取消=立即只读+90 天可导出） */
 export const ACCOUNT_COPY = {
   readOnlyNotice:

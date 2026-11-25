@@ -368,6 +368,31 @@
   text-align: center;
 }
 
+/* R17.8 支付方式探测中占位：盒子尺寸与 .checkout-paypal / .checkout-card 同构（同字号同内边距），
+   但无边框无底色不可点——占住按钮的位置，不闪烁出又消失的按钮 */
+.checkout-methods-loading {
+  margin: 0.75rem 0 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: normal;
+  padding: 14px 12px;
+  border: 1px solid transparent;
+  color: var(--color-muted);
+}
+
+/* R17.8 两个通道都不可用：一句实话 + Notify me（复用 ui.css .notify），不显示死按钮 */
+.checkout-closed {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
 /* 请求中 spinner（仅 transform 动画；reduced-motion 降级为静止） */
 .checkout-spinner {
   width: 1em;

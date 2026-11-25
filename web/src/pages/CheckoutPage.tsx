@@ -3,12 +3,24 @@ import { useSearchParams } from 'react-router-dom'
 import { Layout } from '../components/layout/Layout'
 import { TierBadge } from '../components/ui/Tools'
 import { SignInGateCard } from '../components/ui/SignInGate'
-import { PLAN_CARDS, CYCLE_TOGGLE, CHECKOUT_COPY, CARD_CHECKOUT_COPY, type Cycle } from '../data/pricing'
+import { NotifyMe } from '../components/ui/NotifyMe'
+import {
+  PLAN_CARDS,
+  CYCLE_TOGGLE,
+  CHECKOUT_COPY,
+  CARD_CHECKOUT_COPY,
+  METHODS_CLOSED_COPY,
+  type Cycle,
+} from '../data/pricing'
 import {
   fetchSessionState,
   startCheckout,
   startCardCheckout,
+  fetchBillingMethods,
+  checkoutPaymentView,
   type SessionState,
+  type BillingMethods,
+  type WaitlistSource,
 } from '../lib/session'
 import { useSEO } from '../seo'
 
@@ -19,8 +31,15 @@ import { useSEO } from '../seo'
  * 支付链路双入口（R15.2）：PayPal 品牌钮原样保留 + Pay with card（Waffo Pancake
  * 托管收款台，POST /api/billing/checkout provider=waffo → 跳 checkoutUrl）。
  * 未登录点任一支付 → Sign in 引导卡；已登录 → 各自发起 checkout。
+ * 按钮显隐（R17.8）：进页先问 GET /api/billing/methods {paypal, waffo}，只渲染 enabled
+ * 的按钮；请求中显示占位；两个都不可用（含失败/超时 2s）→ 支付区整块换成诚实面板
+ * 「Online payment isn't open yet.」+ Notify me 邮箱收集，不显示点了会报错的按钮。
  */
 type Tier = 'basic' | 'pro'
+
+/** 支付未开放时的邮箱收集归因。后端 /api/waitlist 的 source 枚举暂无 checkout 专属值
+ *  （本卡不改后端），先借用 journey；后端加值后只改这一行。 */
+const CLOSED_WAITLIST_SOURCE: WaitlistSource = 'journey'
 
 export function CheckoutPage() {
   useSEO('/checkout/')
@@ -31,6 +50,8 @@ export function CheckoutPage() {
   const [cycle, setCycle] = useState<Cycle>(cycleParam === 'monthly' ? 'monthly' : 'yearly')
 
   const [session, setSession] = useState<SessionState>({ kind: 'loading' })
+  /** undefined = methods 请求进行中 */
+  const [methods, setMethods] = useState<BillingMethods | undefined>(undefined)
   const [autoRenew, setAutoRenew] = useState(true)
   const [gate, setGate] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -40,6 +61,7 @@ export function CheckoutPage() {
   useEffect(() => {
     let alive = true
     fetchSessionState().then((s) => alive && setSession(s))
+    fetchBillingMethods().then((m) => alive && setMethods(m))
     return () => {
       alive = false
     }
@@ -48,6 +70,10 @@ export function CheckoutPage() {
   const plan = useMemo(() => PLAN_CARDS.find((p) => p.key === tier)!, [tier])
   const price = plan.prices[cycle]
   const tierBadge = tier === 'pro' ? 'PRO' : 'BASIC'
+  const paymentView = checkoutPaymentView(methods)
+  /** 只渲染 enabled 的按钮：PayPal 与 Pay with card 各自独立显隐 */
+  const showPaypal = methods?.paypal === true
+  const showCard = methods?.waffo === true
 
   const onContinue = async () => {
     if (session.kind !== 'user') {
@@ -128,99 +154,130 @@ export function CheckoutPage() {
             </div>
           </section>
 
-          {/* —— 计费周期 + 自动续订 + 退款 —— */}
-          <section className="card" aria-label="Billing options">
+          {/* —— 计费周期 + 自动续订 + 退款 + 支付（R17.8：按 GET /api/billing/methods 三态） —— */}
+          <section
+            className="card"
+            aria-label="Billing options"
+            aria-busy={paymentView === 'loading' || undefined}
+          >
             <div className="card__pad checkout-pad">
-              <p className="checkout-k mono">BILLING CYCLE</p>
-              <div className="cycle-toggle cycle-toggle--left" role="group" aria-label="Billing cycle">
-                <button
-                  type="button"
-                  className={`cycle-toggle__opt${cycle === 'monthly' ? ' is-active' : ''}`}
-                  aria-pressed={cycle === 'monthly'}
-                  onClick={() => setCycle('monthly')}
-                >
-                  {CYCLE_TOGGLE.monthly}
-                </button>
-                <button
-                  type="button"
-                  className={`cycle-toggle__opt${cycle === 'yearly' ? ' is-active' : ''}`}
-                  aria-pressed={cycle === 'yearly'}
-                  onClick={() => setCycle('yearly')}
-                >
-                  {CYCLE_TOGGLE.yearly}
-                  <span className="cycle-toggle__save">{CYCLE_TOGGLE.saveTag}</span>
-                </button>
-              </div>
-              <p className="checkout-cycle-note">
-                {cycle === 'yearly' ? 'Billed once a year.' : null}
-                {cycle === 'monthly' ? 'Monthly billing — switch to Annual and save 17%.' : null}
-              </p>
+              {paymentView === 'loading' ? (
+                /* 请求进行中：占位盒（尺寸同支付按钮，不可点），不闪烁出又消失的按钮 */
+                <p className="checkout-methods-loading" role="status">
+                  {METHODS_CLOSED_COPY.loading}
+                </p>
+              ) : paymentView === 'closed' ? (
+                /* 两个通道都不可用（含请求失败/超时）：诚实面板，不渲染任何支付按钮与死控件 */
+                <>
+                  <p className="checkout-k mono">PAYMENT</p>
+                  <p className="checkout-closed">{METHODS_CLOSED_COPY.line}</p>
+                  <NotifyMe
+                    source={CLOSED_WAITLIST_SOURCE}
+                    lead={METHODS_CLOSED_COPY.notifyLead}
+                    label={METHODS_CLOSED_COPY.notifyLabel}
+                    doneLine={METHODS_CLOSED_COPY.notifyDone}
+                  />
+                </>
+              ) : (
+                <>
+                <p className="checkout-k mono">BILLING CYCLE</p>
+                <div className="cycle-toggle cycle-toggle--left" role="group" aria-label="Billing cycle">
+                  <button
+                    type="button"
+                    className={`cycle-toggle__opt${cycle === 'monthly' ? ' is-active' : ''}`}
+                    aria-pressed={cycle === 'monthly'}
+                    onClick={() => setCycle('monthly')}
+                  >
+                    {CYCLE_TOGGLE.monthly}
+                  </button>
+                  <button
+                    type="button"
+                    className={`cycle-toggle__opt${cycle === 'yearly' ? ' is-active' : ''}`}
+                    aria-pressed={cycle === 'yearly'}
+                    onClick={() => setCycle('yearly')}
+                  >
+                    {CYCLE_TOGGLE.yearly}
+                    <span className="cycle-toggle__save">{CYCLE_TOGGLE.saveTag}</span>
+                  </button>
+                </div>
+                <p className="checkout-cycle-note">
+                  {cycle === 'yearly' ? 'Billed once a year.' : null}
+                  {cycle === 'monthly' ? 'Monthly billing — switch to Annual and save 17%.' : null}
+                </p>
 
-              <hr className="pricing-card__rule" />
+                <hr className="pricing-card__rule" />
 
-              <p className="checkout-k mono">AUTO-RENEW</p>
-              <label className={`renew-check${autoRenew ? '' : ' is-off'}`}>
-                <input
-                  type="checkbox"
-                  checked={autoRenew}
-                  onChange={(e) => setAutoRenew(e.target.checked)}
-                />
-                <span className="renew-check__box" aria-hidden="true" />
-                <span className="renew-check__label">
-                  {CHECKOUT_COPY.renewOn}
-                  <span className="renew-check__sub">
-                    {autoRenew
-                      ? cycle === 'yearly'
-                        ? CHECKOUT_COPY.renewOnYearly
-                        : CHECKOUT_COPY.renewOnMonthly
-                      : CHECKOUT_COPY.renewOff}
-                  </span>
-                </span>
-              </label>
-
-              <hr className="pricing-card__rule" />
-
-              <p className="checkout-k mono">REFUND</p>
-              <p className="checkout-refund">
-                {CHECKOUT_COPY.refundLine}
-                <span className="checkout-refund__detail">{CHECKOUT_COPY.refundDetail}</span>
-              </p>
-              <p className="checkout-cancel-note">{CHECKOUT_COPY.cancelLine}</p>
-
-              <div className="checkout-cta">
-                <button
-                  type="button"
-                  className="checkout-paypal"
-                  onClick={onContinue}
-                  disabled={busy || cardBusy}
-                  aria-label="Continue with PayPal"
-                >
-                  {busy ? 'Connecting…' : 'Continue with'}
-                  {!busy && (
-                    <span className="checkout-paypal__mark" aria-hidden="true">
-                      Pay<span className="checkout-paypal__pal">Pal</span>
+                <p className="checkout-k mono">AUTO-RENEW</p>
+                <label className={`renew-check${autoRenew ? '' : ' is-off'}`}>
+                  <input
+                    type="checkbox"
+                    checked={autoRenew}
+                    onChange={(e) => setAutoRenew(e.target.checked)}
+                  />
+                  <span className="renew-check__box" aria-hidden="true" />
+                  <span className="renew-check__label">
+                    {CHECKOUT_COPY.renewOn}
+                    <span className="renew-check__sub">
+                      {autoRenew
+                        ? cycle === 'yearly'
+                          ? CHECKOUT_COPY.renewOnYearly
+                          : CHECKOUT_COPY.renewOnMonthly
+                        : CHECKOUT_COPY.renewOff}
                     </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className="checkout-card"
-                  onClick={onCardContinue}
-                  disabled={busy || cardBusy}
-                  aria-label="Pay with card"
-                >
-                  {cardBusy ? (
+                  </span>
+                </label>
+
+                <hr className="pricing-card__rule" />
+
+                <p className="checkout-k mono">REFUND</p>
+                <p className="checkout-refund">
+                  {CHECKOUT_COPY.refundLine}
+                  <span className="checkout-refund__detail">{CHECKOUT_COPY.refundDetail}</span>
+                </p>
+                <p className="checkout-cancel-note">{CHECKOUT_COPY.cancelLine}</p>
+
+                <div className="checkout-cta">
+                  {showPaypal ? (
+                    <button
+                      type="button"
+                      className="checkout-paypal"
+                      onClick={onContinue}
+                      disabled={busy || cardBusy}
+                      aria-label="Continue with PayPal"
+                    >
+                      {busy ? 'Connecting…' : 'Continue with'}
+                      {!busy && (
+                        <span className="checkout-paypal__mark" aria-hidden="true">
+                          Pay<span className="checkout-paypal__pal">Pal</span>
+                        </span>
+                      )}
+                    </button>
+                  ) : null}
+                  {showCard ? (
                     <>
-                      <span className="checkout-spinner" aria-hidden="true" />
-                      Connecting…
+                      <button
+                        type="button"
+                        className="checkout-card"
+                        onClick={onCardContinue}
+                        disabled={busy || cardBusy}
+                        aria-label="Pay with card"
+                      >
+                        {cardBusy ? (
+                          <>
+                            <span className="checkout-spinner" aria-hidden="true" />
+                            Connecting…
+                          </>
+                        ) : (
+                          CARD_CHECKOUT_COPY.cta
+                        )}
+                      </button>
+                      <p className="checkout-card-note">{CARD_CHECKOUT_COPY.note}</p>
                     </>
-                  ) : (
-                    CARD_CHECKOUT_COPY.cta
-                  )}
-                </button>
-                <p className="checkout-card-note">{CARD_CHECKOUT_COPY.note}</p>
-                {error ? <p className="checkout-error" role="alert">{error}</p> : null}
-              </div>
+                  ) : null}
+                  {error ? <p className="checkout-error" role="alert">{error}</p> : null}
+                </div>
+                </>
+              )}
             </div>
           </section>
         </div>
