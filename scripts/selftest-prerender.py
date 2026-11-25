@@ -17,6 +17,8 @@
      （字节相等，不是首页产物）；未知路径 404 + noindex + 同一空壳
   6. /pricing/ 计价披露（Waffo 店铺审核 t_a6b69881）：不执行 JS 的原始 HTML 里月付+年付价格、
      「Billed monthly or yearly. Renews automatically… Cancel anytime.」都在（两张付费卡各一处）
+  7. /legal/terms/ 与 /legal/privacy/（R19.1，墨笔定稿 v2）：原始 HTML 的 <main> 里「Last Updated: … · Version 1.0」可见、
+     定稿要点在（Terms §7 取消口径 D-2；Privacy v2 三处改动），无 <DEPLOY_DATE>/待确认/个人姓名/旧口径残留
 """
 
 import html as htmlmod
@@ -278,6 +280,29 @@ def main():
               f"or $4.9/month x{ptext.count('or $4.9/month')} or $9.9/month x{ptext.count('or $9.9/month')}")
         check("/pricing/ 计费说明在两张付费卡各 1 处（Free 卡无）",
               ptext.count("Billed monthly or yearly.") == 2, f"x{ptext.count('Billed monthly or yearly.')}")
+
+        print("== 6. /legal/terms/ 与 /legal/privacy/（R19.1 定稿 v2）：不执行 JS 的原始 HTML 里版本行可见、无占位符/个人姓名/旧口径 ==")
+        for r, must in [
+            ("/legal/terms/", ["Last Updated:", "Version 1.0", "15. CONTACT",
+                               "until the end of the period you paid for",  # v2 §7 D-2（旧 D-1「takes effect right away」不得回潮）
+                               "counted from the day the paid period ends", "Waffo is the merchant of record",
+                               'href="/legal/privacy/"', 'href="/legal/disclaimers/"']),
+            ("/legal/privacy/", ["Last Updated:", "Version 1.0", "13. CONTACT", "Waffo Pancake",
+                                 "located in North America", "After a cancelled plan ends",  # v2 三处改动
+                                 'href="https://waffo.com/en/privacy-policy"', 'href="https://plausible.io/privacy"',
+                                 'href="https://www.paypal.com/webapps/mpp/ua/privacy-next"',
+                                 'href="https://policies.google.com/privacy"', 'href="https://tools.google.com/dlpage/gaoptout"']),
+        ]:
+            lst, _, lb = raw("GET", r)
+            lmain = re.search(r"<main\\b[^>]*>([\\s\\S]*?)</main>", lb)
+            ltext = visible_text(lmain.group(1) if lmain else lb)
+            # 纯文本要点查 <main> 可见文本；href=… / https://… 查原始 HTML 属性
+            lmiss = [s for s in must
+                     if (s[5:] if s.startswith("href=") else s) not in (lb if s.startswith(("href=", "https://")) else ltext)]
+            lred = re.findall(r"DEPLOY_DATE|待确认|Dennis|Dong|takes effect right away|within 72 hours|located in the United States", lb)
+            check(f"{r} 200 + 原始 HTML 含版本行与定稿要点（{len(must)} 项）", lst == 200 and not lmiss,
+                  f"status={lst} missing={lmiss}")
+            check(f"{r} 无 <DEPLOY_DATE>/待确认/个人姓名/旧口径（D-1、72 小时、United States）残留", not lred, str(lred[:5]))
 
     finally:
         dev.terminate()

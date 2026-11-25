@@ -43,6 +43,7 @@
   font-size: 12px;
   letter-spacing: 0.08em;
   color: var(--color-muted);
+  text-wrap: balance;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--color-hairline);
   margin-bottom: 16px;
@@ -58,16 +59,82 @@
   font-size: 15px;
   line-height: 1.7;
   color: var(--color-text);
+  /* 长段落末行孤词（法务页 390 实测 straggler）；不支持的浏览器回退常规断行 */
+  text-wrap: pretty;
 }
 .doc-p + .doc-p,
 .doc-p + .doc-list,
 .doc-list + .doc-p {
   margin-top: 12px;
 }
-.doc-p a {
+.doc-p a,
+.doc-list a {
   color: var(--color-primary-text);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+.doc-p strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+/* 页内小节锚点：落点让出 sticky 页头（手机 56 / 桌面 64） */
+.doc-sec[id] {
+  scroll-margin-top: 76px;
+}
+
+/* —— 文档表格（法务页 cookie 表）：与 .doc-list 同构（hairline 分行 + sunken 表头）；
+   窄屏横向滚动兜底，不撑破 390 视口 —— */
+.doc-p + .doc-table-wrap,
+.doc-table-wrap + .doc-p {
+  margin-top: 12px;
+}
+.doc-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.doc-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.doc-table th {
+  text-align: left;
+  vertical-align: top;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+  background: var(--color-sunken);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+.doc-table td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-hairline);
+  color: var(--color-text);
+}
+.doc-table tr:last-child td {
+  border-bottom: 0;
+}
+/* 窄屏：三列收进 302px 内容列（默认 min-width 520 在 390 会把后两列藏进横向滚动） */
+@media (max-width: 600px) {
+  .doc-table {
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .doc-table th,
+  .doc-table td {
+    padding: 8px;
+  }
+  .doc-table th {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
 }
 .doc-list {
   margin: 0;

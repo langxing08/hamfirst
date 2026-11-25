@@ -571,3 +571,34 @@ Lighthouse /pricing/ a11y 100 / BP 100 / LCP 0.9s / CLS 0。
 - 未部署：部署由墨帅统一执行（`cd web && npm run build && npm run sync:public` 产物已就位）。
 - 上线后复核口径：`curl -s https://hamfirst.com/pricing/ | grep -c "Renews automatically"` 应为 2；
   `grep -c "or \$4.9/month"` 应为 1（不带 JS）。
+
+## A19. 法务页换用定稿 v2（R19.1，2026-11-26，t_2f02c8f4）
+
+### 源码
+- web/src/pages/legal/TermsPage.tsx —— v2 全量（15 节）；§7 CANCELLING = D-2 六段（已付当期结束前保持付费权益），整节一个替换单元。
+- web/src/pages/legal/PrivacyPage.tsx —— v2 全量（13 节）：North America / 取消后留存按 D-2 / 泄露不写 72 小时。
+- web/src/data/legal.ts —— 新增 `LEGAL_VERSION { lastUpdated, version }`；两页页首 + Terms §7 末段三处同一天。
+- web/src/components/legal/Doc.tsx —— `DocSection` 加 `id`（节内锚点）。
+- web/src/styles/docs.css —— 表格、加粗、锚点偏移、链接色、≤600px 表格收窄、text-wrap。
+- scripts/selftest-prerender.py —— 第 6 步（legal 4 条）；tests/legal.test.ts —— 新增 5 条源码守卫。
+- public/ —— 重建同步（index-DH_qsc2o.js / index-B-4gckGD.css）。
+
+### 路由 / 契约
+- 路由不变：/legal/terms/、/legal/privacy/（预渲染静态 HTML，无 JS 可读；锚点 #terms-1…15、#privacy-1…13）。
+- 取消口径 = 老板 2026-11-26 终裁 D-2：取消只停下一笔扣款；已付当期结束前保持原档权益；到期转 Free 只读、导出 90 天从到期日起算；
+  退款当日降档；到期前后均可重新开通。
+- `<DEPLOY_DATE>` → `LEGAL_VERSION.lastUpdated`：部署日由墨帅填实际上线日期后 rebuild + sync-public。
+
+### 部署闸（未部署）
+- 必须等 R19.2 后端（src/billing/cancel.ts 改 D-2）落地后同批上线；现后端仍是取消即生效，文本先上 = 言行不一致。
+- v2 稿 C 区站内跟改（ACCOUNT_COPY / SubscriptionPage / FaqPage / AdifPage / entitlements）须同批收口，不在本卡。
+
+### 验证
+见 build-log.txt「R19.1」段：逐字核对 PASS（字符序列一致）；build 59/59 + sync OK；typecheck 0；单测 202/202（+5）；
+selftest-prerender 22/22；浏览器 72/72（无/有 JS × 双视口）；链接 6.30:1、390 表格三列全可见；impeccable 仅存量 kicker。
+
+### 遗留/移交
+- 存量未修（非本卡）：scripts/unit-test.sh 在 HEAD 即 exit=2（pricing/seo 测试 import.meta vs tsconfig.test.json）；
+  check-tokens 禁词 26 处在 study 页；首页 desc 162>160。
+- 上线后复核：`curl -s https://hamfirst.com/legal/terms/ | grep -c "until the end of the period you paid for"` 应为 1；
+  `grep -c "DEPLOY_DATE\|takes effect right away"` 应为 0。

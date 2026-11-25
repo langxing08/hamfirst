@@ -674,3 +674,60 @@ Skill 调用：skill_view(mojie-frontend-redlines)（老板令 11-15）；依据
 - 存量未修（非本卡引入，如实上报）：① 手机 390「Save 17% annually」在 Annual 格内折成两行（R17.3 旧截图同样折行）；
   ② 月付字面 '$4.9'/'$9.9'（R17.8 已提请墨策/老板裁）；③ 三卡 CTA 顶边本就不等高（Free 卡底小字行数不同）。
 - 未部署（部署由墨帅统一）。
+
+
+== R19.1 法务页换用墨笔定稿 v2（t_2f02c8f4 墨界，2026-11-26；只落代码，未部署）==
+真源（A 区「页面正文」逐字，对照表 / C 区站内跟改清单不上页面、不在本卡）：
+- /root/.hermes/mo/ham/mobi-ham-legal-terms-v2.md（15 节）
+- /root/.hermes/mo/ham/mobi-ham-legal-privacy-v2.md（13 节）
+  过程：先按 v1 落地并过门，墨帅 01:17 在途纠偏换源 v2（老板 2026-11-26 终裁：取消口径 D-1 → D-2），本段记录的是 v2 终态。
+改动：
+- web/src/pages/legal/TermsPage.tsx：全量重写为 v2（15 节）。§7 CANCELLING 整节 = D-2 六段（取消只停下一笔扣款；
+  已付当期结束前保持原档全部权益；到期转 Free 只读、导出 90 天从到期日起算；退款当日降档；到期前后均可重新开通），
+  页内注释标明整节为一个替换单元 + 再改口径时的同步清单。§1 句尾、§10 末句按 v2。
+  "coming soon" 引 data/pricing.ts 的 COMING_SOON（保住 tests/coming-soon 源守卫；渲染文字不变）。
+- web/src/pages/legal/PrivacyPage.tsx：全量重写为 v2（13 节）：§4 数据库位于 North America、§7 取消后留存按 D-2、
+  §10 泄露=站内公告+依法报告（不写 72 小时）。外链（Google / PayPal / Waffo / Plausible / GA opt-out）原样。
+- web/src/data/legal.ts（新增）：LEGAL_VERSION { lastUpdated, version } —— 两页页首 + Terms §7 末段「自该日起」
+  三处同一天，单一常量。A 区的 <DEPLOY_DATE> 占位对应这里：★ 部署日由墨帅把 lastUpdated 改成实际上线日期，
+  然后 cd web && npm run build && bash scripts/sync-public.sh（预渲染 HTML 才带新日期）。当前值 2026-11-26（落码日）。
+- web/src/components/legal/Doc.tsx：DocSection 加可选 id（「见第 n 节」锚点）。
+- web/src/styles/docs.css：.doc-p strong；.doc-sec[id] scroll-margin-top 76px（sticky 头下锚点不贴顶）；
+  .doc-table（min-width 520 / hairline 分行 / mono 表头）；.doc-p 与 .doc-list 内链接统一蓝色+下划线；
+  ≤600px 表格收进内容列（min-width 0、13px/1.5、padding 8px、th 12px）；text-wrap: pretty / balance。
+  色值全走 tokens。
+- scripts/selftest-prerender.py：新增第 6 步（两 legal 路由 4 条）—— 不执行 JS 的原始 HTML 里版本行与 v2 要点在
+  （Terms D-2 两句、Privacy v2 三处、站内外链接）；无 <DEPLOY_DATE>/待确认/个人姓名/旧口径（D-1、72 小时、United States）残留。
+- tests/legal.test.ts（新增 5 条）：版本行单一常量；§7 D-2 六段齐全且 D-1 不回潮；v2 改句在 / v1 旧句不回潮；
+  零红线 + 小节 15/13 连号；站内锚点 + 外链集合。
+- public/ 重建同步：js/css hash 变（index-CaS-h4UM.js→index-DH_qsc2o.js，index-XceYDIbm.css→index-B-4gckGD.css），
+  其余页仅 hash 引用变化；spa-shell 同步。
+验证（v2 终态构建；脚本与日志 /root/.hermes/profiles/mojie/cache/scratch/t_2f02c8f4-*）：
+- 逐字核对 t_2f02c8f4-legal-diff.py：md A 区 vs public/<route>/index.html <main> 文本，字符序列逐字一致
+  （Terms 1222 词 / Privacy 1043 词，identical sequence=True；两页 RESULT PASS）；版本行 = 'Last Updated: 2026-11-26 · Version 1.0'；
+  红线命中 0。
+- web npm run build（tsc --noEmit + vite + prerender 59/59）+ bash scripts/sync-public.sh：OK；public/legal == dist/legal。
+- 根仓 npm run typecheck：0 错；npx tsx --test tests/*.test.ts：202/202（基线 197，+5）。
+  ※ scripts/unit-test.sh 在 HEAD 上本就 exit=2（tests/pricing.test.ts、tests/seo.test.ts 的 import.meta 与
+    tsconfig.test.json 不合，存量，与本卡无关；legal.test.ts 零报错）—— 提请墨枢/墨界另卡修。
+- bash scripts/check-tokens.sh（= web npm run verify）：色值 0 / Layout 单源 PASS / 禁词 FAIL=存量
+  （public 26 处 = HEAD 26 处，全在 dist/study「no sign-up needed」「annual dues」及其 js；public/legal 0 命中）。
+- python3 scripts/check-links.py：DEAD LINKS 0，sitemap 覆盖 OK；npm run verify:seo：1 FAIL=存量首页 desc 162>160（HEAD 同）。
+- python3 scripts/selftest-prerender.py：22/22（原 18 + 本卡 4）。
+- 真实浏览器（Playwright chromium，vite preview :5301 构建产物）72/72：无 JS / 有 JS × 1440×900 / 390×844 × 两页 ——
+  版本行可见、v2 要点在、锚点 #terms-11 / #privacy-6 跳转落位（不被 sticky 头遮）、零红线/旧口径、无横向溢出、0 pageerror。
+- 计算样式 t_2f02c8f4-styles.mjs：全部链接 蓝色 rgb(29,78,216) + 下划线，对比 6.30:1；正文 16.68:1；版本行 7.23:1；
+  cookie 表桌面 780px 三列、390 下 302px 三列全可见（无横滚）。
+- impeccable：regex src/ 106 文件 0；URL 1440×900 / 390×844 每页 1 项 = 页顶 kicker above h1（R8 存量，设计锁定，历次豁免）；
+  advisory 仅 straggler（法务条文措辞不可改，text-wrap: pretty 已开，无头 chromium 未吃掉末行孤词）。
+- Lighthouse（本机 vite preview，移动端模拟；同轮对照 /pricing/ perf 61 / TBT 2854ms）：
+  /legal/terms/ perf 70 / a11y 100 / BP 100 / seo 92（LCP 1.03s、CLS 0、TBT 3897ms）；
+  /legal/privacy/ perf 63 / a11y 100 / BP 100 / seo 92（LCP 3.38s、CLS 0、TBT 2432ms）。
+  TBT 来自 634kB 单包（存量，同对照页）；seo 92 = preview 环境对 /robots.txt 回 HTML（非页面问题）。
+上线顺序（墨帅 2026-11-26 指令）：
+- 本卡只落代码，未部署、不得先于后端上线：§7 写的是 D-2，现 src/billing/cancel.ts 仍是「取消即生效」，
+  文本先上 = 言行不一致。须等 R19.2（墨枢）落地后同批部署。
+- 部署当日：改 web/src/data/legal.ts 的 lastUpdated 为实际上线日期 → rebuild + sync-public →
+  curl -s https://hamfirst.com/legal/terms/ | grep -c "until the end of the period you paid for" 应为 1（不带 JS）。
+- v2 稿 C 区站内跟改（ACCOUNT_COPY.cancelBody / SubscriptionPage / FaqPage / AdifPage / entitlements）不在本卡，
+  须在 R19.2 同批收口，否则站内其它位置仍是 D-1 说法。

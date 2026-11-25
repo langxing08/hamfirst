@@ -27,14 +27,15 @@ export function DocPage({ kicker, title, sub, children }: {
   )
 }
 
-/** 分节：mono 小标 + hairline（可选正文小标题） */
-export function DocSection({ label, heading, children }: {
+/** 分节：mono 小标 + hairline（可选正文小标题；id 供页内「见第 n 节」锚点跳转） */
+export function DocSection({ label, heading, id, children }: {
   label: string
   heading?: string
+  id?: string
   children: ReactNode
 }) {
   return (
-    <section className="doc-sec">
+    <section className="doc-sec" id={id}>
       <p className="doc-sec__label mono">{label}</p>
       {heading ? <h2>{heading}</h2> : null}
       {children}
