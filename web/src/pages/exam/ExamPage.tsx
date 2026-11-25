@@ -238,7 +238,16 @@ export function ExamPage() {
   return (
     <Layout>
       <div className="page--exam">
-        {phase === 'start' ? <StartScreen level={level} wall={wall} busy={busy} error={error} focusChapter={focusChapter} onStart={startExam} onDismissWall={() => setWall(false)} /> : null}
+        {phase === 'start' ? (
+          <StartScreen
+            level={level}
+            wall={wall}
+            busy={busy}
+            error={error}
+            focusChapter={focusChapter}
+            onStart={startExam}
+          />
+        ) : null}
 
         {phase === 'quiz' && exam ? (
           exam.questions[idx] ? (
@@ -291,7 +300,6 @@ function StartScreen({
   error,
   focusChapter,
   onStart,
-  onDismissWall,
 }: {
   level: ExamLevel
   wall: boolean
@@ -300,14 +308,35 @@ function StartScreen({
   /** /practice-exam/:level/?chapter=Tn 直达定位（study 文章页回链；仅高亮滚动，不自动开卷） */
   focusChapter: string | null
   onStart: (chapter: string | null) => void
-  onDismissWall: () => void
 }) {
   const def = LEVEL_DEFS[level]
+  const wallRef = useRef<HTMLDivElement>(null)
+  const googleRef = useRef<HTMLAnchorElement>(null)
 
   useEffect(() => {
     if (!focusChapter) return
     document.getElementById('chapters')?.scrollIntoView({ behavior: 'smooth' })
   }, [focusChapter])
+
+  // R18.2 P0-2：试用用完后再点 Start / 章节卡 → 不替换页面，门控卡平滑滚到视口中部 + 焦点落 Google 钮
+  // 焦点带 preventScroll：不打断平滑滚动；prefers-reduced-motion 下浏览器自动改即时
+  function revealWall() {
+    wallRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    googleRef.current?.focus({ preventScroll: true })
+  }
+  useEffect(() => {
+    if (!wall) return
+    revealWall()
+  }, [wall])
+
+  function start(chapter: string | null) {
+    if (wall) {
+      revealWall()
+      return
+    }
+    onStart(chapter)
+  }
+
   return (
     <>
       <header>
@@ -334,117 +363,141 @@ function StartScreen({
         </div>
       ) : null}
 
-      {wall ? (
-        <div className="exam-wall" role="dialog" aria-label="Sign in to keep practicing">
-          <span className="exam-wall__tag">TRIAL RUN COMPLETE</span>
-          <h2 className="exam-wall__title">Sign in to keep practicing</h2>
-          <p className="exam-wall__body">
-            That’s the trial run done. Sign in to practice the full question pool, keep your
-            progress, and see your weak chapters.
-          </p>
-          <ul className="exam-wall__benefits">
-            <li>
-              <Check /> Save your progress
-            </li>
-            <li>
-              <Check /> Continue on any device
-            </li>
-            <li>
-              <Check /> See your weak areas at a glance
-            </li>
-          </ul>
-          <Button href={SIGNIN_URL} variant="primary">
-            Sign in with Google
+      <div className="exam-modes">
+        <div className="mode-card">
+          <div>
+            <p className="mode-card__tag">FULL PRACTICE EXAM</p>
+            <h2 className="mode-card__title">{def.cardATitle}</h2>
+            <p className="mode-card__desc">{def.cardADesc}</p>
+          </div>
+          <Button variant="primary" disabled={busy} onClick={() => start(null)}>
+            Start
           </Button>
-          <button type="button" className="exam-wall__continue" onClick={onDismissWall}>
-            Continue to the exam structure ↓
-          </button>
-          <p className="exam-wall__micro">free account · no credit card</p>
+          {/* R18.2 P0-3：开始卡小字（游客试用说明；额度静默纪律下只说「免费 10 题、无需账号」） */}
+          <p className="exam-start-note">10 free questions · no account</p>
         </div>
-      ) : (
-        <>
-          <div className="exam-modes">
-            <div className="mode-card">
-              <div>
-                <p className="mode-card__tag">FULL PRACTICE EXAM</p>
-                <h2 className="mode-card__title">{def.cardATitle}</h2>
-                <p className="mode-card__desc">{def.cardADesc}</p>
-              </div>
-              <Button variant="primary" disabled={busy} onClick={() => onStart(null)}>
-                Start
-              </Button>
-            </div>
-            <div className="mode-card">
-              <div>
-                <p className="mode-card__tag">PRACTICE BY CHAPTER</p>
-                <h2 className="mode-card__title">Drill one chapter at a time</h2>
-                <p className="mode-card__desc">
-                  Instant feedback on every question, with the answer and FCC rule citation
-                  included.
-                </p>
-              </div>
-              <Button
-                variant="signin"
-                onClick={() =>
-                  document.getElementById('chapters')?.scrollIntoView({ behavior: 'smooth' })
-                }
-              >
-                Browse chapters
-              </Button>
-            </div>
+        <div className="mode-card">
+          <div>
+            <p className="mode-card__tag">PRACTICE BY CHAPTER</p>
+            <h2 className="mode-card__title">Drill one chapter at a time</h2>
+            <p className="mode-card__desc">
+              Instant feedback on every question, with the answer and FCC rule citation included.
+            </p>
           </div>
-          <p className="exam-structure">{structureLine(level)}</p>
-          {/* R17.2：三级别页 → Technician vs. General 长文入口（moyin-seo-geo-audit-v2 P0-4） */}
-          <p className="exam-guide-line">
-            Not sure which license level to aim for? Read{' '}
-            <Link to="/study/technician-vs-general-license/">Technician vs. General</Link>.
-          </p>
+          <Button
+            variant="signin"
+            onClick={() =>
+              document.getElementById('chapters')?.scrollIntoView({ behavior: 'smooth' })
+            }
+          >
+            Browse chapters
+          </Button>
+        </div>
+      </div>
 
-          <div id="chapters">
-            <p className="chapters-head">PRACTICE BY CHAPTER — 10 CHAPTERS</p>
-            <div className="chapters-grid">
-              {def.chapters.map((c) => (
-                <div className="chap-cell" key={c.code}>
-                  <button
-                    type="button"
-                    className={'chap-card' + (c.code === focusChapter ? ' chap-card--focus' : '')}
-                    onClick={() => onStart(c.code)}
-                  >
-                    <span className="chap-card__top">
-                      <span className="chap-card__code">{c.code}</span>
-                      <span className="chap-card__count">{c.pool}</span>
-                    </span>
-                    <span className="chap-card__name">{c.name}</span>
-                  </button>
-                  {STUDY_GUIDE_BY_CHAPTER[c.code] ? (
-                    <Link className="chap-guide" to={STUDY_GUIDE_BY_CHAPTER[c.code]}>
-                      Study guide →
-                    </Link>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-            <div className="chapters-rows">
-              {def.chapters.map((c) => (
-                <div className="chap-row" key={c.code}>
-                  <button type="button" onClick={() => onStart(c.code)}>
-                    <span>
-                      {c.code} · {c.short}
-                    </span>
-                    <span className="qs">{c.examQs} Qs</span>
-                  </button>
-                  {STUDY_GUIDE_BY_CHAPTER[c.code] ? (
-                    <Link className="chap-guide" to={STUDY_GUIDE_BY_CHAPTER[c.code]}>
-                      Guide →
-                    </Link>
-                  ) : null}
-                </div>
-              ))}
-            </div>
+      {/* R18.2 P0-2：门控内联在配置卡与章节网格之间（老板拍板②）；页面结构不替换，docH 不塌。
+          三条权益全删（墨策稿 §2.1：定价页 Free 卡零对应行）。 */}
+      {wall ? (
+        <div
+          ref={wallRef}
+          className="exam-wall exam-wall--inline"
+          role="region"
+          aria-labelledby="exam-wall-title"
+          tabIndex={-1}
+        >
+          <div className="exam-wall__copy">
+            <span className="exam-wall__tag">TRIAL RUN COMPLETE</span>
+            <h2 className="exam-wall__title" id="exam-wall-title">Sign in to keep practicing</h2>
+            <p className="exam-wall__body">
+              That’s the trial run done. Sign in for the full question pool.
+            </p>
           </div>
-        </>
-      )}
+          <div className="exam-wall__cta">
+            <Button
+              href={SIGNIN_URL}
+              variant="google"
+              block
+              ref={googleRef}
+            />
+            <p className="exam-wall__micro">free account · no credit card</p>
+          </div>
+        </div>
+      ) : null}
+
+      <p className="exam-structure">{structureLine(level)}</p>
+      {/* R17.2：三级别页 → Technician vs. General 长文入口（moyin-seo-geo-audit-v2 P0-4） */}
+      <p className="exam-guide-line">
+        Not sure which license level to aim for? Read{' '}
+        <Link to="/study/technician-vs-general-license/">Technician vs. General</Link>.
+      </p>
+
+      <div id="chapters" className={wall ? 'is-locked' : ''}>
+        <p className="chapters-head">PRACTICE BY CHAPTER — 10 CHAPTERS</p>
+        <div className={'chapters-grid' + (wall ? ' is-locked' : '')}>
+          {def.chapters.map((c) => (
+            <div className="chap-cell" key={c.code}>
+              <button
+                type="button"
+                className={'chap-card' + (c.code === focusChapter ? ' chap-card--focus' : '')}
+                onClick={() => start(c.code)}
+                aria-disabled={wall || undefined}
+              >
+                {wall ? <LockIcon className="chap-lock" /> : null}
+                <span className="chap-card__top">
+                  <span className="chap-card__code">{c.code}</span>
+                  <span className="chap-card__count">{c.pool}</span>
+                </span>
+                <span className="chap-card__name">{c.name}</span>
+              </button>
+              {STUDY_GUIDE_BY_CHAPTER[c.code] ? (
+                <Link className="chap-guide" to={STUDY_GUIDE_BY_CHAPTER[c.code]}>
+                  Study guide →
+                </Link>
+              ) : null}
+            </div>
+          ))}
+        </div>
+        <div className={'chapters-rows' + (wall ? ' is-locked' : '')}>
+          {def.chapters.map((c) => (
+            <div className="chap-row" key={c.code}>
+              <button type="button" onClick={() => start(c.code)} aria-disabled={wall || undefined}>
+                <span>
+                  {c.code} · {c.short}
+                </span>
+                <span className="qs">
+                  {wall ? <LockIcon className="chap-lock" /> : null}
+                  {c.examQs} Qs
+                </span>
+              </button>
+              {STUDY_GUIDE_BY_CHAPTER[c.code] ? (
+                <Link className="chap-guide" to={STUDY_GUIDE_BY_CHAPTER[c.code]}>
+                  Guide →
+                </Link>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </div>
     </>
+  )
+}
+
+/* 锁图标（14px，currentColor；与解析锁同一枚 rect+path 形；P0-2 章节锁定态用。P0-7 复盘钮本批不改，老板令另起卡） */
+function LockIcon({ className, size = 14 }: { className?: string; size?: number }) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      aria-hidden="true"
+    >
+      <rect x="5" y="11" width="14" height="10" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
   )
 }
 
@@ -485,6 +538,18 @@ function QuizScreen({
   const mm = String(Math.floor(elapsed / 60)).padStart(2, '0')
   const ss = String(elapsed % 60).padStart(2, '0')
 
+  // R18.2 P0-3：状态条统一结构——左 = 章节 · 名称，右 = mono 计数（试用 TRIAL · n / N；考试 Q n / N · mm:ss）；
+  // 下方 3px 进度条 = 已作答 / 总题数（停在第 3 题 = 20%，答完第 3 题 = 30%）
+  const total = exam.questions.length
+  const answeredCount = exam.questions.filter((x) => answers[x.id]).length
+  const countText =
+    exam.mode === 'exam'
+      ? `Q ${idx + 1} / ${total} · ${mm}:${ss}`
+      : exam.mode === 'trial'
+        ? `TRIAL · ${idx + 1} / ${total}`
+        : `Q ${idx + 1} / ${total}`
+  const pct = total ? Math.round((answeredCount / total) * 1000) / 10 : 0
+
   return (
     <>
       <div className="exam-session">
@@ -493,13 +558,18 @@ function QuizScreen({
             {chapterOf(q.id)} · {(chapter?.name ?? '').toUpperCase()}
           </span>
           <span className="exam-session__sep" aria-hidden="true" />
-          <span className="exam-session__q">Question {idx + 1}</span>
+          <span className="exam-session__count">{countText}</span>
         </div>
-        {exam.mode === 'exam' ? (
-          <span className="exam-session__timer" aria-label="Elapsed time">
-            {mm}:{ss}
-          </span>
-        ) : null}
+      </div>
+      <div
+        className="exam-progress"
+        role="progressbar"
+        aria-label="Questions answered"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={answeredCount}
+      >
+        <div className="exam-progress__fill" style={{ width: `${pct}%` }} />
       </div>
 
       {error ? (
@@ -681,9 +751,7 @@ function ExplanationPanel({ qid, session }: { qid: string; session: SessionState
             </svg>
             Sign in to unlock explanations
           </span>
-          <Button href={SIGNIN_URL} variant="signin">
-            Sign in with Google
-          </Button>
+          <Button href={SIGNIN_URL} variant="google" small />
         </div>
       </section>
     )
@@ -827,10 +895,8 @@ function WeakChaptersSlot({
         <p className="weak-slot__body">
           Sign in to see which of the 10 chapters need work before exam day.
         </p>
-        <div>
-          <Button href={SIGNIN_URL} variant="primary">
-            Sign in with Google
-          </Button>
+        <div className="weak-slot__cta">
+          <Button href={SIGNIN_URL} variant="google" />
         </div>
       </section>
     )
@@ -868,10 +934,3 @@ function WeakChaptersSlot({
   )
 }
 
-function Check() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M5 13l4 4L19 7" />
-    </svg>
-  )
-}

@@ -1,0 +1,62 @@
+/* ============================================================
+   R18.2 P0-6 · 手机触控目标 ≥ 44×44（WCAG 2.2 SC 2.5.8 增强目标）
+   规则只在 ≤600px 生效 → 桌面 1440 零变化。
+   本文件在 main.tsx 最后导入：聚合块须压过各组件样式表里的 padding/height。
+   口径：可见 a[href] / button / input / select / textarea / [role=button|tab]，
+        排除 skip-link、label 内 radio/checkbox、正文段落内联链接（豁免）。
+   颜色零新增；--tap-min 在 base.css。
+   ============================================================ */
+
+@media (max-width: 600px) {
+  /* 页头三件（brand / Sign in / 汉堡 ≥44）规则在 layout.css ≤600 块：Layout 单源约束 */
+
+  /* 标签类：级别 tab / 样题级别切换 */
+  .exam-tabs a,
+  .quiz-levels button {
+    min-height: var(--tap-min);
+    min-width: var(--tap-min);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 芯片类（横滚行内必须 flex: none，否则 min-width 把芯片压成 44px 宽、文字重叠） */
+  .chip,
+  .related-chip,
+  .wb-chips__chip {
+    padding: 0.5rem 0.875rem;
+    min-height: var(--tap-min);
+    min-width: var(--tap-min);
+    flex: none;
+  }
+
+  /* 页脚：单列整行可点（规则在 layout.css ≤600 块：Layout 单源约束） */
+
+  /* 考试页章节行 / Guide 回链 */
+  .chap-row,
+  .chap-row > button { min-height: var(--tap-min); }
+  .chap-row .chap-guide {
+    min-height: var(--tap-min);
+    display: inline-flex;
+    align-items: center;
+  }
+  .chap-card { min-height: var(--tap-min); }
+
+  /* 页脚式块链接（tool-foot-link 自带边框卡片）与卡片内链（lb-link / study-next__link）：
+     min-height + inline-flex 不改排版即达标；study-jump__link 与首页 hero 行内链接保留豁免（WCAG 2.5.8 正文内联链接） */
+  .tool-foot-link,
+  .lb-link,
+  .study-next__link {
+    min-height: var(--tap-min);
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* 表单控件与通用按钮 */
+  main input:not([type='radio']):not([type='checkbox']),
+  main select,
+  main textarea { min-height: 48px; }
+  /* Google 钮高度由 ui.css 品牌档位定（48 / sm 44），不受本规则压扁 */
+  main .btn:not(.btn--google) { min-height: var(--tap-min); }
+
+}

@@ -122,12 +122,19 @@
 .qopt:last-child { border-bottom: 0; }
 .qopt:not(:disabled):hover { background: var(--color-bg); }
 .qopt:disabled { cursor: default; }
+/* R18.2 P0-4：首页样题选项左对齐（不动 exam.css .qopt——考试页标记位需要 space-between）；
+   字母定宽 24px 列 + 文本 flex:1 → 四行文本 x 全部对齐（1440 = +51，390 = +43） */
+.quiz-card .qopt { justify-content: flex-start; gap: 8px; }
+.quiz-card .qopt > span:not(.ol):not(.check):not(.cross) { flex: 1 1 auto; min-width: 0; text-align: left; }
 .qopt .ol {
   font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 600;
   color: var(--color-muted);
-  flex: 0 0 auto;
+  flex: 0 0 1.5rem;
+}
+@media (max-width: 600px) {
+  .qopt .ol { flex-basis: 1.25rem; }
 }
 /* 答对：绿 wash + 左 2px 绿边 + 圆勾 */
 .qopt.ok {
@@ -215,12 +222,6 @@
 .wall-score { font-size: 32px; font-weight: 700; margin: 12px 0 4px; }
 .wall-score small { font-size: 18px; color: var(--color-muted); font-weight: 600; }
 .wall-note { font-size: 16px; line-height: 1.55; color: var(--color-muted); margin: 0 0 12px; }
-.wall-benefits { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
-.wall-benefits li {
-  display: flex; align-items: center; gap: 8px;
-  font-size: 16px; color: var(--color-muted);
-}
-.wall-benefits svg { color: var(--color-success); flex: 0 0 auto; }
 .wall-continue {
   display: block;
   text-align: center;

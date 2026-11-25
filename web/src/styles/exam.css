@@ -242,17 +242,32 @@
   height: 0.875rem;
   background: var(--color-hairline);
 }
-.exam-session__q {
+/* R18.2 P0-3：右位计数（mono 13px/600，tabular）——试用 TRIAL · n / N；考试 Q n / N · mm:ss */
+.exam-session__count {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-text);
-  white-space: nowrap;
-}
-.exam-session__timer {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--color-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+/* 进度条：轨道 hairline，填充 primary，宽 = 已作答 / 总题数 */
+.exam-progress {
+  height: 3px;
+  margin: -0.75rem 0 1rem;
+  background: var(--color-hairline);
+}
+.exam-progress__fill {
+  height: 100%;
+  background: var(--color-primary);
+}
+/* 开始卡小字（游客试用说明） */
+.exam-start-note {
+  margin: -0.75rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
 }
 /* R17.4：游客自章节卡进入的整卷试用——卷顶一句提示（不弹登录墙，不堆砌） */
 .exam-trial-note {
@@ -491,17 +506,23 @@
   margin: 1.5rem 0 2rem;
 }
 
-/* ---------- 登录墙（交互后落墙，非 URL 墙） ---------- */
-.exam-wall {
+/* ---------- 登录门控卡（R18.2 P0-2：内联在配置卡与章节网格之间，不替换页面结构） ---------- */
+.exam-wall--inline {
+  scroll-margin-top: 76px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-top: 2px solid var(--color-primary);
   padding: 2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  max-width: 34rem;
+  margin: 1.5rem 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'copy cta';
+  align-items: center;
+  gap: 2rem;
 }
+.exam-wall__copy { grid-area: copy; min-width: 0; }
+.exam-wall__cta { grid-area: cta; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.exam-wall__cta .btn--google { width: 280px; max-width: 100%; }
 .exam-wall__tag {
   font-family: var(--font-mono);
   font-size: 0.6875rem;
@@ -511,34 +532,15 @@
   color: var(--color-muted);
 }
 .exam-wall__title {
-  margin: 0;
+  margin: 0.375rem 0 0;
   font-size: 1.375rem;
   font-weight: 600;
   color: var(--color-text);
 }
 .exam-wall__body {
-  margin: 0;
+  margin: 0.375rem 0 0;
   color: var(--color-muted);
   line-height: 1.6;
-}
-.exam-wall__benefits {
-  list-style: none;
-  margin: 0.25rem 0 0.5rem;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  color: var(--color-text);
-  font-size: 0.9375rem;
-}
-.exam-wall__benefits li {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.exam-wall__continue {
-  font-size: 0.875rem;
-  color: var(--color-primary-text);
 }
 .exam-wall__micro {
   margin: 0;
@@ -546,6 +548,56 @@
   font-size: 0.6875rem;
   letter-spacing: 0.06em;
   color: var(--color-muted);
+}
+/* 复盘页门控墙沿用竖排（R18.2 P0-7 A 案：复盘墙样式不变） */
+.exam-wall:not(.exam-wall--inline) {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 2px solid var(--color-primary);
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 34rem;
+}
+/* ---------- 章节锁定态（试用用完：网格常驻 + 置灰 + 锁图标；Guide 回链保持可用） ---------- */
+.chapters-grid.is-locked,
+.chapters-rows.is-locked {
+  opacity: 0.55;
+}
+.chapters-grid.is-locked .chap-card,
+.chapters-rows.is-locked .chap-row > button {
+  cursor: not-allowed;
+}
+.chap-lock {
+  flex: 0 0 auto;
+  color: var(--color-muted);
+}
+.chap-card .chap-lock {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+.chap-cell { position: relative; }
+.chap-row .qs { display: inline-flex; align-items: center; gap: 0.375rem; }
+.chap-row .chap-lock { color: var(--color-muted); }
+/* 手机折叠 */
+@media (max-width: 767px) {
+  .exam-wall--inline {
+    scroll-margin-top: 80px;
+    grid-template-columns: 1fr;
+    grid-template-areas: 'copy' 'cta';
+    padding: 1.5rem;
+    gap: 1.25rem;
+  }
+  .exam-wall__cta { align-items: stretch; }
+  .exam-wall__cta .btn--google { width: 100%; }
+  /* 计数落在章节名下第二行（基线 46px → 53px）：分隔线隐藏，计数整行 */
+  .exam-session { padding-bottom: 0.625rem; }
+  .exam-session__left { flex-wrap: wrap; row-gap: 0.125rem; }
+  .exam-session__sep { display: none; }
+  .exam-session__count { flex-basis: 100%; }
+  .exam-progress { margin-top: -0.625rem; }
 }
 
 /* ---------- 结果屏 ---------- */

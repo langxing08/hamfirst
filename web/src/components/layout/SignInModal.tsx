@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Button } from '../ui/Button'
 import { probeGoogleStart, SIGNIN_URL } from '../../lib/session'
 
 /**
@@ -82,10 +83,9 @@ export function SignInModal({ onClose, initialPhase = 'idle' }: { onClose: () =>
                 ))}
               </ul>
               <div className="gate-card__cta">
-                <button type="button" className="btn--google" onClick={onGoogle} disabled={busy}>
-                  <img src="/brand/google-g.svg" alt="" width="18" height="18" />
-                  {busy ? 'Connecting…' : 'Sign in with Google'}
-                </button>
+                <Button variant="google" block onClick={onGoogle} disabled={busy}>
+                  {busy ? 'Connecting…' : undefined}
+                </Button>
               </div>
               <p className="signin-modal__note mono">Google sign-in is the only account step.</p>
             </>

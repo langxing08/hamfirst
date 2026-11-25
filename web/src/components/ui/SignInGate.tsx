@@ -69,9 +69,7 @@ export function SignInGateCard({
         </p>
         <p className="gate-card__sentence">{sentence}</p>
         <div className="gate-card__cta">
-          <Button href={SIGNIN_URL} variant="primary" small>
-            Sign in with Google
-          </Button>
+          <Button href={SIGNIN_URL} variant="google" small />
         </div>
         <p className="gate-card__signin mono">Google sign-in is the only account step.</p>
       </div>

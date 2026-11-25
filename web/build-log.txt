@@ -731,3 +731,38 @@ Skill 调用：skill_view(mojie-frontend-redlines)（老板令 11-15）；依据
   curl -s https://hamfirst.com/legal/terms/ | grep -c "until the end of the period you paid for" 应为 1（不带 JS）。
 - v2 稿 C 区站内跟改（ACCOUNT_COPY.cancelBody / SubscriptionPage / FaqPage / AdifPage / entitlements）不在本卡，
   须在 R19.2 同批收口，否则站内其它位置仍是 D-1 说法。
+
+== R18.2 设计 P0 修复批（t_75462978 墨界，2026-11-26；基于 7ffd5bf = 含 R19.1；只落代码，未部署）==
+真源：moying-design-p0-fix-spec-v1.md / modun-google-signin-button-ruling-v1.md / moce-ham-trial-gate-copy-v1.md。
+老板 2026-11-26 放行令：① 门控说明句复用考试页现句（墨策稿 §2.2 含 "unlock answer explanations" 不用——生产题库解析数为 0，不新增解析承诺）；
+② 解析锁只对游客；③ P0-7 复盘钮本批不动（另起卡）。三条权益行全删（定价页 Free 卡无对应行）。
+门禁（真实输出，日志 /root/.hermes/profiles/mojie/cache/scratch/r18_2/）：
+- npm run typecheck（root）：exit=0
+- cd web && npm run build（tsc --noEmit && vite build && prerender）：exit=0；59/59 routes ok
+- bash scripts/sync-public.sh：sync-public OK — 59 prerendered pages in public/, assets resolve
+- tsx --test tests/*.test.ts：tests 202 pass 202 fail 0（scripts/unit-test.sh 在 HEAD 即 exit=2，存量）
+- python3 scripts/selftest-prerender.py：22 pass / 0 fail
+- cd web && npm run verify（check-tokens.sh）：色值硬编码 = 0 PASS / Layout 单源 PASS / 禁词 FAIL = 存量 24 行
+  （全在 dist/study/*.html 与 bundle 内的 study 正文："no sign-up needed"×10、"dues"×2；来源 web/src/content/study/*.md 对 HEAD 零 diff，本批未增）
+浏览器 DOM 实测（本地 wrangler :8797 + 本地 D1；脚本 workspaces/t_75462978/measure.py + measure2.py；
+  结果 r182-before-{1440,390}.json vs r182-after-1440-v440.json / r182-after-390-v440.json / r182-after-scan-v440.json；对照 compare-out.txt）：
+P0-4 首页选项文本 x（相对选项左缘）
+  1440  BEFORE [187, 154, 173, 281]（space-between）→ AFTER [51, 51, 51, 51]（flex-start，olW 24，右余 17）；行高 [58,58,58,57] 前后一致
+  390   BEFORE [46, 43, 43, 140] → AFTER [43, 43, 43, 43]（olW 20，右余 13）；行高 [50,74,74,49] 前后一致
+P0-5 Google 钮（九处可达位 + 弹窗）：AFTER 全部为 .btn--google 族，14/20/500、描边 rgb(116,119,117)、字 rgb(31,31,31)、
+  gap 10、G 20×20、圆角 0（裁定第 12 项有意偏离）、hover 只加阴影。尺寸：桌面 54（--sm 44）/ 手机 48（--sm 48）。
+  BEFORE→AFTER class：首页锁 btn--signin btn--sm 171.9×29 → --google--sm 186.5×44|48；首页墙 btn--primary 190×50 → --google--block 400×54 | 308×48；
+  account / subscription 门 btn--signin 175.9×29 → --google--sm；定价门控卡 btn--primary btn--sm 147.8×41.5 → --google--sm；
+  结果页 btn--primary 190×54 → --google 178.5×54|48；考试墙 btn--primary 236×54 → --google--block 280×54 | 252×48；复盘墙 → --google--block 400×54 | 236×48。
+  弹窗（SignInModal）钮 0×0：只在 idle 相位渲染，弹窗现仅 degraded 相位打开，正常路径不可达。
+P0-1/P0-2 考试页门控：墙态 docH 与起始页之比 1440 99.0% → 114.7%，390 70.8% → 113.5%（章节区不再被墙吞掉，整体下移露出）。
+  锁定态：网格 10 卡 + 列表 10 行，opacity 0.55，锁标 20，aria-disabled 20；下方 Practice guides 10 条保持可用（opacity 1，未加 aria-disabled）。
+  墙文案（逐字）= TRIAL RUN COMPLETE | Sign in to keep practicing | That’s the trial run done. Sign in for the full question pool. | Sign in with Google | free account · no credit card
+  点锁定卡后：1440 墙 top=407 在视口内、焦点落 Google 钮；390 墙 top=313 在视口内、焦点落 Google 钮（BEFORE 焦点落 body）。
+P0-3 状态条/进度：q1 = "TRIAL · 1 / 10"，progressbar role，now 0 / max 10；答 2 题停手 pct 20、答第 3 题 pct 30；第 10 题钮 "See my result"。
+P0-6 触控目标（390，13 页，407 个可见目标）：BEFORE <44 = 364 → AFTER = 2；余 2 为正文内联链接（规格明示豁免）：
+  首页 .quiz-full「Full practice exam →」144×19、/study/technician/t1-rules/ .study-jump__link「practice T1 questions →」150×18。
+  桌面 1440 零变化：页头 brand 30 / Sign in 40、页脚 19 在 /、/practice-exam/technician/、/pricing/、/calculators/dipole/ 与 BEFORE 一致。
+P0-8（放行令②，mock /api/auth/session 已登录）：首页题内解析锁 0 枚、Google 钮 0 枚；试用墙只剩「Continue to a full practice exam →」(→ /practice-exam/technician/)，无 Sign in 字样。
+P0-7：Review wrong answers 钮未动（文字/宽高与 BEFORE 一致）。
+未部署：push master 后由墨帅统一执行。

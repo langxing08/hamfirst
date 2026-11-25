@@ -80,9 +80,7 @@ export function ExamReviewPage() {
               Your full answer-by-answer review, with the correct answers and FCC rule citations,
               is saved to your free account.
             </p>
-            <Button href={SIGNIN_URL} variant="primary">
-              Sign in with Google
-            </Button>
+            <Button href={SIGNIN_URL} variant="google" block />
             <p className="exam-wall__micro">free account · no credit card</p>
           </div>
         ) : null}

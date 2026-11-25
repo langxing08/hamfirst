@@ -602,3 +602,40 @@ selftest-prerender 22/22；浏览器 72/72（无/有 JS × 双视口）；链接
   check-tokens 禁词 26 处在 study 页；首页 desc 162>160。
 - 上线后复核：`curl -s https://hamfirst.com/legal/terms/ | grep -c "until the end of the period you paid for"` 应为 1；
   `grep -c "DEPLOY_DATE\|takes effect right away"` 应为 0。
+
+## A20. 设计 P0 修复批（R18.2，2026-11-26，t_75462978）
+
+真源：/root/.hermes/mo/ham/moying-design-p0-fix-spec-v1.md + modun-google-signin-button-ruling-v1.md + moce-ham-trial-gate-copy-v1.md
+（老板 2026-11-26 放行令三条：门控说明句复用考试页现句 / 解析锁只对游客 / P0-7 复盘钮本批不动）。
+
+### 源码
+- web/src/components/ui/Button.tsx —— `variant="google"` 唯一入口（内联 SVG G 徽标，无外部资源）；`small`。
+- web/src/components/home/QuizCard.tsx —— P0-1/P0-4：选项左对齐（去 space-between）、解析锁与 Google 钮仅游客、试用墙文案、三条权益行全删。
+- web/src/pages/exam/ExamPage.tsx —— P0-2/P0-3：TRIAL · n / 10 + 进度条、试用尽后章节锁定态（opacity .55 + 锁标 + aria-disabled）、
+  Start/章节卡 → 门控卡平滑滚到视口中部并聚焦 Google 钮（focus preventScroll；落点靠 exam.css scroll-margin-top 76/80）。
+- web/src/pages/exam/ExamReviewPage.tsx —— 复盘墙换 Google 钮（P0-7 复盘钮本体未动）。
+- web/src/components/ui/SignInGate.tsx / layout/SignInModal.tsx / account/AccountPage.tsx / account/SubscriptionPage.tsx /
+  pages/PricingPage.tsx —— 门控钮统一 Google 钮；PricingPage Free 卡 CTA → /practice-exam/technician/（Start free）。
+- web/src/components/layout/nav.ts —— 静态 href="/practice-exam/" 清零（改 /practice-exam/technician/）。
+- web/src/styles/tokens.css —— 新增 `--brand-google-stroke #747775 / --brand-google-fill / --brand-google-text / --shadow-google-hover`（无其它新色）。
+- web/src/styles/ui.css —— `.btn--google`（14/20/500、1px #747775、G 20、gap 10、max-w 400、hover 只加阴影）+ `--block/--sm`。
+- web/src/styles/exam.css / home.css / layout.css —— P0-1~P0-3 样式；页脚 ≤600 单列整行可点（规则放 layout.css，Layout 单源）。
+- web/src/styles/touch.css（新增）+ main.tsx + base.css（`--tap-min: 44px`）—— P0-6：≤600 触控目标最小 44×44（正文内联链接除外）。
+- public/ —— 重建同步（index-Cc_Q_942.js / index-99RSlk4b.css）。
+
+### 路由 / 契约
+- 路由零变化；登录入口统一 `data-signin` + SIGNIN_URL；无后端/接口改动。
+
+### 部署闸（未部署）
+- 本卡只落代码并 push master；部署由墨帅统一执行（卡面口径）。上线前设计复核：1440/390 的 BEFORE→AFTER 判据见 build-log R18.2 段。
+
+### 验证
+见 build-log.txt「R18.2」段：typecheck 0 / build 59/59 + sync OK / 单测 202/202 / selftest-prerender 22/22 /
+check-tokens 色值 0 + Layout PASS（禁词 = 存量 24 行 study 正文，HEAD 已有，本批未增）；
+浏览器 DOM 实测双视口（本地 wrangler :8797 + 本地 D1）：触控 364 → 2（余 2 为正文内联链接，规格明示豁免）。
+
+### 遗留/移交
+- 禁词 24 行存量在 web/src/content/study/*.md（"no sign-up needed" ×10、"dues" ×2），属内容/墨策口径，不在本卡。
+- scripts/unit-test.sh 在 HEAD 即 exit=2（同 A19 记录）；本卡用 `tsx --test tests/*.test.ts` 跑出 202/202。
+- SignInModal 的 Google 钮在 DOM 中存在但 0×0：该钮只在 idle 相位渲染，而弹窗现只以 degraded 相位打开（探测失败才弹），正常路径不可达。
+- 余下 2 个 <44 内联链接：首页 `.quiz-full`「Full practice exam →」(144×19)、学习页 `.study-jump__link`「practice T1 questions →」(150×18)。

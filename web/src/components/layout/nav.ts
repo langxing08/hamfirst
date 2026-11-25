@@ -25,7 +25,7 @@ export type NavEntry =
 
 /** 顶部导航一级序列（桌面单行 + 手机抽屉手风琴同源） */
 export const PRIMARY_NAV: NavEntry[] = [
-  { label: 'Practice Exams', href: '/practice-exam/' },
+  { label: 'Practice Exams', href: '/practice-exam/technician/' },
   {
     label: 'Tools',
     children: [
@@ -67,7 +67,7 @@ export const FOOTER_GROUPS: FooterGroup[] = [
       { label: 'Technician', href: '/practice-exam/technician/' },
       { label: 'General', href: '/practice-exam/general/' },
       { label: 'Extra', href: '/practice-exam/extra/' },
-      { label: 'Mock exam', href: '/practice-exam/' },
+      { label: 'Mock exam', href: '/practice-exam/technician/' },
     ],
   },
   {

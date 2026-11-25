@@ -59,6 +59,12 @@
   --brand-paypal-deep: #003087;       /* 官方 Blue（按钮正文/wordmark "Pay"） */
   --brand-paypal-royal: #0070BA;      /* 官方 Royal Blue（wordmark "Pal"） */
 
+  /* ---- 第三方品牌色（Google Sign in with Google，R18.2；品牌色锁定官方口径，不参与换肤、不做暗色覆盖）---- */
+  --brand-google-fill: #FFFFFF;          /* 官方 Light 款 Fill */
+  --brand-google-stroke: #747775;        /* 官方 Light 款 Stroke，1px inside */
+  --brand-google-text: #1F1F1F;          /* 官方 Light 款文字色 */
+  --shadow-google-hover: 0 1px 3px var(--color-shadow-2);  /* 官方配置器 hover：只加阴影不换底色 */
+
   /* ---- 反色钮（toggle active / 次级 CTA hover 反白）---- */
   --color-inverse-bg: #101828;
   --color-inverse-text: #FFFFFF;

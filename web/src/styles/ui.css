@@ -49,6 +49,37 @@
 .btn--sm { font-size: 13px; padding: 10px 16px; }
 .btn--sm.btn--signin { font-family: var(--font-mono); font-size: 12px; padding: 6px 12px; }
 
+/* Google 品牌按钮（R18.2 / 墨盾裁定 v1 全文照办）：白底 + 官方描边灰（token --brand-google-stroke）+ 四色 G 20px + IBM Plex Sans 500 14/20；
+   留白 12 | G | 10 | 文案 | 12（老板拍板 A 案）；高度桌面 54 / 手机 48 / sm 44；hover 只加阴影不换底色；钮宽 ≤ 400。
+   Button.tsx variant="google" 唯一入口；.btn--google--block 撑满容器（门控墙/弹窗）。 */
+.btn--google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 400px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  min-height: 54px;
+  padding: 12px;
+  border: 1px solid var(--brand-google-stroke);
+  background: var(--brand-google-fill);
+  color: var(--brand-google-text);
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  text-decoration: none;
+}
+.btn--google img { flex: 0 0 20px; width: 20px; height: 20px; }
+.btn--google:hover { background: var(--brand-google-fill); box-shadow: var(--shadow-google-hover); }
+.btn--google:disabled { opacity: 0.6; cursor: default; box-shadow: var(--shadow-card); }
+.btn--google--block { width: 100%; }
+.btn--google--sm { min-height: 44px; padding: 10px 16px; }
+@media (max-width: 600px) {
+  .btn--google { min-height: 48px; }
+}
+
 /* ---- 徽标（门控前置纪律：BASIC 描边式 / PRO 实心式 / SIGN IN 描边钮自成一族）---- */
 .badge {
   display: inline-flex;

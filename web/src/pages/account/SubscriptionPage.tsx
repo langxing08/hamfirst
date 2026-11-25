@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Layout } from '../../components/layout/Layout'
 import { SignInGateCard } from '../../components/ui/SignInGate'
+import { Button } from '../../components/ui/Button'
 import {
   cancelSubscription,
   fetchSessionState,
@@ -44,9 +45,7 @@ export function SubscriptionPage() {
         ) : !user ? (
           <div className="account-gate">
             <p className="account-gate__sentence">Sign in to see your plan and billing.</p>
-            <button type="button" className="btn btn--signin" onClick={() => setGate(true)}>
-              Sign in with Google
-            </button>
+            <Button variant="google" small onClick={() => setGate(true)} />
           </div>
         ) : (
           <SubscriptionBody subscription={user.subscription} />

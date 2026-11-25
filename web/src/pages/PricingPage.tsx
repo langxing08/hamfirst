@@ -140,7 +140,7 @@ function PlanCard({
       </ul>
       <div className="pricing-card__footer">
         {isFree ? (
-          <a className="btn btn--outline pricing-card__cta" href="/practice-exam/">
+          <a className="btn btn--outline pricing-card__cta" href="/practice-exam/technician/">
             {plan.cta}
           </a>
         ) : (

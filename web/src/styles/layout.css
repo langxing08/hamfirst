@@ -336,25 +336,7 @@
 .signin-modal .gate-card__cta { margin-top: 0.75rem; }
 .signin-modal .gate-card__cta .btn { width: 100%; }
 
-/* Google 品牌按钮（白底描边 + G 标 + 15px 文案，Google 品牌样式惯例） */
-.btn--google {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: 500;
-  padding: 12px 20px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  cursor: pointer;
-  box-shadow: var(--shadow-card);
-}
-.btn--google:hover { background: var(--color-sunken); }
-.btn--google:disabled { opacity: 0.6; cursor: default; }
+/* .btn--google 品牌钮规格见 ui.css（须排在 .btn 基类之后才生效；R18.2 P0-1） */
 
 /* ============================================================
    R11.3 Account 轻量下拉 + 退出登录（颜色全 tokens，零硬编码）
@@ -394,3 +376,26 @@
 .acc-row.acc-row--danger { color: var(--color-error); width: 100%; }
 .acc-row.acc-row--danger:hover { color: var(--color-error); }
 .acc-row.acc-row--danger:disabled { opacity: 0.6; cursor: default; }
+
+/* ============================================================
+   R18.2 P0-6 · 页头触控目标（≤600px）：brand / Sign in / 汉堡 ≥44 高，汉堡 ≥44 宽
+   （放本文件而非 touch.css：check-tokens.sh 的 Layout 单源规则只豁免 layout.css）
+   ============================================================ */
+@media (max-width: 600px) {
+  .site-header__inner { min-height: 60px; }
+  .brand,
+  .site-header__acct .btn,
+  .site-header__acct .hamburger {
+    min-height: var(--tap-min);
+    display: inline-flex;
+    align-items: center;
+  }
+  .hamburger { min-width: var(--tap-min); }
+  /* 页脚：单列整行可点，列表 gap 归零（桌面不变） */
+  .site-footer .footer-grid ul { gap: 0; }
+  .site-footer .footer-grid a {
+    min-height: var(--tap-min);
+    display: flex;
+    align-items: center;
+  }
+}

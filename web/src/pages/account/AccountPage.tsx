@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Layout } from '../../components/layout/Layout'
 import { SignInGateCard } from '../../components/ui/SignInGate'
+import { Button } from '../../components/ui/Button'
 import {
   fetchSessionState,
   patchMe,
@@ -63,9 +64,7 @@ export function AccountPage() {
             <p className="account-gate__sentence">
               Sign in to manage your callsign, grid and subscription.
             </p>
-            <button type="button" className="btn btn--signin" onClick={() => setGate(true)}>
-              Sign in with Google
-            </button>
+            <Button variant="google" small onClick={() => setGate(true)} />
           </div>
         ) : (
           <AccountBody

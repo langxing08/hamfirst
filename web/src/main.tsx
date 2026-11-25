@@ -13,6 +13,7 @@ import './styles/logbook.css'
 import './styles/docs.css'
 import './styles/exam.css'
 import './styles/study.css'
+import './styles/touch.css'
 import { routes } from './routes'
 
 // 路由表见 ./routes.tsx（唯一真源；R17.3 预渲染脚本共用同一张表）

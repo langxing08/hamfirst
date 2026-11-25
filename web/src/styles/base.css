@@ -3,6 +3,8 @@
 :root {
   --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  /* 触控目标下限（R18.2 P0-6；只供 touch.css ≤600px 规则引用） */
+  --tap-min: 44px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
