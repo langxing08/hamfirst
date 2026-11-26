@@ -92,7 +92,7 @@ const ERR_MSG: Record<ErrCode, string> = {
   LICENSE_INVALID: "License class must be Technician, General, or Extra.",
   NO_SUBSCRIPTION: "No subscription to cancel.",
   ALREADY_SUBSCRIBED: "You already have an active subscription — manage it from Account.",
-  READ_ONLY: "Your account is read-only after cancellation. Resubscribe to keep editing.",
+  READ_ONLY: "Your paid plan has ended, so your account is read-only. Resubscribe to keep editing.", // R19.2：只读从到期日起，不是取消当下
   UPGRADE_REQUIRED: "This feature is part of a paid plan.",
   EXPORT_WINDOW_CLOSED: "Your 90-day export window has closed.",
   INTERNAL: "Something went wrong. Please try again.",
