@@ -6,9 +6,14 @@
  *    事件：BILLING.SUBSCRIPTION.ACTIVATED / CANCELLED / EXPIRED / SUSPENDED + PAYMENT.SALE.COMPLETED（+ .REFUNDED）
  *    落地口径（与 R8.5 相同红线）：
  *      ACTIVATED / SALE → 升档/续期（users.plan 同步，entitlements 即时生效）
- *      CANCELLED / EXPIRED / REFUNDED → 立即降档 free + 90 天导出窗（§10.2）
+ *      CANCELLED（买家取消，R19.2）→ status=canceled + canceled_at + auto_renew=0，period_end=已付当期末；
+ *          权益保持到 period_end，到期由 entitlements 兜底降档（Free+只读+90 天导出窗，从 period_end 起算）
+ *      EXPIRED（终局）→ 同 CANCELLED 且 period_end 钳到当前时间（立即降档）
+ *      REACTIVATED → 撤回取消/重新激活：恢复 active、清 canceled_at、period_end 保留（不续期）
+ *      REFUNDED → 立即降档 + 90 天导出窗（§10.2；钱已退回）
  *      SUSPENDED → past_due（宽限至 period_end；PayPal 后续 CANCELLED/激活事件接管终态）
- *  - cancel：POST /v1/billing/subscriptions/{id}/cancel（reason USER_REQUESTED）→ 本地即时降档口径不变
+ *  - cancel：POST /v1/billing/subscriptions/{id}/cancel（reason USER_REQUESTED）；取消前先 GET 订阅详情
+ *    拿周期末真值（next_billing_time / last_payment_time），取值顺序见 resolveCancelPeriodEnd
  *  - 退款 quote：费率按 env REFUND_FEE_PERCENT/REFUND_FEE_FIXED（老板 2026-11-04 终裁 3.49%+$0.49，缺省回落 pricing.ts）
  *  - mock 纪律：缺 PAYPAL_CLIENT_ID/SECRET（webhook 另需 PAYPAL_WEBHOOK_ID）→ 501 NOT_READY；dev 缺凭据=mock 收银台
  *  - 幂等：webhook_events 按 PayPal 事件 id（WH-xxx）去重，重复投递 200 {duplicate:true}
@@ -114,16 +119,67 @@ export async function createPayPalSubscription(
   return { approvalUrl: approve.href, subscriptionId: data.id };
 }
 
-// ---------- 用户侧取消：PayPal API + 本地即时降档 ----------
+// ---------- 用户侧取消：PayPal API（先读订阅详情取周期末真值，再取消）----------
 
-export async function cancelPayPalSubscription(env: Env, subscriptionId: string): Promise<void> {
+/** 取消前可拿到的周期末依据（订阅详情 billing_info；best-effort，读不到为空对象） */
+export interface PayPalCancelTruth {
+  period_end?: string;      // billing_info.next_billing_time（下次扣款时间=已付当期末）
+  last_charged_at?: string; // billing_info.last_payment_time（兜底推算用）
+}
+
+export async function cancelPayPalSubscription(env: Env, subscriptionId: string): Promise<PayPalCancelTruth> {
   const token = await getPayPalToken(env);
+  // R19.2：取消后 PayPal 可能清空 next_billing_time，所以先读详情。best-effort：读不到不阻断取消，
+  // 周期末由 resolveCancelPeriodEnd 按订阅行 period_end／最近扣款时间兜底。
+  const truth: PayPalCancelTruth = {};
+  try {
+    const detail = await fetch(`${paypalBase(env)}/v1/billing/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    if (detail.ok) {
+      const bi = (await detail.json() as { billing_info?: { next_billing_time?: string; last_payment_time?: string } }).billing_info;
+      if (typeof bi?.next_billing_time === "string" && !Number.isNaN(Date.parse(bi.next_billing_time))) truth.period_end = bi.next_billing_time;
+      if (typeof bi?.last_payment_time === "string" && !Number.isNaN(Date.parse(bi.last_payment_time))) truth.last_charged_at = bi.last_payment_time;
+    }
+  } catch {
+    // 读详情失败不等于取消失败；继续取消，周期末走兜底
+  }
   const resp = await fetch(`${paypalBase(env)}/v1/billing/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ reason: "USER_REQUESTED" }), // 不想续费的用户由前端引导走「不自动续订」口径，API 层只承载即刻取消
+    body: JSON.stringify({ reason: "USER_REQUESTED" }),
   });
   if (!resp.ok && resp.status !== 204) throw new PayPalError(resp.status, "paypal cancel failed");
+  return truth;
+}
+
+/** 取消时的周期末取值顺序（R19.2；用户侧取消与 webhook CANCELLED/EXPIRED 共用）：
+ *  ① 事件／订阅详情自带的下次扣款时间（真值，可解析即采信）
+ *  ② 订阅行既有 period_end（仍在未来才可信——过期值只可能是回调丢失留下的旧值）
+ *  ③ 最近一次成功扣款时间 + 周期长度（月=30 天／年=365 天；详情与订阅行取较晚者），且推算结果在未来
+ *  ④ 兜底=当前时间（无任何依据时不白送付费期，立即按到期处理） */
+export function resolveCancelPeriodEnd(
+  candidate: { period_end?: string; last_charged_at?: string },
+  row: { billing_cycle: string; period_end: string; last_charged_at: string | null },
+  now: Date = new Date(),
+): string {
+  const nowMs = now.getTime();
+  const ms = (iso: string | null | undefined): number | null => {
+    if (!iso) return null;
+    const v = Date.parse(iso);
+    return Number.isNaN(v) ? null : v;
+  };
+  const truth = ms(candidate.period_end);
+  if (truth !== null) return new Date(truth).toISOString();
+  const rowEnd = ms(row.period_end);
+  if (rowEnd !== null && rowEnd > nowMs) return row.period_end; // 原样返回，避免无谓改写
+  const lastCharge = Math.max(ms(candidate.last_charged_at) ?? -Infinity, ms(row.last_charged_at) ?? -Infinity);
+  if (Number.isFinite(lastCharge)) {
+    const cycle = isBillingCycle(row.billing_cycle) ? row.billing_cycle : "monthly";
+    const projected = lastCharge + cycleDays(cycle) * 86400_000;
+    if (projected > nowMs) return new Date(projected).toISOString();
+  }
+  return now.toISOString();
 }
 
 // ---------- webhook 验签（PayPal 证书签名体系，非 HMAC） ----------
@@ -166,10 +222,11 @@ export async function verifyPayPalSignature(env: Env, headers: Headers, rawBody:
 export type BillingEventType =
   | "ACTIVATED"   // BILLING.SUBSCRIPTION.ACTIVATED → 升档
   | "RENEWED"     // PAYMENT.SALE.COMPLETED → 续期+扣款留痕
-  | "CANCELLED"   // BILLING.SUBSCRIPTION.CANCELLED → 立即降档+90 天窗
-  | "EXPIRED"     // BILLING.SUBSCRIPTION.EXPIRED → 同 CANCELLED
+  | "CANCELLED"   // BILLING.SUBSCRIPTION.CANCELLED → status=canceled，权益保持到 period_end（R19.2）
+  | "EXPIRED"     // BILLING.SUBSCRIPTION.EXPIRED → 终局：同 CANCELLED 且 period_end 钳到当前时间
+  | "UNCANCELED"  // BILLING.SUBSCRIPTION.REACTIVATED → 撤回取消/重新激活：恢复 active、清 canceled_at（R19.2）
   | "SUSPENDED"   // BILLING.SUBSCRIPTION.SUSPENDED → past_due 宽限至 period_end
-  | "REFUNDED";   // PAYMENT.SALE.REFUNDED（老板侧退款）→ 同 CANCELLED + refunded_at（dev 注入器同型）
+  | "REFUNDED";   // PAYMENT.SALE.REFUNDED（老板侧退款）→ 立即降档 + refunded_at（dev 注入器同型）
 
 export interface BillingEvent {
   id: string;
@@ -182,7 +239,8 @@ export interface BillingEvent {
     user_id: number | null;      // custom_id 回传
     tier?: PaidTier;
     billing_cycle?: BillingCycle;
-    period_end?: string;         // ISO
+    period_end?: string;         // ISO（取消族=周期末真值候选，见 resolveCancelPeriodEnd）
+    last_charged_at?: string;    // ISO（仅取消族：订阅详情 last_payment_time，周期末兜底推算用，不落 last_charged_at 列）
     amount?: number;             // SALE 扣款额（续期留痕）
   };
 }
@@ -191,6 +249,7 @@ const SUB_EVENT_MAP: Record<string, BillingEventType> = {
   "BILLING.SUBSCRIPTION.ACTIVATED": "ACTIVATED",
   "BILLING.SUBSCRIPTION.CANCELLED": "CANCELLED",
   "BILLING.SUBSCRIPTION.EXPIRED": "EXPIRED",
+  "BILLING.SUBSCRIPTION.REACTIVATED": "UNCANCELED",
   "BILLING.SUBSCRIPTION.SUSPENDED": "SUSPENDED",
 };
 
@@ -245,6 +304,9 @@ export function parsePayPalWebhook(env: Env, body: unknown): BillingEvent | null
   }
   if (type === "ACTIVATED" && cycle) {
     periodEnd = nextBilling ?? (startTime ? new Date(new Date(startTime).getTime() + cycleDays(cycle) * 86400_000).toISOString() : undefined);
+  } else if (type === "CANCELLED") {
+    // R19.2：买家取消事件若带 billing_info.next_billing_time，即已付当期末真值；缺省由 resolveCancelPeriodEnd 兜底
+    if (nextBilling) periodEnd = nextBilling;
   } else if (type === "RENEWED") {
     // P1-1（R17.5）：SALE.COMPLETED 载荷无周期信息，此处不再硬写 +30 天；period_end 留空，
     // 由落库层按订阅行 billing_cycle（月/年）顺延（年付=+365 天）。
@@ -326,7 +388,7 @@ export async function applyBillingEvent(env: Env, ev: BillingEvent): Promise<{ d
       ?? new Date(Date.now() + cycleDays(sub.billing_cycle as BillingCycle) * 86400_000).toISOString();
     stmts.push(
       env.DB.prepare(
-        `UPDATE subscriptions SET status='active', period_end=?, last_charged_at=?, canceled_at=NULL, refunded_at=NULL
+        `UPDATE subscriptions SET status='active', period_end=?, last_charged_at=?, canceled_at=NULL, refunded_at=NULL, auto_renew=1
          WHERE provider_sub_id = ?`,
       ).bind(periodEnd, now, ev.data.sub_id),
     );
@@ -339,31 +401,45 @@ export async function applyBillingEvent(env: Env, ev: BillingEvent): Promise<{ d
         .bind(sub.tier, ev.data.user_id));
     }
   } else if (ev.type === "CANCELLED" || ev.type === "EXPIRED") {
-    // §10.2：取消=立即只读（entitlements 由 canceled_at 推导掉档）+90 天导出窗口
+    // R19.2（老板 2026-11-26 批准口径）：取消=不再续费，已付当期结束前保持付费权益。
+    // 这里只落「status=canceled + canceled_at + auto_renew=0 + period_end=已付当期末」；不动 users.plan。
+    // 到期降档（Free+只读+90 天导出窗）由 entitlements 在每次解析权益时兜底完成，不依赖回调/cron。
+    const row = await env.DB.prepare(
+      "SELECT user_id, tier, billing_cycle, period_end, last_charged_at FROM subscriptions WHERE provider_sub_id = ?",
+    ).bind(ev.data.sub_id).first<{ user_id: number; tier: string; billing_cycle: string; period_end: string; last_charged_at: string | null }>();
+    if (!row) return commitBillingEvent(env, ev, []); // 未知订阅：事件已留痕，不重试
+    let periodEnd = resolveCancelPeriodEnd(ev.data, row, new Date(now));
+    if (ev.type === "EXPIRED" && Date.parse(periodEnd) > Date.parse(now)) periodEnd = now; // 终局：钳到当前时间，立即按到期处理
     stmts.push(
       env.DB.prepare(
-        `UPDATE subscriptions SET status='canceled', canceled_at=COALESCE(canceled_at, ?) WHERE provider_sub_id = ?`,
-      ).bind(now, ev.data.sub_id),
+        `UPDATE subscriptions SET status='canceled', auto_renew=0, period_end=?, canceled_at=COALESCE(canceled_at, ?)
+         WHERE provider_sub_id = ?`,
+      ).bind(periodEnd, now, ev.data.sub_id),
     );
-    if (ev.data.user_id !== null) {
-      stmts.push(env.DB.prepare("UPDATE users SET plan = 'free', updated_at = datetime('now') WHERE id = ?")
-        .bind(ev.data.user_id));
-    } else {
-      stmts.push(env.DB.prepare(
-        `UPDATE users SET plan = 'free', updated_at = datetime('now')
-         WHERE id = (SELECT user_id FROM subscriptions WHERE provider_sub_id = ?)`,
-      ).bind(ev.data.sub_id));
-    }
+  } else if (ev.type === "UNCANCELED") {
+    // 撤回取消 / 重新激活：恢复 active、清 canceled_at；period_end 有真值用真值，否则保留订阅行（不续期、不扣款、不动 last_charged_at）
+    const sub = await env.DB.prepare("SELECT user_id, tier, period_end FROM subscriptions WHERE provider_sub_id = ?")
+      .bind(ev.data.sub_id).first<{ user_id: number; tier: string; period_end: string }>();
+    if (!sub) return commitBillingEvent(env, ev, []); // 未知订阅：事件已留痕，不重试
+    stmts.push(
+      env.DB.prepare(
+        `UPDATE subscriptions SET status='active', auto_renew=1, period_end=?, canceled_at=NULL
+         WHERE provider_sub_id = ?`,
+      ).bind(ev.data.period_end ?? sub.period_end, ev.data.sub_id),
+    );
+    stmts.push(env.DB.prepare("UPDATE users SET plan = ?, updated_at = datetime('now') WHERE id = ?").bind(sub.tier, sub.user_id));
   } else if (ev.type === "SUSPENDED") {
     // 暂停（多为扣款失败重试期）：past_due 宽限至 period_end，终态由后续 CANCELLED/ACTIVATED 事件接管
     stmts.push(env.DB.prepare("UPDATE subscriptions SET status='past_due' WHERE provider_sub_id = ?").bind(ev.data.sub_id));
   } else if (ev.type === "REFUNDED") {
+    // 退款：钱已退回 → 立即降档（口径不变，不看 period_end）。canceled_at 取退款事件时间（=权益终止时刻，导出窗从此起算）
+    const refundedAt = ev.created_at || now;
     stmts.push(
       env.DB.prepare(
-        `UPDATE subscriptions SET status='canceled',
+        `UPDATE subscriptions SET status='canceled', auto_renew=0,
            canceled_at=COALESCE(canceled_at, ?), refunded_at=COALESCE(refunded_at, ?)
          WHERE provider_sub_id = ?`,
-      ).bind(now, ev.created_at || now, ev.data.sub_id),
+      ).bind(refundedAt, refundedAt, ev.data.sub_id),
     );
     if (ev.data.user_id !== null) {
       stmts.push(env.DB.prepare("UPDATE users SET plan = 'free', updated_at = datetime('now') WHERE id = ?")

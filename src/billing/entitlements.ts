@@ -1,10 +1,15 @@
-/** Entitlements（R8.5 任务 2）——Free/Basic/Pro 权限位集中一处 can(user, feature)
+/** Entitlements（R8.5 任务 2；R19.2 取消口径）——Free/Basic/Pro 权限位集中一处 can(user, feature)
  *  真源：PRD v0.4 §2.5 功能分档矩阵 + §0-8 分档铁律 + §10.2 取消红线。
- *  规则：
- *   - 订阅表 subscriptions 是档位唯一事实源；users.plan 只是展示缓存（webhook 同步维护）
- *   - active → 付费档全量；canceled → 立即掉档回 free + 数据只读 + 90 天导出窗口
- *   - refunded → 同 canceled 处理（退款=取消的子集，导出窗口照给）
- *   - past_due → 宽限至 period_end（PRD 未细化，工程口径，文档已注明）
+ *  取消口径（老板 2026-11-26 批准，以 R19.2 卡为准）：用户取消订阅后，**已付的当期结束前保持付费权益**；到期才降 Free。
+ *  规则（档位判定唯一口，按「status + period_end + 当前时间」推导，全站不得在别处散落判断）：
+ *   - 订阅表 subscriptions 是档位唯一事实源；users.plan 只是展示缓存（事件落地时同步；本文件兜底自愈）
+ *   - active → 付费档全量
+ *   - canceled / past_due 且 当前时间 < period_end → **保持付费档 + 完整访问**（取消=不再续费，不是立即掉档；
+ *     past_due 宽限至 period_end 同此分支）
+ *   - canceled / past_due 且 当前时间 ≥ period_end（或 period_end 无效）→ **兜底降档**：Free + 只读 + 导出窗口 90 天
+ *     （从 period_end 起算；period_end 无效时从 canceled_at／当前时间起算）。每次解析权益时就地完成
+ *     （写 users.plan 缓存），不依赖回调、不依赖 cron——老板禁巡检定时任务。
+ *   - refunded → 立即降档（钱已退回，不看 period_end）：Free + 只读 + 90 天导出窗（从 canceled_at 起算）
  *   - ADIF 导入导出永不上付费墙（AC3 红线）；只读模式下导出开放至 export_until
  */
 
@@ -90,6 +95,24 @@ function plusDays(iso: string, days: number): string {
   return new Date(new Date(iso).getTime() + days * 86400_000).toISOString();
 }
 
+/** ISO 串 → 毫秒；空串/非法 → null（period_end 历史数据可能为空串） */
+function toMs(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+/** users.plan 展示缓存自愈：仅当与推导结果不一致时才写一行；best-effort（失败不影响权益判定，下次调用再愈） */
+async function syncPlanCache(env: Env, userId: number, tier: Tier): Promise<void> {
+  try {
+    await env.DB.prepare("UPDATE users SET plan = ?, updated_at = datetime('now') WHERE id = ? AND plan <> ?")
+      .bind(tier, userId, tier)
+      .run();
+  } catch {
+    // 缓存层：订阅表仍是事实源，不向上抛
+  }
+}
+
 export async function getEntitlements(env: Env, userId: number): Promise<Entitlements> {
   const sub = await env.DB.prepare(
     `SELECT tier, billing_cycle, status, period_end, auto_renew, canceled_at, refunded_at
@@ -112,28 +135,31 @@ export async function getEntitlements(env: Env, userId: number): Promise<Entitle
     canceled_at: sub.canceled_at,
     refunded_at: sub.refunded_at,
   };
+  const paidFull = (): Entitlements => ({ ...base, tier: sub.tier, access_mode: "full", export_until: null, subscription: subInfo });
+  const now = new Date();
 
-  if (sub.status === "active" || sub.status === "past_due") {
-    // past_due 宽限至 period_end（工程口径，API 文档已注明）
-    const expired =
-      sub.status === "past_due" && sub.period_end <= new Date().toISOString();
-    if (!expired) {
-      return { ...base, tier: sub.tier, access_mode: "full", export_until: null, subscription: subInfo };
-    }
+  if (sub.refunded_at) {
+    // 退款：钱已退回 → 立即降档，不看 period_end（口径不变）
+    const fromMs = toMs(sub.canceled_at) ?? toMs(sub.refunded_at) ?? now.getTime();
+    await syncPlanCache(env, userId, "free");
+    return { ...base, tier: "free", access_mode: "readonly", export_until: plusDays(new Date(fromMs).toISOString(), CANCEL_EXPORT_WINDOW_DAYS), subscription: subInfo };
   }
 
-  if (sub.canceled_at) {
-    // §10.2 红线：取消=立即只读 + 90 天可导出
-    return {
-      ...base,
-      tier: "free",
-      access_mode: "readonly",
-      export_until: plusDays(sub.canceled_at, CANCEL_EXPORT_WINDOW_DAYS),
-      subscription: subInfo,
-    };
+  if (sub.status === "active") return paidFull();
+
+  // canceled / past_due：看 period_end
+  const endMs = toMs(sub.period_end);
+  const ended = endMs === null || endMs <= now.getTime();
+  if (!ended) {
+    // 已付当期未结束：保持付费档 + 完整访问（取消=不再续费；past_due 宽限）
+    if (sub.status === "canceled") await syncPlanCache(env, userId, sub.tier); // 旧口径取消曾把缓存写成 free → 自愈
+    return paidFull();
   }
 
-  return { ...base, tier: "free", access_mode: "full", export_until: null, subscription: subInfo };
+  // 到期兜底（回调丢失也能降档）：Free + 只读 + 导出窗口从 period_end 起算 90 天
+  await syncPlanCache(env, userId, "free");
+  const windowStart = endMs !== null ? sub.period_end : (toMs(sub.canceled_at) !== null ? sub.canceled_at! : now.toISOString());
+  return { ...base, tier: "free", access_mode: "readonly", export_until: plusDays(windowStart, CANCEL_EXPORT_WINDOW_DAYS), subscription: subInfo };
 }
 
 export interface CanResult {

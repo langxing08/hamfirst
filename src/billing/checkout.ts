@@ -177,7 +177,7 @@ export async function handleDevBillingEvent(request: Request, env: Env): Promise
     return err(400, "VALIDATION_FAILED");
   }
   const type = body.type;
-  const known = ["ACTIVATED", "RENEWED", "CANCELLED", "EXPIRED", "SUSPENDED", "REFUNDED"];
+  const known = ["ACTIVATED", "RENEWED", "CANCELLED", "EXPIRED", "SUSPENDED", "REFUNDED", "UNCANCELED"];
   if (typeof type !== "string" || !known.includes(type)) return err(400, "VALIDATION_FAILED");
   const bySub = typeof body.sub_id === "string" ? body.sub_id : "";
   const byUser = typeof body.user_id === "number" ? body.user_id : 0;
@@ -188,6 +188,8 @@ export async function handleDevBillingEvent(request: Request, env: Env): Promise
     : await env.DB.prepare("SELECT user_id, tier, billing_cycle, provider_sub_id FROM subscriptions WHERE user_id = ?")
         .bind(byUser).first<{ user_id: number; tier: string; billing_cycle: string; provider_sub_id: string }>();
   if (!sub) return err(404, "NOT_FOUND");
+  // R19.2：period_end 候选只给 ACTIVATED/RENEWED；取消族的周期末由 applyBillingEvent 按订阅行/扣款时间解析
+  //（若在此硬塞 now+周期，会把取消的 period_end 顺延一整个周期）
   const periodDays = sub.billing_cycle === "yearly" ? 365 : 30;
   const ev: BillingEvent = {
     id: typeof body.id === "string" && /^[A-Za-z0-9-]{8,128}$/.test(body.id)
@@ -200,7 +202,9 @@ export async function handleDevBillingEvent(request: Request, env: Env): Promise
       user_id: sub.user_id,
       tier: sub.tier as PaidTier,
       billing_cycle: sub.billing_cycle as BillingCycle,
-      period_end: new Date(Date.now() + periodDays * 86400_000).toISOString(),
+      ...(type === "ACTIVATED" || type === "RENEWED"
+        ? { period_end: new Date(Date.now() + periodDays * 86400_000).toISOString() }
+        : {}),
     },
   };
   const { duplicate } = await applyBillingEvent(env, ev);

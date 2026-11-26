@@ -7,7 +7,7 @@
  *   - user_id 解析（merchantProvidedBuyerIdentity > orderMetadata）
  *   - webhook handler：缺凭据 501 / 无签名头 403 / 坏签名 403（真签名路径=staging 沙箱 E2E，SDK 内嵌公钥无法本地伪造）
  *   - checkout provider=waffo：真模式（SDK 打桩→checkout_url#token）/ 产品 vars 缺 501 / 缺凭据 dev=mock / staging 501
- *   - cancel provider=waffo：远端取消+本地降档；远端失败 502 本地不动
+ *   - cancel provider=waffo：远端取消成功→本地落 canceled（R19.2：已付当期内保留权益，到期由 entitlements 兜底降档）；远端失败 502 本地不动
  *   - applyBillingEvent provider 列写入 + 幂等
  * 纪律：不触真实 Waffo——globalThis.fetch 打桩；D1 为内存 Fake，SQL 逐句分派。
  */
@@ -23,6 +23,7 @@ import { applyBillingEvent } from "../src/billing/paypal";
 import { handleCheckout } from "../src/billing/checkout";
 import { billingProviderReady } from "../src/billing/ready";
 import { handleCancel } from "../src/billing/cancel";
+import { getEntitlements } from "../src/billing/entitlements";
 import type { Env } from "../src/common";
 import type { BillingEvent } from "../src/billing/paypal";
 
@@ -106,6 +107,16 @@ class FakeDB {
     if (s === "SELECT tier, billing_cycle, period_end FROM subscriptions WHERE provider_sub_id = ?") {
       return this.subs.get(args[0] as string) ?? null;
     }
+    if (s === "SELECT user_id, tier, billing_cycle, period_end, last_charged_at FROM subscriptions WHERE provider_sub_id = ?") { // R19.2 取消族周期末解析
+      return this.subs.get(args[0] as string) ?? null;
+    }
+    if (s === "SELECT user_id, tier, period_end FROM subscriptions WHERE provider_sub_id = ?") { // R19.2 UNCANCELED
+      return this.subs.get(args[0] as string) ?? null;
+    }
+    if (s === "SELECT tier, billing_cycle, status, period_end, auto_renew, canceled_at, refunded_at FROM subscriptions WHERE user_id = ?") { // R19.2 getEntitlements
+      const subId = this.subByUser.get(args[0] as number);
+      return subId ? this.subs.get(subId) ?? null : null;
+    }
     if (s === "SELECT email FROM users WHERE id = ?") {
       const u = this.users.get(args[0] as number);
       return u ? { email: u.email } : null;
@@ -119,7 +130,12 @@ class FakeDB {
     }
     if (s.startsWith("UPDATE subscriptions SET status='active', period_end=?")) { // [periodEnd, now, subId]
       const [periodEnd, now, subId] = args as [string, string, string];
-      const r = this.subs.get(subId); if (r) { r.status = "active"; r.period_end = periodEnd; r.last_charged_at = now; r.canceled_at = null; r.refunded_at = null; }
+      const r = this.subs.get(subId); if (r) { r.status = "active"; r.auto_renew = 1; r.period_end = periodEnd; r.last_charged_at = now; r.canceled_at = null; r.refunded_at = null; }
+      return { success: true };
+    }
+    if (s.startsWith("UPDATE subscriptions SET status='active', auto_renew=1, period_end=?, canceled_at=NULL")) { // [periodEnd, subId]（R19.2 UNCANCELED）
+      const [periodEnd, subId] = args as [string, string];
+      const r = this.subs.get(subId); if (r) { r.status = "active"; r.auto_renew = 1; r.period_end = periodEnd; r.canceled_at = null; }
       return { success: true };
     }
     if (s.startsWith("UPDATE subscriptions SET price_paid = ?")) { // [price, subId]
@@ -128,24 +144,26 @@ class FakeDB {
     }
     if (s.includes("canceled_at=COALESCE(canceled_at, ?), refunded_at=COALESCE(refunded_at, ?)")) { // [now, refundedAt, subId]
       const [now, refundedAt, subId] = args as [string, string, string];
-      const r = this.subs.get(subId); if (r) { r.status = "canceled"; r.canceled_at ??= now; r.refunded_at ??= refundedAt; }
+      const r = this.subs.get(subId); if (r) { r.status = "canceled"; r.auto_renew = 0; r.canceled_at ??= now; r.refunded_at ??= refundedAt; }
       return { success: true };
     }
-    if (s.startsWith("UPDATE subscriptions SET status='canceled'")) { // [now, subId]
-      const r = this.subs.get(args[1] as string); if (r) { r.status = "canceled"; r.canceled_at ??= args[0] as string; }
+    if (s.includes("status='canceled', auto_renew=0, period_end=?")) { // [periodEnd, now, subId]（R19.2 CANCELLED/EXPIRED：不动 users.plan）
+      const [periodEnd, now, subId] = args as [string, string, string];
+      const r = this.subs.get(subId); if (r) { r.status = "canceled"; r.auto_renew = 0; r.period_end = periodEnd; r.canceled_at ??= now; }
       return { success: true };
     }
     if (s.startsWith("UPDATE subscriptions SET status='past_due'")) { // [subId]
       const r = this.subs.get(args[0] as string); if (r) r.status = "past_due";
       return { success: true };
     }
-    if (s.includes("WHERE id = (SELECT user_id FROM subscriptions WHERE provider_sub_id = ?)")) {
-      const r = this.subs.get(args[0] as string); if (r) this.users.set(r.user_id, { plan: "free", email: this.users.get(r.user_id)?.email ?? "" });
-      return { success: true };
-    }
     if (s.startsWith("UPDATE users SET plan = 'free'")) { // [userId]
       const u = this.users.get(args[0] as number);
       this.users.set(args[0] as number, { plan: "free", email: u?.email ?? "" });
+      return { success: true };
+    }
+    if (s.startsWith("UPDATE users SET plan = ?, updated_at = datetime('now') WHERE id = ? AND plan <> ?")) { // [plan, userId, plan]（R19.2 缓存自愈；镜像 plan <> 条件）
+      const u = this.users.get(args[1] as number);
+      if (u && u.plan !== (args[0] as string)) this.users.set(args[1] as number, { plan: args[0] as string, email: u.email });
       return { success: true };
     }
     if (s.startsWith("UPDATE users SET plan = ?, updated_at")) { // [plan, userId]
@@ -278,7 +296,7 @@ test("事件映射表：14 类平台事件全部有归属（动作/IGNORE/未知
     { et: "subscription.canceling", want: "CANCELLED" },
     { et: "subscription.canceled", want: "CANCELLED" },
     { et: "subscription.past_due", want: "SUSPENDED" },
-    { et: "subscription.uncanceled", want: "RENEWED" },
+    { et: "subscription.uncanceled", want: "UNCANCELED" },
     { et: "subscription.plan_changed", want: "ACTIVATED" },
     { et: "refund.succeeded", want: "REFUNDED" },
     { et: "subscription.payment_succeeded", want: "IGNORE" },
@@ -649,7 +667,7 @@ function seedWaffoSub(db: FakeDB) {
   db.users.set(7, { plan: "basic", email: "buyer@example.com" });
 }
 
-test("cancel waffo：issue token + customer.cancelSubscription，远端成功→本地降档 free", async () => {
+test("R19.2 cancel waffo：issue token + customer.cancelSubscription，远端成功→本地落 canceled，已付当期内保留权益", async () => {
   const db = new FakeDB();
   seedWaffoSub(db);
   stubFetch((url) => {
@@ -665,8 +683,11 @@ test("cancel waffo：issue token + customer.cancelSubscription，远端成功→
   const body = await readJson(r);
   assert.equal(r.status, 200);
   assert.equal(body.status, "canceled");
-  assert.equal(db.users.get(7)?.plan, "free");
+  assert.equal(body.tier, "basic", "保留期仍 Basic（取消=不再续费）");
+  assert.equal(body.access_mode, "full");
+  assert.equal(db.users.get(7)?.plan, "basic", "保留期不改缓存");
   assert.equal(db.subs.get("ORD_testtesttesttesttestte")?.status, "canceled");
+  assert.equal(db.subs.get("ORD_testtesttesttesttestte")?.auto_renew, 0);
   // 取消调用走了 customer 通道：Bearer cs-tok + X-Environment: test
   const cancel = calls.find((c) => c.url.endsWith("/v1/actions/subscription-order/cancel-order"));
   assert.ok(cancel, "cancel-order called");
@@ -685,6 +706,57 @@ test("cancel waffo：远端失败 → 502，本地不动（防状态漂移）", 
   assert.equal(r.status, 502);
   assert.equal(db.users.get(7)?.plan, "basic");
   assert.equal(db.subs.get("ORD_testtesttesttesttestte")?.status, "active");
+});
+
+test("R19.2 waffo 事件链：canceling 只标记 canceled（保留 period_end+权益）→ canceled 带真实周期末刷新 → uncanceled 恢复 active", async () => {
+  const db = new FakeDB();
+  const env = waffoEnv(db);
+  seedWaffoSub(db);
+  const subId = "ORD_testtesttesttesttestte";
+  const rowEnd = db.subs.get(subId)!.period_end;
+  // ① canceling（买家发起取消，周期末止）：不改 period_end，权益保留
+  const canceling = normalizeWaffoEvent(waffoEvent({ eventType: "subscription.canceling", timestamp: "2026-11-20T00:00:00.000Z" })).apply!;
+  assert.equal((await applyBillingEvent(env, canceling)).duplicate, false);
+  assert.equal(db.subs.get(subId)!.status, "canceled");
+  assert.equal(db.subs.get(subId)!.auto_renew, 0);
+  assert.ok(db.subs.get(subId)!.canceled_at);
+  assert.equal(db.subs.get(subId)!.period_end, rowEnd, "canceling 不改周期末");
+  let ent = await getEntitlements(env, 7);
+  assert.equal(ent.tier, "basic", "保留期权益不变");
+  assert.equal(ent.access_mode, "full");
+  assert.equal(ent.subscription?.auto_renew, false);
+  // ② canceled（终局）带真实 currentPeriodEnd → 以真值刷新 period_end
+  const canceled = normalizeWaffoEvent(waffoEvent({ eventType: "subscription.canceled", timestamp: "2026-12-17T00:00:01.000Z", data: { currentPeriodEnd: "2026-12-17" } })).apply!;
+  assert.equal(canceled.data.period_end, "2026-12-17T23:59:59.999Z", "归一化带出周期末真值");
+  assert.equal((await applyBillingEvent(env, canceled)).duplicate, false);
+  assert.equal(db.subs.get(subId)!.period_end, "2026-12-17T23:59:59.999Z");
+  // ③ uncanceled（撤回取消）→ active、清 canceled_at、auto_renew=1，period_end 不续期
+  const uncanceled = normalizeWaffoEvent(waffoEvent({ eventType: "subscription.uncanceled", timestamp: "2026-11-21T00:00:00.000Z" })).apply!;
+  assert.equal((await applyBillingEvent(env, uncanceled)).duplicate, false);
+  assert.equal(db.subs.get(subId)!.status, "active");
+  assert.equal(db.subs.get(subId)!.canceled_at, null);
+  assert.equal(db.subs.get(subId)!.auto_renew, 1);
+  assert.equal(db.subs.get(subId)!.period_end, "2026-12-17T23:59:59.999Z", "撤回取消不续期");
+  ent = await getEntitlements(env, 7);
+  assert.equal(ent.tier, "basic");
+  assert.equal(ent.access_mode, "full");
+  assert.equal(ent.subscription?.auto_renew, true);
+});
+
+test("R19.2 waffo refund.succeeded：退款立即降档（不看 period_end）+ export_until=canceled_at+90 天", async () => {
+  const db = new FakeDB();
+  const env = waffoEnv(db);
+  seedWaffoSub(db);
+  const subId = "ORD_testtesttesttesttestte";
+  const refund = normalizeWaffoEvent(waffoEvent({ eventType: "refund.succeeded", timestamp: "2026-11-18T00:00:00.000Z" })).apply!;
+  assert.equal(refund.type, "REFUNDED");
+  assert.equal((await applyBillingEvent(env, refund)).duplicate, false);
+  const ent = await getEntitlements(env, 7);
+  assert.equal(ent.tier, "free");
+  assert.equal(ent.access_mode, "readonly");
+  const days = (Date.parse(ent.export_until!) - Date.parse("2026-11-18T00:00:00.000Z")) / 86400_000;
+  assert.ok(Math.abs(days - 90) < 0.01, `导出窗=取消/退款时间+90 天，实得 ${days.toFixed(2)}`);
+  assert.equal(db.users.get(7)?.plan, "free", "退款路径同步缓存");
 });
 
 test("cancel 幂等：已 canceled → 200 原样返回，不再调远端", async () => {

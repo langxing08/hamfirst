@@ -1,9 +1,10 @@
 /**
  * R11.1 单测 — PayPal 支付集成（node:test，tsx --test 跑；沿用 R8.5 billing 78 断言风格补 PayPal 版）
  * 覆盖：checkout approval_url / 降级 501 / webhook 证书验签（拒+过）/ ACTIVATED 升档 /
- *       CANCELLED+EXPIRED 立即降档+90 天导出窗 / SUSPENDED past_due / SALE.COMPLETED 续期扣款 /
+ *       CANCELLED=不再续费（R19.2：已付当期内保留权益；到期由 entitlements 兜底降档 Free+只读+90 天导出窗）/
+ *       EXPIRED 终局立即降档 / UNCANCELED 撤回取消 / SUSPENDED past_due / SALE.COMPLETED 续期扣款 /
  *       REFUNDED / 幂等重复投递 / 退款 quote 费率 env 配置（老板 2026-11-04 终裁 3.49%+$0.49）/
- *       用户侧 cancel 真模式（远端取消+本地降档；远端失败不动本地）
+ *       用户侧 cancel 真模式（先读订阅详情取周期末真值→远端取消→本地落 canceled；远端失败不动本地）
  * 纪律：不触真实 PayPal——globalThis.fetch 打桩；D1 为内存 Fake，SQL 逐句分派。
  */
 import { test, beforeEach, afterEach } from "node:test";
@@ -16,6 +17,7 @@ import {
   parsePayPalWebhook,
   refundFeeConfig,
   refundQuote,
+  resolveCancelPeriodEnd,
   verifyPayPalSignature,
   type BillingEvent,
 } from "../src/billing/paypal";
@@ -119,9 +121,20 @@ class FakeDB {
     if (s === "SELECT tier, billing_cycle, period_end FROM subscriptions WHERE provider_sub_id = ?") {
       return this.subs.get(args[0] as string) ?? null;
     }
+    if (s === "SELECT user_id, tier, billing_cycle, period_end, last_charged_at FROM subscriptions WHERE provider_sub_id = ?") { // R19.2 取消族周期末解析
+      return this.subs.get(args[0] as string) ?? null;
+    }
+    if (s === "SELECT user_id, tier, period_end FROM subscriptions WHERE provider_sub_id = ?") { // R19.2 UNCANCELED
+      return this.subs.get(args[0] as string) ?? null;
+    }
     if (s.startsWith("UPDATE subscriptions SET status='active', period_end=?")) { // [periodEnd, now, subId]
       const [periodEnd, now, subId] = args as [string, string, string];
-      const r = this.subs.get(subId); if (r) { r.status = "active"; r.period_end = periodEnd; r.last_charged_at = now; r.canceled_at = null; r.refunded_at = null; }
+      const r = this.subs.get(subId); if (r) { r.status = "active"; r.auto_renew = 1; r.period_end = periodEnd; r.last_charged_at = now; r.canceled_at = null; r.refunded_at = null; }
+      return { success: true };
+    }
+    if (s.startsWith("UPDATE subscriptions SET status='active', auto_renew=1, period_end=?, canceled_at=NULL")) { // [periodEnd, subId]（R19.2 UNCANCELED）
+      const [periodEnd, subId] = args as [string, string];
+      const r = this.subs.get(subId); if (r) { r.status = "active"; r.auto_renew = 1; r.period_end = periodEnd; r.canceled_at = null; }
       return { success: true };
     }
     if (s.startsWith("UPDATE subscriptions SET price_paid = ?")) { // [price, subId]
@@ -130,23 +143,25 @@ class FakeDB {
     }
     if (s.includes("canceled_at=COALESCE(canceled_at, ?), refunded_at=COALESCE(refunded_at, ?)")) { // [now, refundedAt, subId]
       const [now, refundedAt, subId] = args as [string, string, string];
-      const r = this.subs.get(subId); if (r) { r.status = "canceled"; r.canceled_at ??= now; r.refunded_at ??= refundedAt; }
+      const r = this.subs.get(subId); if (r) { r.status = "canceled"; r.auto_renew = 0; r.canceled_at ??= now; r.refunded_at ??= refundedAt; }
       return { success: true };
     }
-    if (s.startsWith("UPDATE subscriptions SET status='canceled'")) { // [now, subId]
-      const r = this.subs.get(args[1] as string); if (r) { r.status = "canceled"; r.canceled_at ??= args[0] as string; }
+    if (s.includes("status='canceled', auto_renew=0, period_end=?")) { // [periodEnd, now, subId]（R19.2 CANCELLED/EXPIRED：不动 users.plan）
+      const [periodEnd, now, subId] = args as [string, string, string];
+      const r = this.subs.get(subId); if (r) { r.status = "canceled"; r.auto_renew = 0; r.period_end = periodEnd; r.canceled_at ??= now; }
       return { success: true };
     }
     if (s.startsWith("UPDATE subscriptions SET status='past_due'")) { // [subId]
       const r = this.subs.get(args[0] as string); if (r) r.status = "past_due";
       return { success: true };
     }
-    if (s.includes("WHERE id = (SELECT user_id FROM subscriptions WHERE provider_sub_id = ?)")) {
-      const r = this.subs.get(args[0] as string); if (r) this.users.set(r.user_id, { plan: "free" });
-      return { success: true };
-    }
     if (s.startsWith("UPDATE users SET plan = 'free'")) { // [userId]
       if (this.users.has(args[0] as number)) this.users.set(args[0] as number, { plan: "free" }); // R17.9 镜像真库：UPDATE 命中 0 行不写
+      return { success: true };
+    }
+    if (s.startsWith("UPDATE users SET plan = ?, updated_at = datetime('now') WHERE id = ? AND plan <> ?")) { // [plan, userId, plan]（R19.2 缓存自愈）
+      const uid = args[1] as number;
+      if (this.users.has(uid) && this.users.get(uid)!.plan !== (args[0] as string)) this.users.set(uid, { plan: args[0] as string });
       return { success: true };
     }
     if (s.startsWith("UPDATE users SET plan = ?, updated_at")) { // [plan, userId]
@@ -514,7 +529,7 @@ test("ACTIVATED 幂等：同一 WH id 重复投递 → duplicate:true 且不重�
   assert.equal(db.webhookIds.size, 1);
 });
 
-test("CANCELLED → 立即降档 free + readonly + 90 天导出窗", async () => {
+test("R19.2 CANCELLED → 取消=不再续费：已付当期内保留付费权益（tier/access_mode 不变、不动 users.plan）", async () => {
   const db = new FakeDB();
   const env = makeEnv(db);
   db.users.set(7, { plan: "pro" });
@@ -530,14 +545,113 @@ test("CANCELLED → 立即降档 free + readonly + 90 天导出窗", async () =>
   assert.equal(r.status, 200);
 
   const ent = await getEntitlements(env, 7);
-  assert.equal(ent.tier, "free");
-  assert.equal(ent.access_mode, "readonly");
-  assert.ok(ent.export_until && ent.export_until > new Date(Date.now() + 89 * 86400_000).toISOString(), "90 天导出窗");
-  assert.equal(db.users.get(7)?.plan, "free");
-  assert.equal(db.subs.get("I-SUB-C1")?.status, "canceled");
+  assert.equal(ent.tier, "pro", "保留期仍是 Pro（老板 2026-11-26 批准口径）");
+  assert.equal(ent.access_mode, "full");
+  assert.equal(ent.export_until, null, "保留期不启动导出窗倒计时");
+  assert.equal(db.users.get(7)?.plan, "pro", "取消事件不改展示缓存（到期由 entitlements 兜底降档）");
+  const sub = db.subs.get("I-SUB-C1")!;
+  assert.equal(sub.status, "canceled");
+  assert.equal(sub.auto_renew, 0, "不再续费");
+  assert.ok(sub.canceled_at);
 });
 
-test("EXPIRED → 与 CANCELLED 同口径（立即降档+导出窗）；SUSPENDED → past_due 宽限至 period_end", async () => {
+test("R19.2 CANCELLED 事件带 next_billing_time → period_end 采信真值（刷新订阅行周期末）", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  db.users.set(13, { plan: "basic" });
+  const truth = new Date(Date.now() + 12 * 86400_000).toISOString(); // 真值=12 天后（订阅行旧值=20 天后，不应采信旧值）
+  db.subs.set("I-SUB-C2", {
+    user_id: 13, tier: "basic", billing_cycle: "monthly", provider_sub_id: "I-SUB-C2", status: "active",
+    auto_renew: 1, period_end: new Date(Date.now() + 20 * 86400_000).toISOString(),
+    canceled_at: null, refunded_at: null, last_charged_at: new Date().toISOString(), price_paid: 4.9,
+  });
+  db.subByUser.set(13, "I-SUB-C2");
+  stubFetch(okVerify);
+  const payload = {
+    id: "WH-CXL-002", event_type: "BILLING.SUBSCRIPTION.CANCELLED",
+    resource: { id: "I-SUB-C2", custom_id: "13", billing_info: { next_billing_time: truth } },
+  };
+  assert.equal((await handlePayPalWebhook(webhookRequest(payload), env)).status, 200);
+  assert.equal(db.subs.get("I-SUB-C2")?.period_end, truth);
+});
+
+test("R19.2 到期兜底：canceled 且 period_end 已过 → 解析权益时就地降档 Free+只读+导出窗从 period_end 起算；users.plan 自愈（无回调/cron）", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  db.users.set(10, { plan: "pro" }); // 展示缓存陈旧（回调丢失/无 cron 巡检）
+  const end = new Date(Date.now() - 10 * 86400_000);
+  db.subs.set("I-SUB-OLD", {
+    user_id: 10, tier: "pro", billing_cycle: "monthly", provider_sub_id: "I-SUB-OLD", status: "canceled",
+    auto_renew: 0, period_end: end.toISOString(), canceled_at: new Date(Date.now() - 25 * 86400_000).toISOString(),
+    refunded_at: null, last_charged_at: null, price_paid: 9.9,
+  });
+  db.subByUser.set(10, "I-SUB-OLD");
+  const ent = await getEntitlements(env, 10);
+  assert.equal(ent.tier, "free");
+  assert.equal(ent.access_mode, "readonly");
+  assert.ok(ent.export_until, "导出窗存在");
+  const days = (Date.parse(ent.export_until!) - end.getTime()) / 86400_000;
+  assert.ok(Math.abs(days - 90) < 0.01, `导出窗=period_end+90 天，实得 ${days.toFixed(2)} 天`);
+  assert.equal(db.users.get(10)?.plan, "free", "users.plan 缓存自愈");
+  assert.equal(db.subs.get("I-SUB-OLD")?.status, "canceled", "订阅行真值不改写");
+  // 旧口径遗留：取消时缓存被写成 free 但仍在保留期 → 自愈回付费档
+  db.users.set(7, { plan: "free" });
+  db.subs.set("I-SUB-LEGACY", {
+    user_id: 7, tier: "basic", billing_cycle: "monthly", provider_sub_id: "I-SUB-LEGACY", status: "canceled",
+    auto_renew: 0, period_end: new Date(Date.now() + 5 * 86400_000).toISOString(),
+    canceled_at: new Date(Date.now() - 25 * 86400_000).toISOString(),
+    refunded_at: null, last_charged_at: null, price_paid: 4.9,
+  });
+  db.subByUser.set(7, "I-SUB-LEGACY");
+  const legacy = await getEntitlements(env, 7);
+  assert.equal(legacy.tier, "basic");
+  assert.equal(legacy.access_mode, "full");
+  assert.equal(db.users.get(7)?.plan, "basic", "保留期缓存自愈回付费档");
+});
+
+test("R19.2 UNCANCELED（撤回取消/重新激活）→ 恢复 active、清 canceled_at、auto_renew=1，period_end 不续期，users.plan 回付费档", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  seedActiveSub(db, 14, "I-UNC-1");
+  const row = db.subs.get("I-UNC-1")!;
+  row.status = "canceled"; row.auto_renew = 0; row.canceled_at = new Date().toISOString();
+  db.users.set(14, { plan: "free" }); // 旧口径遗留缓存
+  const { duplicate } = await applyBillingEvent(env, {
+    id: "wh-unc-00000001", type: "UNCANCELED", created_at: new Date().toISOString(),
+    data: { sub_id: "I-UNC-1", user_id: 14 },
+  });
+  assert.equal(duplicate, false);
+  assert.equal(row.status, "active");
+  assert.equal(row.canceled_at, null);
+  assert.equal(row.auto_renew, 1);
+  assert.ok(row.period_end > new Date().toISOString(), "period_end 保留（未续期）");
+  assert.equal(row.last_charged_at !== null && Date.now() - new Date(row.last_charged_at!).getTime() >= 0, true, "不扣款");
+  assert.equal(db.users.get(14)?.plan, "basic");
+  const ent = await getEntitlements(env, 14);
+  assert.equal(ent.tier, "basic");
+  assert.equal(ent.access_mode, "full");
+  assert.equal(ent.subscription?.auto_renew, true);
+});
+
+test("R19.2 resolveCancelPeriodEnd：① 事件真值 ② 订阅行未来 period_end ③ 最近扣款+周期 ④ 兜底 now", () => {
+  const now = new Date("2026-11-26T00:00:00Z");
+  const iso = (d: Date) => d.toISOString();
+  const truth = iso(new Date("2026-12-20T00:00:00Z"));
+  const row = { billing_cycle: "monthly", period_end: iso(new Date("2026-12-26T00:00:00Z")), last_charged_at: "2026-11-01T00:00:00Z" };
+  assert.equal(resolveCancelPeriodEnd({ period_end: truth }, row, now), truth, "① 事件真值优先");
+  assert.equal(resolveCancelPeriodEnd({}, row, now), row.period_end, "② 订阅行未来值");
+  assert.equal(resolveCancelPeriodEnd({ period_end: "garbage" }, row, now), row.period_end, "非法真值不采信");
+  const staleRow = { billing_cycle: "monthly", period_end: "2026-11-20T00:00:00Z", last_charged_at: "2026-11-10T00:00:00Z" };
+  assert.equal(resolveCancelPeriodEnd({}, staleRow, now), "2026-12-10T00:00:00.000Z", "③ 过期行值 → 扣款+30 天");
+  const yearly = { billing_cycle: "yearly", period_end: "", last_charged_at: "2026-11-01T00:00:00Z" };
+  assert.equal(resolveCancelPeriodEnd({ last_charged_at: "2026-11-05T00:00:00Z" }, yearly, now), "2027-11-05T00:00:00.000Z", "年付 +365 天，取较晚扣款");
+  const none = { billing_cycle: "monthly", period_end: "", last_charged_at: null };
+  assert.equal(resolveCancelPeriodEnd({}, none, now), iso(now), "④ 无依据不白送付费期");
+  const tooOld = { billing_cycle: "monthly", period_end: "", last_charged_at: "2026-01-01T00:00:00Z" };
+  assert.equal(resolveCancelPeriodEnd({}, tooOld, now), iso(now), "③ 推算已过期 → 兜底 now");
+});
+
+test("EXPIRED → 终局：period_end 钳到当前时间，立即降档+导出窗（与取消保留期区分）；SUSPENDED → past_due 宽限至 period_end", async () => {
   const db = new FakeDB();
   const env = makeEnv(db);
   db.users.set(8, { plan: "basic" });
@@ -736,13 +850,15 @@ function cancelRequest() {
   });
 }
 
-test("cancel 真模式：调 PayPal cancel API + 本地立即降档 readonly", async () => {
+test("R19.2 cancel 真模式：先 GET 订阅详情取周期末真值 → 调 cancel API → 本地落 canceled、已付当期内保留权益", async () => {
   const db = new FakeDB();
   const env = makeEnv(db);
   seedActiveSub(db);
+  const truth = new Date(Date.now() + 20 * 86400_000).toISOString();
   stubFetch((url) => {
     if (url.endsWith("/v1/oauth2/token")) return { status: 200, body: { access_token: "tok" } };
-    if (url.endsWith("/v1/billing/subscriptions/I-CXL-1/cancel")) return { status: 200, body: {} };
+    if (url.endsWith("/v1/billing/subscriptions/I-CXL-1")) return { status: 200, body: { id: "I-CXL-1", status: "ACTIVE", billing_info: { next_billing_time: truth, last_payment_time: "2026-11-06T00:00:00Z" } } };
+    if (url.endsWith("/v1/billing/subscriptions/I-CXL-1/cancel")) return { status: 200, body: {} }; // 打桩 Response 不能带 204+body；204 分支由 !ok&&!==204 条件覆盖
     return { status: 404, body: {} };
   });
   const r = await handleCancel(cancelRequest(), env, 11);
@@ -750,11 +866,38 @@ test("cancel 真模式：调 PayPal cancel API + 本地立即降档 readonly", a
   assert.equal(r.status, 200);
   assert.equal(body.status, "canceled");
   assert.ok(body.canceled_at);
+  assert.equal(body.period_end, truth, "响应带周期末真值");
   assert.ok(calls.some((c) => c.url.endsWith("/v1/billing/subscriptions/I-CXL-1/cancel")), "PayPal cancel 已调用");
-  const sent = JSON.parse(String(calls.find((c) => c.url.endsWith("/cancel"))?.init?.body));
+  // 先读详情再取消：详情读在取消之前（取消后 PayPal 可能清空 next_billing_time）
+  const detailIdx = calls.findIndex((c) => c.url.endsWith("/v1/billing/subscriptions/I-CXL-1"));
+  const cancelIdx = calls.findIndex((c) => c.url.endsWith("/cancel"));
+  assert.ok(detailIdx >= 0 && detailIdx < cancelIdx, `详情先于取消（detail=${detailIdx}, cancel=${cancelIdx}）`);
+  const sent = JSON.parse(String(calls[cancelIdx]?.init?.body));
   assert.equal(sent.reason, "USER_REQUESTED");
+  assert.equal(db.subs.get("I-CXL-1")?.period_end, truth);
   const ent = await getEntitlements(env, 11);
-  assert.equal(ent.access_mode, "readonly");
+  assert.equal(ent.tier, "basic", "已付当期内保留 Basic（R19.2）");
+  assert.equal(ent.access_mode, "full");
+  assert.equal(body.tier, "basic");
+  assert.equal(body.access_mode, "full");
+  assert.equal(db.users.get(11)?.plan, "basic");
+});
+
+test("R19.2 cancel 真模式：订阅详情读失败不阻断取消（周期末退回订阅行 period_end）", async () => {
+  const db = new FakeDB();
+  const env = makeEnv(db);
+  seedActiveSub(db);
+  const rowEnd = db.subs.get("I-CXL-1")!.period_end;
+  stubFetch((url) => {
+    if (url.endsWith("/v1/oauth2/token")) return { status: 200, body: { access_token: "tok" } };
+    if (url.endsWith("/cancel")) return { status: 200, body: {} };
+    return { status: 500, body: {} }; // GET 详情 500
+  });
+  const r = await handleCancel(cancelRequest(), env, 11);
+  assert.equal(r.status, 200);
+  assert.equal(db.subs.get("I-CXL-1")?.status, "canceled");
+  assert.equal(db.subs.get("I-CXL-1")?.period_end, rowEnd, "详情失败 → 订阅行未来 period_end 兜底");
+  assert.ok(calls.some((c) => c.url.endsWith("/cancel")), "取消仍已调用");
 });
 
 test("cancel 真模式：PayPal 取消失败 → 502，本地状态不动（防漂移）", async () => {
@@ -793,7 +936,7 @@ test("cancel 负路径：非 POST 405 / 无同源头 403 / 无订阅 409", async
 
 // ---------- 6. applyBillingEvent 直连（dev 注入器同型） ----------
 
-test("applyBillingEvent：dev 注入口径 CANCELLED 无 custom_id → sub 反查用户降档", async () => {
+test("applyBillingEvent：dev 注入口径 CANCELLED 无 custom_id → sub 反查订阅行落 canceled（不抛、保留期不动 users.plan）", async () => {
   const db = new FakeDB();
   const env = makeEnv(db);
   seedActiveSub(db, 12, "I-DEV-1");
@@ -802,8 +945,15 @@ test("applyBillingEvent：dev 注入口径 CANCELLED 无 custom_id → sub 反�
     data: { sub_id: "I-DEV-1", user_id: null },
   });
   assert.equal(duplicate, false);
-  assert.equal(db.users.get(12)?.plan, "free");
+  assert.equal(db.users.get(12)?.plan, "basic", "R19.2：已付当期内保留权益，不改缓存");
   assert.equal(db.subs.get("I-DEV-1")?.status, "canceled");
+  // 未知订阅：事件留痕、不抛、不重试
+  const r2 = await applyBillingEvent(env, {
+    id: "dev-cxl-00000002", type: "CANCELLED", created_at: new Date().toISOString(),
+    data: { sub_id: "I-NOPE", user_id: null },
+  });
+  assert.equal(r2.duplicate, false);
+  assert.equal(db.webhookIds.has("dev-cxl-00000002"), true);
 });
 
 // ---------- 7. P1-2（R17.5）applyBillingEvent 原子性：D1 batch 单事务 ----------

@@ -5,9 +5,11 @@
  *    metadata{user_id,tier,billing_cycle} 透传 webhook、successUrl=/account/）→ 返回 checkoutUrl 由前端跳转
  *  - webhook /api/webhooks/waffo：request.text() 原始体 + X-Waffo-Signature 头 client.webhooks.verify 验签
  *    （内嵌 test/prod 公钥；environment 按 ENV_NAME 显式指定，不猜）；事件归一化后复用 PayPal 的
- *    applyBillingEvent 落库（订阅激活/续费→tier，取消/过期→free+90 天导出窗，口径与 §10.2 红线一致）
+ *    applyBillingEvent 落库（订阅激活/续费→tier；取消=不再续费、已付当期结束前保持付费权益，到期由
+ *    entitlements 兜底降档 Free+只读+90 天导出窗——R19.2 老板 2026-11-26 批准口径；退款→立即降档）
  *  - cancel：client.auth.issueSessionToken({storeId, buyerIdentity}) → client.customer(token).cancelSubscription({orderId})
- *    接到现有 /api/billing/cancel 语义（远端取消成功才本地降档）
+ *    接到现有 /api/billing/cancel 语义（远端取消成功才本地落 canceled；Waffo 侧 active 订阅取消后保留到期末，
+ *    返回 status=canceling；周期末以订阅行 period_end=activated/renewed 事件 currentPeriodEnd 为准）
  *  - 降级纪律（与 PayPal 同型）：缺凭据 → staging/prod 501 NOT_READY、dev 走 mock 收银台
  */
 
@@ -105,12 +107,12 @@ const WAFFO_EVENT_MAP: Record<string, BillingEventType | "IGNORE"> = {
   "subscription.activated": "ACTIVATED",            // 首次付款成功 → 升档
   "subscription.renewed": "RENEWED",                // 周期滚动 → 续期
   "subscription.recovered": "RENEWED",              // past_due 恢复 → 续期恢复
-  "subscription.canceling": "CANCELLED",            // 买家发起取消（周期末止）→ 按红线立即降档
-  "subscription.canceled": "CANCELLED",             // 订阅终局 → 降档（幂等兜底）
+  "subscription.canceling": "CANCELLED",            // 买家发起取消（周期末止）→ 只标记 canceled+canceled_at，保留 period_end 与付费权益（R19.2）
+  "subscription.canceled": "CANCELLED",             // 订阅终局（≈周期末）→ 带真实 currentPeriodEnd 则更新 period_end，再走 entitlements 兜底降档
   "subscription.past_due": "SUSPENDED",             // 续费扣款失败 → past_due 宽限至 period_end
-  "subscription.uncanceled": "RENEWED",             // 撤回取消 → 恢复 active（周期真值由后续 renewed 事件校正）
+  "subscription.uncanceled": "UNCANCELED",          // 撤回取消 → 恢复 active、清 canceled_at（period_end 保留，不续期不扣款）
   "subscription.plan_changed": "ACTIVATED",         // 换档生效（组内升级/降级/周期切换）→ 按 ACTIVATED 口径刷 tier
-  "refund.succeeded": "REFUNDED",                   // 退款完成 → 同 CANCELLED + refunded_at
+  "refund.succeeded": "REFUNDED",                   // 退款完成 → 立即降档 + refunded_at（钱已退回，不看 period_end）
   "subscription.payment_succeeded": "IGNORE",       // 纯支付通知（无周期/状态）→ 续期以 renewed 为准，防双顺延
   "subscription.plan_change_scheduled": "IGNORE",   // 换档预约（下周期生效）→ 等 plan_changed
   "subscription.plan_change_failed": "IGNORE",      // 换档失败，现档不动
@@ -180,13 +182,14 @@ export function normalizeWaffoEvent(ev: {
   cycle ??= d.billingPeriod === "yearly" || d.billingPeriod === "monthly" ? (d.billingPeriod as BillingCycle) : undefined;
 
   const type = mapped as BillingEventType;
-  // ACTIVATED/plan_changed 需 tier+cycle 才能落档；RENEWED/取消族只按既有订阅行处理
+  // ACTIVATED/plan_changed 需 tier+cycle 才能落档；RENEWED/取消族/撤回取消只按既有订阅行处理
   const needTier = type === "ACTIVATED";
   if (needTier && (!tier || !cycle)) return { apply: null, known: true }; // 无法定位档位：留痕不动作（不 400，防重试风暴）
 
   let periodEnd: string | undefined;
   if (type === "ACTIVATED") periodEnd = normalizePeriodEnd(d.currentPeriodEnd, cycleDays(cycle!));
-  else if (type === "RENEWED") periodEnd = normalizePeriodEnd(d.currentPeriodEnd, null); // 有真值用真值，缺省由落库层按订阅行周期顺延
+  else if (type === "RENEWED" || type === "UNCANCELED") periodEnd = normalizePeriodEnd(d.currentPeriodEnd, null); // 有真值用真值，缺省由落库层处理（RENEWED 按订阅行周期顺延；UNCANCELED 保留订阅行）
+  else if (type === "CANCELLED") periodEnd = normalizePeriodEnd(d.currentPeriodEnd, null); // R19.2：canceling/canceled 带 currentPeriodEnd=已付当期末真值；缺省按订阅行/扣款时间兜底
 
   let amount: number | undefined;
   const amtRaw = d.chargedAmount ?? d.listPrice?.total ?? d.amount ?? d.total; // 真实 payload：activated 只有 amount/total，renewed/payment 事件才有 chargedAmount/listPrice（E2E 2026-11-17 实抓）
