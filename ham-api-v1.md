@@ -68,6 +68,7 @@
 
 ### GET /api/exams/:id/review（登录）
 逐题复盘（正确答案+条文出处+本人作答）：
+- **游客体验卷登录后可复盘（R18.3）**：登录时已认领本设备的体验卷（见 `/api/auth/callback`），带会话请求 → 200（`mode:"trial"`）；认领前游客请求 = 401 `LOGIN_REQUIRED` + action login；非本人（其它用户/其它设备）= 404。
 ```json
 {"exam_id":"…","level":"…","mode":"…","status":"finished","score":50,"total":50,
  "questions":[{"id":"E1A01","q":"…","options":{…},"correct_option":"B","ref":"97.13",
@@ -100,6 +101,7 @@ v1 契约原样：非法 400 `EMAIL_INVALID`/`SOURCE_INVALID`；频控 429；重
 - `GET /api/auth/google/start?next=/path` → 302 Google authorize（state+PKCE S256+nonce；`hf_oauth_state` HttpOnly SameSite=Lax 10 分钟一次性）
   - **mock 模式**：`GOOGLE_CLIENT_ID` 缺位且 ENV_NAME=dev → 302 `/api/auth/mock/consent?state=…`（站内模拟 consent 页：email/name 表单→发 code→同形 callback 交换）。staging/prod 缺凭据=501 `NOT_READY`。真凭据到位=只改 env 零改码
 - `GET /api/auth/callback?code&state` → 验 state（cookie 三方一致+KV 一次性）→ code 交换（真=Google token endpoint + id_token RS256/JWKS 验签 + iss/aud/exp/nonce/email_verified；mock=KV 一次性票据）→ upsert users（google_sub 唯一键；mock 账户=`mock:<email>`）→ 发 `hf_sess`（HttpOnly SameSite=Lax 30 天）→ 302 `next`（仅站内路径，防 open redirect）
+  - **R18.3 认领游客卷（t_e7d67851）**：会话建成之后，把请求所带 `hf_anon` 对应的、`user_id` 为空的体验卷改挂到该用户（`UPDATE exams SET user_id=? WHERE device_id=? AND user_id IS NULL`；`device_id` 保留）。best-effort：认领失败只留日志，登录照常 302。真 Google 与 mock 回调同此行为；`POST /api/dev/login` dev 桩**不**认领。
 - `POST /api/dev/login {email,name}` → **仅 dev 环境**（staging/prod 404）：建桩用户+发会话；桩用户 google_sub=`dev:<email>`
 - 频控：auth 端点 10/min/IP
 
