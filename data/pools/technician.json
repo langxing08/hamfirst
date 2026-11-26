@@ -632,10 +632,10 @@
    "group": "T1D",
    "correct": "A",
    "ref": "97.111(a)(1)",
-   "q": "With which countries are FCC-licensed amateur radio stations prohibited from exchanging communications? objects to such communications communications",
+   "q": "With which countries are FCC-licensed amateur radio stations prohibited from exchanging communications?",
    "options": {
-    "A": "Any country whose administration has notified the International Telecommunication Union (ITU) that it",
-    "B": "Any country whose administration has notified the American Radio Relay League (ARRL) that it objects to such",
+    "A": "Any country whose administration has notified the International Telecommunication Union (ITU) that it objects to such communications",
+    "B": "Any country whose administration has notified the American Radio Relay League (ARRL) that it objects to such communications",
     "C": "Any country banned from such communications by the International Amateur Radio Union (IARU)",
     "D": "Any country banned from making such communications by the American Radio Relay League (ARRL)"
    }
@@ -688,10 +688,10 @@
    "group": "T1D",
    "correct": "D",
    "ref": "97.113(a)(3)(ii)",
-   "q": "When may amateur radio operators use their stations to notify other amateurs of the availability of equipment for sale or trade? their close relatives",
+   "q": "When may amateur radio operators use their stations to notify other amateurs of the availability of equipment for sale or trade?",
    "options": {
     "A": "Never",
-    "B": "When the equipment is not the personal property of either the station licensee, or the control operator, or",
+    "B": "When the equipment is not the personal property of either the station licensee, or the control operator, or their close relatives",
     "C": "When no profit is made on the sale",
     "D": "When selling amateur radio equipment and not on a regular basis"
    }
@@ -702,11 +702,11 @@
    "group": "T1D",
    "correct": "B",
    "ref": "97.113(a)(4)",
-   "q": "What, if any, are the restrictions concerning transmission of language that may be considered indecent or obscene? on amateur frequencies",
+   "q": "What, if any, are the restrictions concerning transmission of language that may be considered indecent or obscene?",
    "options": {
     "A": "The FCC maintains a list of words that are not permitted to be used on amateur frequencies",
     "B": "Any such language is prohibited",
-    "C": "The International Telecommunications Union (ITU) maintains a list of words that are not permitted to be used",
+    "C": "The International Telecommunications Union (ITU) maintains a list of words that are not permitted to be used on amateur frequencies",
     "D": "There is no such prohibition"
    }
   },
@@ -716,11 +716,11 @@
    "group": "T1D",
    "correct": "A",
    "ref": "97.113(d), 97.201(e)",
-   "q": "Which of the following is an example of an auxiliary station? transmitter network",
+   "q": "Which of the following is an example of an auxiliary station?",
    "options": {
-    "A": "A station sending one-way transmissions between a remote repeater receiver and the main repeater",
+    "A": "A station sending one-way transmissions between a remote repeater receiver and the main repeater transmitter",
     "B": "A backup radio for emergency use in case the main station radio fails",
-    "C": "A station used in the Military Auxiliary Radio System for linking government and amateur stations in a digital",
+    "C": "A station used in the Military Auxiliary Radio System for linking government and amateur stations in a digital network",
     "D": "A second station utilized in multi-operator contest stations"
    }
   },
@@ -744,11 +744,11 @@
    "group": "T1D",
    "correct": "A",
    "ref": "97.113(5)(b)",
-   "q": "When may amateur stations transmit information in support of broadcasting, program production, or news gathering, assuming no other means is available? property network",
+   "q": "When may amateur stations transmit information in support of broadcasting, program production, or news gathering, assuming no other means is available?",
    "options": {
-    "A": "When such communications are directly related to the immediate safety of human life or protection of",
+    "A": "When such communications are directly related to the immediate safety of human life or protection of property",
     "B": "When broadcasting communications to or from the space shuttle",
-    "C": "Where non-commercial programming is gathered and supplied exclusively to the National Public Radio",
+    "C": "Where non-commercial programming is gathered and supplied exclusively to the National Public Radio network",
     "D": "Never"
    }
   },
@@ -940,12 +940,12 @@
    "group": "T1E",
    "correct": "D",
    "ref": "97.3(a)(13)",
-   "q": "What is a control operator as defined in Part 97? at a station license location compliance at that station",
+   "q": "What is a control operator as defined in Part 97?",
    "options": {
     "A": "The person speaking or otherwise communicating messages over an amateur station",
     "B": "The person who is the licensee of an amateur station",
-    "C": "An amateur operator identified in the FCC database as responsible for transmissions and FCC rules compliance",
-    "D": "An amateur operator designated by the licensee of a station to be responsible for transmissions and FCC rules"
+    "C": "An amateur operator identified in the FCC database as responsible for transmissions and FCC rules compliance at a station license location",
+    "D": "An amateur operator designated by the licensee of a station to be responsible for transmissions and FCC rules compliance at that station"
    }
   },
   {
@@ -1052,12 +1052,12 @@
    "group": "T1F",
    "correct": "A",
    "ref": "97.3(a)(47)",
-   "q": "What is the definition of third-party communications? experiments",
+   "q": "What is the definition of third-party communications?",
    "options": {
     "A": "A message from a control operator to another amateur station control operator on behalf of another person",
     "B": "Amateur radio communications where three stations are in communications with one another",
     "C": "Operation when the transmitting equipment is licensed to a person other than the control operator",
-    "D": "Temporary authorization for an unlicensed person to transmit on the amateur bands for technical"
+    "D": "Temporary authorization for an unlicensed person to transmit on the amateur bands for technical experiments"
    }
   },
   {
@@ -1178,11 +1178,11 @@
    "group": "T2A",
    "correct": "D",
    "ref": "",
-   "q": "What is an effective way to seek a call from any phone station when not using a repeater? frequency and repeat pause to listen; repeat as necessary",
+   "q": "What is an effective way to seek a call from any phone station when not using a repeater?",
    "options": {
-    "A": "Sign your call sign once, followed by the words “listening for a call;” if there is no answer, change the",
+    "A": "Sign your call sign once, followed by the words “listening for a call;” if there is no answer, change the frequency and repeat",
     "B": "Say “QTC,” followed by “this is” and your call sign; if there is no answer, change the frequency and repeat",
-    "C": "Transmit an unmodulated carrier for approximately 10 seconds, followed by “this is” and your call sign, and",
+    "C": "Transmit an unmodulated carrier for approximately 10 seconds, followed by “this is” and your call sign, and pause to listen; repeat as necessary",
     "D": "Repeat “CQ” a few times, followed by “this is,” and your call sign, then pause to listen; repeat as necessary"
    }
   },
@@ -1290,9 +1290,9 @@
    "group": "T2B",
    "correct": "A",
    "ref": "",
-   "q": "Which of the following describes a linked repeater network? network",
+   "q": "Which of the following describes a linked repeater network?",
    "options": {
-    "A": "A network of repeaters in which signals received by one repeater are transmitted by all the repeaters in the",
+    "A": "A network of repeaters in which signals received by one repeater are transmitted by all the repeaters in the network",
     "B": "A single repeater with more than one receiver",
     "C": "Multiple repeaters with the same control operator",
     "D": "A system of repeaters linked by APRS"
@@ -1444,10 +1444,10 @@
    "group": "T2B",
    "correct": "B",
    "ref": "",
-   "q": "Which of the following is a “talkgroup”? by other radio traffic",
+   "q": "Which of the following is a “talkgroup”?",
    "options": {
     "A": "A group of amateur radio operators who share email on a specific amateur radio topic",
-    "B": "An identifier used by DMR to organize radio traffic so that those who want to hear the group aren’t bothered",
+    "B": "An identifier used by DMR to organize radio traffic so that those who want to hear the group aren’t bothered by other radio traffic",
     "C": "The members of a net organized for amateur radio operators with a specific common interest",
     "D": "A method of automatically alerting all group members to the frequency where any member is transmitting"
    }
@@ -1528,12 +1528,12 @@
    "group": "T2C",
    "correct": "A",
    "ref": "",
-   "q": "What is the Amateur Radio Emergency Service (ARES)? communications duty in the public service message handling services in the case of an emergency during emergencies Service",
+   "q": "What is the Amateur Radio Emergency Service (ARES)?",
    "options": {
-    "A": "A group of licensed amateurs who have voluntarily registered their qualifications and equipment for",
-    "B": "A group of licensed amateurs who are members of the military and who voluntarily agreed to provide",
-    "C": "A training program that provides licensing courses for those interested in obtaining an amateur license to use",
-    "D": "A training program that certifies amateur operators for membership in the Radio Amateur Civil Emergency"
+    "A": "A group of licensed amateurs who have voluntarily registered their qualifications and equipment for communications duty in the public service",
+    "B": "A group of licensed amateurs who are members of the military and who voluntarily agreed to provide message handling services in the case of an emergency",
+    "C": "A training program that provides licensing courses for those interested in obtaining an amateur license to use during emergencies",
+    "D": "A training program that certifies amateur operators for membership in the Radio Amateur Civil Emergency Service"
    }
   },
   {
@@ -1542,9 +1542,9 @@
    "group": "T2C",
    "correct": "C",
    "ref": "",
-   "q": "Which of the following is standard practice when you participate in a net? database",
+   "q": "Which of the following is standard practice when you participate in a net?",
    "options": {
-    "A": "When first responding to the net control station, transmit your call sign, name, and address as in the FCC",
+    "A": "When first responding to the net control station, transmit your call sign, name, and address as in the FCC database",
     "B": "Record the time of each of your transmissions",
     "C": "Unless you are reporting an emergency, transmit only when directed by the net control station",
     "D": "All these choices are correct"
@@ -2368,11 +2368,11 @@
    "group": "T4B",
    "correct": "B",
    "ref": "",
-   "q": "What is a DMR “code plug”? models",
+   "q": "What is a DMR “code plug”?",
    "options": {
     "A": "An adapter cable used to connect a DMR radio to a computer for internet access",
     "B": "Configuration data loaded onto your radio to access repeaters and talkgroups",
-    "C": "An upgrade to DMR programming software provided by the radio manufacturer to accommodate new radio",
+    "C": "An upgrade to DMR programming software provided by the radio manufacturer to accommodate new radio models",
     "D": "A Coder-Decoder (CODEC) that converts analog voice data to DMR digital data and vice versa"
    }
   },
@@ -4006,9 +4006,9 @@
    "group": "T7B",
    "correct": "A",
    "ref": "",
-   "q": "Which of the following actions should you take if a neighbor tells you that your station’s transmissions are interfering with their radio or TV reception? or television when it is tuned to the same channel",
+   "q": "Which of the following actions should you take if a neighbor tells you that your station’s transmissions are interfering with their radio or TV reception?",
    "options": {
-    "A": "Make sure that your station is functioning properly and that it does not cause interference to your own radio",
+    "A": "Make sure that your station is functioning properly and that it does not cause interference to your own radio or television when it is tuned to the same channel",
     "B": "Immediately turn off your transmitter and contact the nearest FCC office for assistance",
     "C": "Install a harmonic doubler on the output of your transmitter and tune it until the interference is eliminated",
     "D": "All these choices are correct"
@@ -4076,12 +4076,12 @@
    "group": "T7B",
    "correct": "C",
    "ref": "",
-   "q": "Which of the following can eliminate distorted voice transmissions? into the transmitter circuit",
+   "q": "Which of the following can eliminate distorted voice transmissions?",
    "options": {
     "A": "Adding extra feedline to the antenna to lower SWR",
     "B": "Turning the radio on and off to reset the computer-controlled circuitry",
-    "C": "Adding a clip-on ferrite “choke” to the microphone cable to prevent the transmitted signal from feeding back",
-    "D": "Turning the squelch control fully clockwise to prevent the transmitted signal from triggering the squelch"
+    "C": "Adding a clip-on ferrite “choke” to the microphone cable to prevent the transmitted signal from feeding back into the transmitter",
+    "D": "Turning the squelch control fully clockwise to prevent the transmitted signal from triggering the squelch circuit"
    }
   },
   {
@@ -4706,11 +4706,11 @@
    "group": "T8B",
    "correct": "A",
    "ref": "",
-   "q": "Who is permitted to receive telemetry from an amateur radio satellite? operator",
+   "q": "Who is permitted to receive telemetry from an amateur radio satellite?",
    "options": {
     "A": "Anyone",
     "B": "Only the satellite control operator",
-    "C": "Only the control operator or a licensed radio amateur who has received the encryption key from the control",
+    "C": "Only the control operator or a licensed radio amateur who has received the encryption key from the control operator",
     "D": "Only a licensed radio amateur who has received the encryption key from AMSAT"
    }
   },
@@ -4818,11 +4818,11 @@
    "group": "T8C",
    "correct": "D",
    "ref": "",
-   "q": "What is Voice Over Internet Protocol (VoIP)? internet",
+   "q": "What is Voice Over Internet Protocol (VoIP)?",
    "options": {
     "A": "A set of rules specifying how to identify your station when linked over the internet to another station",
     "B": "A technique employed to “spot” DX stations via the internet",
-    "C": "A technique for measuring the modulation quality of a transmitter using remote sites monitored via the",
+    "C": "A technique for measuring the modulation quality of a transmitter using remote sites monitored via the internet",
     "D": "A method of delivering voice communications over the internet using digital techniques"
    }
   },
@@ -4944,9 +4944,9 @@
    "group": "T8D",
    "correct": "A",
    "ref": "",
-   "q": "Which of the following is an application of APRS? stations",
+   "q": "Which of the following is an application of APRS?",
    "options": {
-    "A": "Providing real-time tactical digital communications in conjunction with a map showing the locations of",
+    "A": "Providing real-time tactical digital communications in conjunction with a map showing the locations of stations",
     "B": "Automatically showing the number of packets transmitted via PACTOR during a specific time interval",
     "C": "Providing voice over internet connection between repeaters",
     "D": "Providing information on the number of stations signed into a repeater"
@@ -4972,11 +4972,11 @@
    "group": "T8D",
    "correct": "A",
    "ref": "",
-   "q": "Which of the following describes DMR? vehicle",
+   "q": "Which of the following describes DMR?",
    "options": {
     "A": "A technique for time-multiplexing two digital voice signals on a single 12.5 kHz repeater channel",
     "B": "An automatic position tracking mode for FM mobiles communicating through repeaters",
-    "C": "An automatic computer logging technique for hands-off logging when communicating while operating a",
+    "C": "An automatic computer logging technique for hands-off logging when communicating while operating a vehicle",
     "D": "A digital technique for transmitting on two repeater inputs simultaneously for automatic error correction"
    }
   },
@@ -5028,11 +5028,11 @@
    "group": "T8D",
    "correct": "C",
    "ref": "",
-   "q": "What is the role of ARQ in a transmission system? retransmission",
+   "q": "What is the role of ARQ in a transmission system?",
    "options": {
     "A": "A special transmission format limited to video signals",
     "B": "A system used to encrypt command signals to an amateur radio satellite",
-    "C": "An error correction method in which the receiving station detects errors and sends a request for",
+    "C": "An error correction method in which the receiving station detects errors and sends a request for retransmission",
     "D": "A method of compressing data using autonomous reiterative Q codes prior to final encoding"
    }
   },
@@ -5098,7 +5098,7 @@
    "group": "T9A",
    "correct": "A",
    "ref": "",
-   "q": "What is a disadvantage of a handheld radio transceiver’s short flexible antenna compared to a full-sized quarter- wave antenna?",
+   "q": "What is a disadvantage of a handheld radio transceiver’s short flexible antenna compared to a full-sized quarter-wave antenna?",
    "options": {
     "A": "It has low efficiency",
     "B": "It transmits only circularly polarized signals",
@@ -5630,11 +5630,11 @@
    "group": "T0B",
    "correct": "C",
    "ref": "",
-   "q": "Which of the following is an important safety rule to remember when using a crank-up tower? installed",
+   "q": "Which of the following is an important safety rule to remember when using a crank-up tower?",
    "options": {
     "A": "This type of tower must never be painted",
     "B": "This type of tower must never be grounded",
-    "C": "This type of tower must not be climbed unless it is retracted, or mechanical safety locking devices have been",
+    "C": "This type of tower must not be climbed unless it is retracted, or mechanical safety locking devices have been installed",
     "D": "All these choices are correct"
    }
   },
@@ -5876,5 +5876,10 @@
     "D": "The local zoning board"
    }
   }
- ]
+ ],
+ "parser": {
+  "version": "v2-2026-11-26",
+  "script": "data/parse_pools.py",
+  "extractor": "pypdf 6.21.1"
+ }
 }

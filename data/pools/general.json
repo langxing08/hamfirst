@@ -222,12 +222,12 @@
    "group": "G1A",
    "correct": "C",
    "ref": "97.303",
-   "q": "Which of the following applies when the FCC rules designate the amateur service as a secondary user on a band? assigned to that station primary users hour use of the band",
+   "q": "Which of the following applies when the FCC rules designate the amateur service as a secondary user on a band?",
    "options": {
-    "A": "Amateur stations must record the call sign of the primary service station before operating on a frequency",
+    "A": "Amateur stations must record the call sign of the primary service station before operating on a frequency assigned to that station",
     "B": "Amateur stations may use the band only during emergencies",
-    "C": "Amateur stations must not cause harmful interference to primary users and must accept interference from",
-    "D": "Amateur stations may only operate during specific hours of the day, while primary users are permitted 24-"
+    "C": "Amateur stations must not cause harmful interference to primary users and must accept interference from primary users",
+    "D": "Amateur stations may only operate during specific hours of the day, while primary users are permitted 24-hour use of the band"
    }
   },
   {
@@ -292,12 +292,12 @@
    "group": "G1A",
    "correct": "B",
    "ref": "97.301",
-   "q": "When General class licensees are not permitted to use the entire voice portion of a band, which portion of the voice segment is available to them? 14.150 MHz 14.150 MHz",
+   "q": "When General class licensees are not permitted to use the entire voice portion of a band, which portion of the voice segment is available to them?",
    "options": {
     "A": "The lower frequency portion",
     "B": "The upper frequency portion",
-    "C": "The lower frequency portion on frequencies below 7.3 MHz, and the upper portion on frequencies above",
-    "D": "The upper frequency portion on frequencies below 7.3 MHz, and the lower portion on frequencies above"
+    "C": "The lower frequency portion on frequencies below 7.3 MHz, and the upper portion on frequencies above 14.150 MHz",
+    "D": "The upper frequency portion on frequencies below 7.3 MHz, and the lower portion on frequencies above 14.150 MHz"
    }
   },
   {
@@ -376,12 +376,12 @@
    "group": "G1B",
    "correct": "D",
    "ref": "97.15(b), PRB-1, 101 FCC 2d 952 (1985)",
-   "q": "Under what conditions are state and local governments permitted to regulate amateur radio antenna structures? provided that proper filings are made with the FCC minimum practical to accommodate a legitimate purpose of the state or local entity",
+   "q": "Under what conditions are state and local governments permitted to regulate amateur radio antenna structures?",
    "options": {
     "A": "Under no circumstances, FCC rules take priority",
-    "B": "At any time and to any extent necessary to accomplish a legitimate purpose of the state or local entity,",
+    "B": "At any time and to any extent necessary to accomplish a legitimate purpose of the state or local entity, provided that proper filings are made with the FCC",
     "C": "Only when such structures exceed 50 feet in height and are clearly visible 1,000 feet from the structure",
-    "D": "Amateur Service communications must be reasonably accommodated, and regulations must constitute the"
+    "D": "Amateur Service communications must be reasonably accommodated, and regulations must constitute the minimum practical to accommodate a legitimate purpose of the state or local entity"
    }
   },
   {
@@ -404,12 +404,12 @@
    "group": "G1B",
    "correct": "B",
    "ref": "97.111(a)(1)",
-   "q": "When is it permissible to communicate with amateur stations in countries outside the areas administered by the Federal Communications Commission? that they object to such communications a territory possessed by such a country Amateur Radio Union, or by a territory possessed by such a country",
+   "q": "When is it permissible to communicate with amateur stations in countries outside the areas administered by the Federal Communications Commission?",
    "options": {
     "A": "Only when the foreign country has a formal third-party agreement filed with the FCC",
-    "B": "When the contact is with amateurs in any country except those whose administrations have notified the ITU",
-    "C": "Only when the contact is with amateurs licensed by a country which is a member of the United Nations, or by",
-    "D": "Only when the contact is with amateurs licensed by a country which is a member of the International"
+    "B": "When the contact is with amateurs in any country except those whose administrations have notified the ITU that they object to such communications",
+    "C": "Only when the contact is with amateurs licensed by a country which is a member of the United Nations, or by a territory possessed by such a country",
+    "D": "Only when the contact is with amateurs licensed by a country which is a member of the International Amateur Radio Union, or by a territory possessed by such a country"
    }
   },
   {
@@ -572,11 +572,11 @@
    "group": "G1D",
    "correct": "A",
    "ref": "97.501, 97.505(a)",
-   "q": "Who may receive partial credit for the elements represented by an expired amateur radio license? class license that was not revoked by the FCC years ago current reciprocal licensing agreement with the FCC",
+   "q": "Who may receive partial credit for the elements represented by an expired amateur radio license?",
    "options": {
-    "A": "Any person who can demonstrate that they once held an FCC-issued General, Advanced, or Amateur Extra",
-    "B": "Anyone who held an FCC-issued amateur radio license that expired not less than 5 and not more than 15",
-    "C": "Any person who previously held an amateur license issued by another country, but only if that country has a",
+    "A": "Any person who can demonstrate that they once held an FCC-issued General, Advanced, or Amateur Extra class license that was not revoked by the FCC",
+    "B": "Anyone who held an FCC-issued amateur radio license that expired not less than 5 and not more than 15 years ago",
+    "C": "Any person who previously held an amateur license issued by another country, but only if that country has a current reciprocal licensing agreement with the FCC",
     "D": "Only persons who once held an FCC issued Novice, Technician, or Technician Plus license"
    }
   },
@@ -628,11 +628,11 @@
    "group": "G1D",
    "correct": "A",
    "ref": "97.7",
-   "q": "When operating a US station by remote control from outside the country, what license is required of the control operator? the US",
+   "q": "When operating a US station by remote control from outside the country, what license is required of the control operator?",
    "options": {
     "A": "A US operator/primary station license",
     "B": "Only an appropriate US operator/primary license and a special remote station permit from the FCC",
-    "C": "Only a license from the foreign country, as long as the call sign includes identification of portable operation in",
+    "C": "Only a license from the foreign country, as long as the call sign includes identification of portable operation in the US",
     "D": "A license from the foreign country and a special remote station permit from the FCC"
    }
   },
@@ -754,10 +754,10 @@
    "group": "G1E",
    "correct": "D",
    "ref": "97.205(b)",
-   "q": "When may a 10-meter repeater retransmit the 2-meter signal from a station that has a Technician class control operator? retransmission",
+   "q": "When may a 10-meter repeater retransmit the 2-meter signal from a station that has a Technician class control operator?",
    "options": {
     "A": "Under no circumstances",
-    "B": "Only if the station on 10-meters is operating under a Special Temporary Authorization allowing such",
+    "B": "Only if the station on 10-meters is operating under a Special Temporary Authorization allowing such retransmission",
     "C": "Only during an FCC-declared general state of communications emergency",
     "D": "Only if the 10-meter repeater control operator holds at least a General class license"
    }
@@ -796,12 +796,12 @@
    "group": "G1E",
    "correct": "C",
    "ref": "97.115(a)(2), 97.117",
-   "q": "What are the restrictions on messages sent to a third party in a country with which there is a Third-Party Agreement? or disaster relief recorded in the station log",
+   "q": "What are the restrictions on messages sent to a third party in a country with which there is a Third-Party Agreement?",
    "options": {
     "A": "They must relate to emergencies or disaster relief",
     "B": "They must be for other licensed amateurs",
-    "C": "They must relate to amateur radio, or remarks of a personal character, or messages relating to emergencies",
-    "D": "The message must be limited to no longer than 1 minute in duration and the name of the third party must be"
+    "C": "They must relate to amateur radio, or remarks of a personal character, or messages relating to emergencies or disaster relief",
+    "D": "The message must be limited to no longer than 1 minute in duration and the name of the third party must be recorded in the station log"
    }
   },
   {
@@ -1132,12 +1132,12 @@
    "group": "G2B",
    "correct": "A",
    "ref": "",
-   "q": "How can you avoid harmful interference on an apparently clear frequency before calling CQ on CW or phone? your call sign listen for a response for a response",
+   "q": "How can you avoid harmful interference on an apparently clear frequency before calling CQ on CW or phone?",
    "options": {
-    "A": "Send “QRL?” on CW, followed by your call sign; or, if using phone, ask if the frequency is in use, followed by",
+    "A": "Send “QRL?” on CW, followed by your call sign; or, if using phone, ask if the frequency is in use, followed by your call sign",
     "B": "Listen for 2 minutes before calling CQ",
-    "C": "Send the letter “V” in Morse code several times and listen for a response, or say “test” several times and",
-    "D": "Send “QSY” on CW or if using phone, announce “the frequency is in use,” then give your call sign and listen"
+    "C": "Send the letter “V” in Morse code several times and listen for a response, or say “test” several times and listen for a response",
+    "D": "Send “QSY” on CW or if using phone, announce “the frequency is in use,” then give your call sign and listen for a response"
    }
   },
   {
@@ -1370,12 +1370,12 @@
    "group": "G2D",
    "correct": "A",
    "ref": "",
-   "q": "What is the Volunteer Monitor Program? emergency",
+   "q": "What is the Volunteer Monitor Program?",
    "options": {
     "A": "Amateur volunteers who are formally enlisted to monitor the airwaves for rules violations",
     "B": "Amateur volunteers who conduct amateur licensing examinations",
     "C": "Amateur volunteers who conduct frequency coordination for amateur VHF repeaters",
-    "D": "Amateur volunteers who use their station equipment to help civil defense organizations in times of"
+    "D": "Amateur volunteers who use their station equipment to help civil defense organizations in times of emergency"
    }
   },
   {
@@ -1398,10 +1398,10 @@
    "group": "G2D",
    "correct": "B",
    "ref": "",
-   "q": "What procedure may be used by Volunteer Monitors to localize a station whose continuous carrier is holding a repeater on in their area? Monitors",
+   "q": "What procedure may be used by Volunteer Monitors to localize a station whose continuous carrier is holding a repeater on in their area?",
    "options": {
     "A": "Compare vertical and horizontal signal strengths on the input frequency",
-    "B": "Compare beam headings on the repeater input from their home locations with that of other Volunteer",
+    "B": "Compare beam headings on the repeater input from their home locations with that of other Volunteer Monitors",
     "C": "Compare signal strengths between the input and output of the repeater",
     "D": "All these choices are correct"
    }
@@ -1412,12 +1412,12 @@
    "group": "G2D",
    "correct": "B",
    "ref": "",
-   "q": "Which of the following describes an azimuthal projection map? the equator with each orbit",
+   "q": "Which of the following describes an azimuthal projection map?",
    "options": {
     "A": "A map that shows accurate land masses",
     "B": "A map that shows true bearings and distances from a specific location",
     "C": "A map that shows the angle at which an amateur satellite crosses the equator",
-    "D": "A map that shows the number of degrees longitude that an amateur satellite appears to move westward at"
+    "D": "A map that shows the number of degrees longitude that an amateur satellite appears to move westward at the equator with each orbit"
    }
   },
   {
@@ -1426,12 +1426,12 @@
    "group": "G2D",
    "correct": "C",
    "ref": "",
-   "q": "Which of the following indicates that you are looking for an HF contact with any station? repeat necessary pause to listen -- repeat as necessary",
+   "q": "Which of the following indicates that you are looking for an HF contact with any station?",
    "options": {
-    "A": "Sign your call sign once, followed by the words “listening for a call” -- if no answer, change frequency and",
+    "A": "Sign your call sign once, followed by the words “listening for a call” -- if no answer, change frequency and repeat",
     "B": "Say “QTC” followed by “this is” and your call sign -- if no answer, change frequency and repeat",
-    "C": "Repeat “CQ” a few times, followed by “this is,” then your call sign a few times, then pause to listen, repeat as",
-    "D": "Transmit an unmodulated carried for approximately 10 seconds, followed by “this is” and your call sign, and"
+    "C": "Repeat “CQ” a few times, followed by “this is,” then your call sign a few times, then pause to listen, repeat as necessary",
+    "D": "Transmit an unmodulated carried for approximately 10 seconds, followed by “this is” and your call sign, and pause to listen -- repeat as necessary"
    }
   },
   {
@@ -1972,9 +1972,9 @@
    "group": "G3B",
    "correct": "A",
    "ref": "",
-   "q": "Which of the following is a way to determine current propagation on a desired band from your station? received",
+   "q": "Which of the following is a way to determine current propagation on a desired band from your station?",
    "options": {
-    "A": "Use a network of automated receiving stations on the internet to see where your transmissions are being",
+    "A": "Use a network of automated receiving stations on the internet to see where your transmissions are being received",
     "B": "Check the A-index",
     "C": "Send a series of dots and listen for echoes",
     "D": "All these choices are correct"
@@ -4660,12 +4660,12 @@
    "group": "G8A",
    "correct": "D",
    "ref": "",
-   "q": "What is QPSK modulation? harmonics of the carrier frequency to improve noise immunity pairs of bits",
+   "q": "What is QPSK modulation?",
    "options": {
     "A": "Modulation using quasi-parallel to serial conversion to reduce bandwidth",
     "B": "Modulation using quadra-pole sideband keying to generate spread spectrum signals",
-    "C": "Modulation using Fast Fourier Transforms to generate frequencies at the first, second, third, and fourth",
-    "D": "Modulation in which digital data is transmitted using 0-, 90-, 180- and 270-degrees phase shift to represent"
+    "C": "Modulation using Fast Fourier Transforms to generate frequencies at the first, second, third, and fourth harmonics of the carrier frequency to improve noise immunity",
+    "D": "Modulation in which digital data is transmitted using 0-, 90-, 180- and 270-degrees phase shift to represent pairs of bits"
    }
   },
   {
@@ -5542,10 +5542,10 @@
    "group": "G9C",
    "correct": "A",
    "ref": "",
-   "q": "What is a beta or hairpin match? matching",
+   "q": "What is a beta or hairpin match?",
    "options": {
     "A": "A shorted transmission line stub placed at the feed point of a Yagi antenna to provide impedance matching",
-    "B": "A 1/4 wavelength section of 75-ohm coax in series with the feed point of a Yagi to provide impedance",
+    "B": "A 1/4 wavelength section of 75-ohm coax in series with the feed point of a Yagi to provide impedance matching",
     "C": "A series capacitor selected to cancel the inductive reactance of a folded dipole antenna",
     "D": "A section of 300-ohm twin-lead transmission line used to match a folded dipole antenna"
    }
@@ -6082,5 +6082,10 @@
     "D": "At the closest power pole ground electrode"
    }
   }
- ]
+ ],
+ "parser": {
+  "version": "v2-2026-11-26",
+  "script": "data/parse_pools.py",
+  "extractor": "pypdf 6.21.1"
+ }
 }

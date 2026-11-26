@@ -205,12 +205,12 @@
    "group": "E1A",
    "correct": "C",
    "ref": "97.5",
-   "q": "Who must be in physical control of the station apparatus of an amateur station aboard any vessel or craft that is documented or registered in the United States? Radiotelephone Operator Permit",
+   "q": "Who must be in physical control of the station apparatus of an amateur station aboard any vessel or craft that is documented or registered in the United States?",
    "options": {
     "A": "Only a person with an FCC Marine Radio license grant",
     "B": "Only a person named in an amateur station license grant",
     "C": "Any person holding an FCC issued amateur license or who is authorized for alien reciprocal operation",
-    "D": "Any person named in an amateur station license grant or a person holding an unrestricted"
+    "D": "Any person named in an amateur station license grant or a person holding an unrestricted Radiotelephone Operator Permit"
    }
   },
   {
@@ -247,12 +247,12 @@
    "group": "E1A",
    "correct": "B",
    "ref": "97.219",
-   "q": "If a station in a message forwarding system inadvertently forwards a message that is in violation of FCC rules, who is primarily accountable for the rules violation? accept communications",
+   "q": "If a station in a message forwarding system inadvertently forwards a message that is in violation of FCC rules, who is primarily accountable for the rules violation?",
    "options": {
     "A": "The control operator of the packet bulletin board station",
     "B": "The control operator of the originating station",
     "C": "The control operators of all the stations in the system",
-    "D": "The control operators of all the stations in the system not authenticating the source from which they"
+    "D": "The control operators of all the stations in the system not authenticating the source from which they accept communications"
    }
   },
   {
@@ -275,11 +275,11 @@
    "group": "E1A",
    "correct": "A",
    "ref": "97.11",
-   "q": "If an amateur station is installed aboard a ship or aircraft, what condition must be met before the station is operated? is in use aircraft power supply",
+   "q": "If an amateur station is installed aboard a ship or aircraft, what condition must be met before the station is operated?",
    "options": {
     "A": "Its operation must be approved by the master of the ship or the pilot in command of the aircraft",
-    "B": "The amateur station operator must agree not to transmit when the main radio of the ship or aircraft",
-    "C": "The amateur station must have a power supply that is completely independent of the main ship or",
+    "B": "The amateur station operator must agree not to transmit when the main radio of the ship or aircraft is in use",
+    "C": "The amateur station must have a power supply that is completely independent of the main ship or aircraft power supply",
     "D": "The amateur station must operate only in specific segments of the amateur service HF and VHF bands"
    }
   },
@@ -303,12 +303,12 @@
    "group": "E1B",
    "correct": "D",
    "ref": "97.3",
-   "q": "Which of the following constitutes a spurious emission? levels exceed 40 dB below the fundamental power level affecting the information transmitted",
+   "q": "Which of the following constitutes a spurious emission?",
    "options": {
     "A": "An amateur station transmission made without the proper call sign identification",
     "B": "A signal transmitted to prevent its detection by any station other than the intended recipient",
-    "C": "Any transmitted signal that unintentionally interferes with another licensed radio station and whose",
-    "D": "An emission outside the signal’s necessary bandwidth that can be reduced or eliminated without"
+    "C": "Any transmitted signal that unintentionally interferes with another licensed radio station and whose levels exceed 40 dB below the fundamental power level",
+    "D": "An emission outside the signal’s necessary bandwidth that can be reduced or eliminated without affecting the information transmitted"
    }
   },
   {
@@ -345,10 +345,10 @@
    "group": "E1B",
    "correct": "C",
    "ref": "97.303(b)",
-   "q": "What must the control operator of a repeater operating in the 70-centimeter band do if a radiolocation system experiences interference from that repeater? character grid locator",
+   "q": "What must the control operator of a repeater operating in the 70-centimeter band do if a radiolocation system experiences interference from that repeater?",
    "options": {
     "A": "Reduce the repeater antenna HAAT (Height Above Average Terrain)",
-    "B": "File an FAA NOTAM (Notice to Air Missions) with the repeater system's ERP, call sign, and six-",
+    "B": "File an FAA NOTAM (Notice to Air Missions) with the repeater system's ERP, call sign, and six-character grid locator",
     "C": "Cease operation or make changes to the repeater that mitigate the interference",
     "D": "All these choices are correct"
    }
@@ -373,12 +373,12 @@
    "group": "E1B",
    "correct": "A",
    "ref": "97.15",
-   "q": "Which of the following additional rules apply if you are erecting an amateur station antenna structure at a site at or near a public use airport? Part 17 of the FCC rules minutes, and seconds on the FAA website regulations",
+   "q": "Which of the following additional rules apply if you are erecting an amateur station antenna structure at a site at or near a public use airport?",
    "options": {
-    "A": "You may have to notify the Federal Aviation Administration and register it with the FCC as required by",
-    "B": "You may have to enter the height above ground in meters, and the latitude and longitude in degrees,",
+    "A": "You may have to notify the Federal Aviation Administration and register it with the FCC as required by Part 17 of the FCC rules",
+    "B": "You may have to enter the height above ground in meters, and the latitude and longitude in degrees, minutes, and seconds on the FAA website",
     "C": "You must file an Environmental Impact Statement with the EPA before construction begins",
-    "D": "You must obtain a construction permit from the airport zoning authority per Part 119 of the FAA"
+    "D": "You must obtain a construction permit from the airport zoning authority per Part 119 of the FAA regulations"
    }
   },
   {
@@ -401,12 +401,12 @@
    "group": "E1B",
    "correct": "D",
    "ref": "97.121",
-   "q": "What limitations may the FCC place on an amateur station if its signal causes interference to domestic broadcast reception, assuming that the receivers involved are of good engineering design? interference",
+   "q": "What limitations may the FCC place on an amateur station if its signal causes interference to domestic broadcast reception, assuming that the receivers involved are of good engineering design?",
    "options": {
     "A": "The amateur station must cease operation",
     "B": "The amateur station must cease operation on all frequencies below 30 MHz",
     "C": "The amateur station must cease operation on all frequencies above 30 MHz",
-    "D": "The amateur station must avoid transmitting during certain hours on frequencies that cause the"
+    "D": "The amateur station must avoid transmitting during certain hours on frequencies that cause the interference"
    }
   },
   {
@@ -415,11 +415,11 @@
    "group": "E1B",
    "correct": "C",
    "ref": "97.407",
-   "q": "Which amateur stations may be operated under RACES rules? served",
+   "q": "Which amateur stations may be operated under RACES rules?",
    "options": {
     "A": "Only those club stations licensed to Amateur Extra class operators",
     "B": "Any FCC-licensed amateur station except a Technician class",
-    "C": "Any FCC-licensed amateur station certified by the responsible civil defense organization for the area",
+    "C": "Any FCC-licensed amateur station certified by the responsible civil defense organization for the area served",
     "D": "Only stations meeting the FCC Part 97 technical standards for operation during an emergency"
    }
   },
@@ -471,11 +471,11 @@
    "group": "E1C",
    "correct": "C",
    "ref": "97.117",
-   "q": "Which of the following apply to communications transmitted to amateur stations in foreign countries? Government Organization (NGOs) involved in emergency relief activities remarks of a personal nature",
+   "q": "Which of the following apply to communications transmitted to amateur stations in foreign countries?",
    "options": {
-    "A": "Third party traffic must be limited to that intended for the exclusive use of government and non-",
+    "A": "Third party traffic must be limited to that intended for the exclusive use of government and non-Government Organization (NGOs) involved in emergency relief activities",
     "B": "All transmissions must be in English",
-    "C": "Communications must be limited to those incidental to the purpose of the amateur service and",
+    "C": "Communications must be limited to those incidental to the purpose of the amateur service and remarks of a personal nature",
     "D": "All these choices are correct"
    }
   },
@@ -485,12 +485,12 @@
    "group": "E1C",
    "correct": "B",
    "ref": "97.303(g)",
-   "q": "How long must an operator wait after filing a notification with the Utilities Technology Council (UTC) before operating on the 2200-meter or 630-meter band? kilometer of PLC systems using those frequencies power company UTC",
+   "q": "How long must an operator wait after filing a notification with the Utilities Technology Council (UTC) before operating on the 2200-meter or 630-meter band?",
    "options": {
     "A": "Operators must not operate until approval is received",
-    "B": "Operators may operate after 30 days, providing they have not been told that their station is within 1",
-    "C": "Operators may not operate until a test signal has been transmitted in coordination with the local",
-    "D": "Operations may commence immediately, and may continue unless interference is reported by the"
+    "B": "Operators may operate after 30 days, providing they have not been told that their station is within 1 kilometer of PLC systems using those frequencies",
+    "C": "Operators may not operate until a test signal has been transmitted in coordination with the local power company",
+    "D": "Operations may commence immediately, and may continue unless interference is reported by the UTC"
    }
   },
   {
@@ -541,12 +541,12 @@
    "group": "E1C",
    "correct": "D",
    "ref": "97.303(g)",
-   "q": "What notifications must be given before transmitting on the 630- or 2200-meter bands? nearest runway station",
+   "q": "What notifications must be given before transmitting on the 630- or 2200-meter bands?",
    "options": {
     "A": "A special endorsement must be requested from the FCC",
     "B": "An environmental impact statement must be filed with the Department of the Interior",
-    "C": "Operators must inform the FAA of their intent to operate, giving their call sign and distance to the",
-    "D": "Operators must inform the Utilities Technology Council (UTC) of their call sign and coordinates of the"
+    "C": "Operators must inform the FAA of their intent to operate, giving their call sign and distance to the nearest runway",
+    "D": "Operators must inform the Utilities Technology Council (UTC) of their call sign and coordinates of the station"
    }
   },
   {
@@ -653,12 +653,12 @@
    "group": "E1D",
    "correct": "B",
    "ref": "97.3(a)(45)",
-   "q": "What is a space telecommand station? by means of Earth satellites space station the Earth the surface of the Earth",
+   "q": "What is a space telecommand station?",
    "options": {
-    "A": "An amateur station located on the surface of the Earth for communication with other Earth stations",
-    "B": "An amateur station that transmits communications to initiate, modify, or terminate functions of a",
-    "C": "An amateur station located in a satellite or a balloon more than 50 kilometers above the surface of",
-    "D": "An amateur station that receives telemetry from a satellite or balloon more than 50 kilometers above"
+    "A": "An amateur station located on the surface of the Earth for communication with other Earth stations by means of Earth satellites",
+    "B": "An amateur station that transmits communications to initiate, modify, or terminate functions of a space station",
+    "C": "An amateur station located in a satellite or a balloon more than 50 kilometers above the surface of the Earth",
+    "D": "An amateur station that receives telemetry from a satellite or balloon more than 50 kilometers above the surface of the Earth"
    }
   },
   {
@@ -765,12 +765,12 @@
    "group": "E1D",
    "correct": "D",
    "ref": "97.209",
-   "q": "Which amateur stations are eligible to operate as Earth stations? operator",
+   "q": "Which amateur stations are eligible to operate as Earth stations?",
    "options": {
     "A": "Any amateur licensee who has successfully completed the AMSAT space communications course",
     "B": "Only those of General, Advanced or Amateur Extra class operators",
     "C": "Only those of Amateur Extra class operators",
-    "D": "Any amateur station, subject to the privileges of the class of operator license held by the control"
+    "D": "Any amateur station, subject to the privileges of the class of operator license held by the control operator"
    }
   },
   {
@@ -793,9 +793,9 @@
    "group": "E1E",
    "correct": "A",
    "ref": "97.527",
-   "q": "For which types of out-of-pocket expenses do the Part 97 rules state that VEs and VECs may be reimbursed? license",
+   "q": "For which types of out-of-pocket expenses do the Part 97 rules state that VEs and VECs may be reimbursed?",
    "options": {
-    "A": "Preparing, processing, administering, and coordinating an examination for an amateur radio operator",
+    "A": "Preparing, processing, administering, and coordinating an examination for an amateur radio operator license",
     "B": "Teaching an amateur operator license examination preparation course",
     "C": "No expenses are authorized for reimbursement",
     "D": "Providing amateur operator license examination preparation training materials"
@@ -821,11 +821,11 @@
    "group": "E1E",
    "correct": "C",
    "ref": "97.521",
-   "q": "What is a Volunteer Examiner Coordinator? administer amateur operator license examinations",
+   "q": "What is a Volunteer Examiner Coordinator?",
    "options": {
     "A": "A person who has volunteered to administer amateur operator license examinations",
     "B": "An organization paid by the volunteer examiner team to publicize and schedule examinations",
-    "C": "An organization that has entered into an agreement with the FCC to coordinate, prepare, and",
+    "C": "An organization that has entered into an agreement with the FCC to coordinate, prepare, and administer amateur operator license examinations",
     "D": "The person who has entered into an agreement with the FCC to be the VE session manager"
    }
   },
@@ -835,10 +835,10 @@
    "group": "E1E",
    "correct": "D",
    "ref": "97.509, 97.525",
-   "q": "What is required to be accredited as a Volunteer Examiner? the license is granted Bureau",
+   "q": "What is required to be accredited as a Volunteer Examiner?",
    "options": {
-    "A": "Each General, Advanced and Amateur Extra class operator is automatically accredited as a VE when",
-    "B": "The amateur operator applying must pass a VE examination administered by the FCC Enforcement",
+    "A": "Each General, Advanced and Amateur Extra class operator is automatically accredited as a VE when the license is granted",
+    "B": "The amateur operator applying must pass a VE examination administered by the FCC Enforcement Bureau",
     "C": "The prospective VE must obtain accreditation from the FCC",
     "D": "A VEC must confirm that the VE applicant meets FCC requirements to serve as an examiner"
    }
@@ -905,9 +905,9 @@
    "group": "E1E",
    "correct": "A",
    "ref": "97.509",
-   "q": "What may be the penalty for a VE who fraudulently administers or certifies an examination? license grant",
+   "q": "What may be the penalty for a VE who fraudulently administers or certifies an examination?",
    "options": {
-    "A": "Revocation of the VE’s amateur station license grant and the suspension of the VE’s amateur operator",
+    "A": "Revocation of the VE’s amateur station license grant and the suspension of the VE’s amateur operator license grant",
     "B": "A fine of up to $1,000 per occurrence",
     "C": "A sentence of up to one year in prison",
     "D": "All these choices are correct"
@@ -919,12 +919,12 @@
    "group": "E1E",
    "correct": "C",
    "ref": "97.509(m)",
-   "q": "What must the administering VEs do after the administration of a successful examination for an amateur operator license? VEC instructions instructions",
+   "q": "What must the administering VEs do after the administration of a successful examination for an amateur operator license?",
    "options": {
     "A": "They must collect and send the documents directly to the FCC",
     "B": "They must collect and submit the documents to the coordinating VEC for grading",
-    "C": "They must submit the application document to the coordinating VEC according to the coordinating",
-    "D": "They must return the documents to the applicant for submission to the FCC according to the FCC"
+    "C": "They must submit the application document to the coordinating VEC according to the coordinating VEC instructions",
+    "D": "They must return the documents to the applicant for submission to the FCC according to the FCC instructions"
    }
   },
   {
@@ -933,10 +933,10 @@
    "group": "E1E",
    "correct": "B",
    "ref": "97.509(i)",
-   "q": "What must the VE team do if an examinee scores a passing grade on all examination elements needed for an upgrade or new license? complied with the administering VE requirements",
+   "q": "What must the VE team do if an examinee scores a passing grade on all examination elements needed for an upgrade or new license?",
    "options": {
     "A": "Photocopy all examination documents and forward them to the FCC for processing",
-    "B": "Three VEs must certify that the examinee is qualified for the license grant and that they have",
+    "B": "Three VEs must certify that the examinee is qualified for the license grant and that they have complied with the administering VE requirements",
     "C": "Issue the examinee the new or upgrade license",
     "D": "All these choices are correct"
    }
@@ -961,12 +961,12 @@
    "group": "E1F",
    "correct": "C",
    "ref": "97.107",
-   "q": "What privileges are authorized in the US to persons holding an amateur service license granted by the government of Canada? Amateur Extra class license privileges and 10-meter bands",
+   "q": "What privileges are authorized in the US to persons holding an amateur service license granted by the government of Canada?",
    "options": {
     "A": "None, they must obtain a US license",
     "B": "Full privileges of the General class license on the 80-, 40-, 20-, 15-, and 10-meter bands",
-    "C": "The operating terms and conditions of the Canadian amateur service license, not to exceed US",
-    "D": "Full privileges, up to and including those of the Amateur Extra class license, on the 80-, 40-, 20-, 15-,"
+    "C": "The operating terms and conditions of the Canadian amateur service license, not to exceed US Amateur Extra class license privileges",
+    "D": "Full privileges, up to and including those of the Amateur Extra class license, on the 80-, 40-, 20-, 15-, and 10-meter bands"
    }
   },
   {
@@ -975,11 +975,11 @@
    "group": "E1F",
    "correct": "D",
    "ref": "97.315",
-   "q": "Under what circumstances may a dealer sell an external RF power amplifier capable of operation below 144 MHz if it has not been granted FCC certification? the FCC",
+   "q": "Under what circumstances may a dealer sell an external RF power amplifier capable of operation below 144 MHz if it has not been granted FCC certification?",
    "options": {
     "A": "Gain is less than 23 dB when driven by power of 10 watts or less",
     "B": "The equipment dealer assembled it from a kit",
-    "C": "It was manufactured and certificated in a country which has a reciprocal certification agreement with",
+    "C": "It was manufactured and certificated in a country which has a reciprocal certification agreement with the FCC",
     "D": "The amplifier is constructed or modified by an amateur radio operator for use at an amateur station"
    }
   },
@@ -1017,12 +1017,12 @@
    "group": "E1F",
    "correct": "A",
    "ref": "1.931",
-   "q": "Under what circumstances might the FCC issue a Special Temporary Authority (STA) to an amateur station? populated area waiting for posting on the FCC database",
+   "q": "Under what circumstances might the FCC issue a Special Temporary Authority (STA) to an amateur station?",
    "options": {
     "A": "To provide for experimental amateur communications",
     "B": "To allow use of a special event call sign",
-    "C": "To allow a VE group with less than three VEs to administer examinations in a remote, sparsely",
-    "D": "To allow a licensee who has passed an upgrade exam to operate with upgraded privileges while"
+    "C": "To allow a VE group with less than three VEs to administer examinations in a remote, sparsely populated area",
+    "D": "To allow a licensee who has passed an upgrade exam to operate with upgraded privileges while waiting for posting on the FCC database"
    }
   },
   {
@@ -1045,9 +1045,9 @@
    "group": "E1F",
    "correct": "A",
    "ref": "97.113(c)",
-   "q": "Which of the following types of amateur station communications are prohibited? rules",
+   "q": "Which of the following types of amateur station communications are prohibited?",
    "options": {
-    "A": "Communications transmitted for hire or material compensation, except as otherwise provided in the",
+    "A": "Communications transmitted for hire or material compensation, except as otherwise provided in the rules",
     "B": "Communications that have political content, except as allowed by the Fairness Doctrine",
     "C": "Communications that have religious content",
     "D": "Communications in a language other than English"
@@ -1087,12 +1087,12 @@
    "group": "E1F",
    "correct": "D",
    "ref": "97.317",
-   "q": "Which of the following best describes one of the standards that must be met by an external RF power amplifier if it is to qualify for a grant of FCC certification? met IEEE standard 14.101(B) full output power",
+   "q": "Which of the following best describes one of the standards that must be met by an external RF power amplifier if it is to qualify for a grant of FCC certification?",
    "options": {
     "A": "It must produce full legal output when driven by not more than 5 watts of mean RF input power",
-    "B": "It must have received an Underwriters Laboratory certification for electrical safety as well as having",
+    "B": "It must have received an Underwriters Laboratory certification for electrical safety as well as having met IEEE standard 14.101(B)",
     "C": "It must exhibit a gain of less than 23 dB when driven by 10 watts or less",
-    "D": "It must satisfy the FCC’s spurious emission standards when operated at the lesser of 1500 watts or its"
+    "D": "It must satisfy the FCC’s spurious emission standards when operated at the lesser of 1500 watts or its full output power"
    }
   },
   {
@@ -1325,11 +1325,11 @@
    "group": "E2B",
    "correct": "C",
    "ref": "",
-   "q": "Which of the following describes the use of vestigial sideband in analog fast-scan TV transmissions? components",
+   "q": "Which of the following describes the use of vestigial sideband in analog fast-scan TV transmissions?",
    "options": {
     "A": "The vestigial sideband carries the audio information",
     "B": "The vestigial sideband contains chroma information",
-    "C": "Vestigial sideband reduces the bandwidth while increasing the fidelity of low frequency video",
+    "C": "Vestigial sideband reduces the bandwidth while increasing the fidelity of low frequency video components",
     "D": "Vestigial sideband provides high frequency emphasis to sharpen the picture"
    }
   },
@@ -1339,12 +1339,12 @@
    "group": "E2B",
    "correct": "A",
    "ref": "",
-   "q": "What is vestigial sideband modulation? modulating the carrier amplitude modulation",
+   "q": "What is vestigial sideband modulation?",
    "options": {
     "A": "Amplitude modulation in which one complete sideband and a portion of the other are transmitted",
     "B": "A type of modulation in which one sideband is inverted",
-    "C": "Narrow-band FM modulation achieved by filtering one sideband from the audio before frequency",
-    "D": "Spread spectrum modulation achieved by applying FM modulation following single sideband"
+    "C": "Narrow-band FM modulation achieved by filtering one sideband from the audio before frequency modulating the carrier",
+    "D": "Spread spectrum modulation achieved by applying FM modulation following single sideband amplitude modulation"
    }
   },
   {
@@ -1367,7 +1367,7 @@
    "group": "E2B",
    "correct": "A",
    "ref": "",
-   "q": "What technique allows commercial analog TV receivers to be used for fast-scan TV operations on the 70- centimeter band?",
+   "q": "What technique allows commercial analog TV receivers to be used for fast-scan TV operations on the 70-centimeter band?",
    "options": {
     "A": "Transmitting on channels shared with cable TV",
     "B": "Using converted satellite TV dishes",
@@ -1563,9 +1563,9 @@
    "group": "E2C",
    "correct": "D",
    "ref": "",
-   "q": "Why do DX stations often transmit and receive on different frequencies? stations",
+   "q": "Why do DX stations often transmit and receive on different frequencies?",
    "options": {
-    "A": "Because the DX station may be transmitting on a frequency that is prohibited to some responding",
+    "A": "Because the DX station may be transmitting on a frequency that is prohibited to some responding stations",
     "B": "To separate the calling stations from the DX station",
     "C": "To improve operating efficiency by reducing interference",
     "D": "All these choices are correct"
@@ -1913,9 +1913,9 @@
    "group": "E2E",
    "correct": "A",
    "ref": "",
-   "q": "How do ALE stations establish contact? received",
+   "q": "How do ALE stations establish contact?",
    "options": {
-    "A": "ALE constantly scans a list of frequencies, activating the radio when the designated call sign is",
+    "A": "ALE constantly scans a list of frequencies, activating the radio when the designated call sign is received",
     "B": "ALE radios monitor an internet site for the frequency they are being paged on",
     "C": "ALE radios send a constant tone code to establish a frequency for future use",
     "D": "ALE radios activate when they hear their signal echoed by back scatter"
@@ -2137,9 +2137,9 @@
    "group": "E3B",
    "correct": "A",
    "ref": "",
-   "q": "Where is transequatorial propagation (TEP) most likely to occur? geomagnetic equator",
+   "q": "Where is transequatorial propagation (TEP) most likely to occur?",
    "options": {
-    "A": "Between points separated by 2,000 miles to 3,000 miles over a path perpendicular to the",
+    "A": "Between points separated by 2,000 miles to 3,000 miles over a path perpendicular to the geomagnetic equator",
     "B": "Between points located 1,500 miles to 2,000 miles apart on the geomagnetic equator",
     "C": "Between points located at each other’s antipode",
     "D": "Through the region where the terminator crosses the geographic equator"
@@ -2179,9 +2179,9 @@
    "group": "E3B",
    "correct": "B",
    "ref": "",
-   "q": "What are “extraordinary” and “ordinary” waves? shorter distances",
+   "q": "What are “extraordinary” and “ordinary” waves?",
    "options": {
-    "A": "Extraordinary waves exhibit rare long-skip propagation, compared to ordinary waves, which travel",
+    "A": "Extraordinary waves exhibit rare long-skip propagation, compared to ordinary waves, which travel shorter distances",
     "B": "Independently propagating, elliptically polarized waves created in the ionosphere",
     "C": "Long-path and short-path waves",
     "D": "Refracted rays and reflected waves"
@@ -2347,7 +2347,7 @@
    "group": "E3C",
    "correct": "B",
    "ref": "",
-   "q": "Which of the following signal paths is most likely to experience high levels of absorption when the A- index or K-index is elevated?",
+   "q": "Which of the following signal paths is most likely to experience high levels of absorption when the A-index or K-index is elevated?",
    "options": {
     "A": "Transequatorial",
     "B": "Through the auroral oval",
@@ -2445,11 +2445,11 @@
    "group": "E3C",
    "correct": "B",
    "ref": "",
-   "q": "What does the 304A solar parameter measure? storms",
+   "q": "What does the 304A solar parameter measure?",
    "options": {
     "A": "The ratio of X-ray flux to radio flux, correlated to sunspot number",
     "B": "UV emissions at 304 angstroms, correlated to the solar flux index",
-    "C": "The solar wind velocity at an angle of 304 degrees from the solar equator, correlated to geomagnetic",
+    "C": "The solar wind velocity at an angle of 304 degrees from the solar equator, correlated to geomagnetic storms",
     "D": "The solar emission at 304 GHz, correlated to X-ray flare levels"
    }
   },
@@ -2529,9 +2529,9 @@
    "group": "E4A",
    "correct": "A",
    "ref": "",
-   "q": "How is compensation of an oscilloscope probe performed? wave are as nearly flat as possible",
+   "q": "How is compensation of an oscilloscope probe performed?",
    "options": {
-    "A": "A square wave is displayed, and the probe is adjusted until the horizontal portions of the displayed",
+    "A": "A square wave is displayed, and the probe is adjusted until the horizontal portions of the displayed wave are as nearly flat as possible",
     "B": "A high frequency sine wave is displayed, and the probe is adjusted for maximum amplitude",
     "C": "A frequency standard is displayed, and the probe is adjusted until the deflection time is accurate",
     "D": "A DC voltage standard is displayed, and the probe is adjusted until the displayed voltage is accurate"
@@ -2655,11 +2655,11 @@
    "group": "E4B",
    "correct": "A",
    "ref": "",
-   "q": "What is the significance of voltmeter sensitivity expressed in ohms per volt? the voltmeter device under test circuit",
+   "q": "What is the significance of voltmeter sensitivity expressed in ohms per volt?",
    "options": {
-    "A": "The full scale reading of the voltmeter multiplied by its ohms per volt rating is the input impedance of",
-    "B": "The reading in volts multiplied by the ohms per volt rating will determine the power drawn by the",
-    "C": "The reading in ohms divided by the ohms per volt rating will determine the voltage applied to the",
+    "A": "The full scale reading of the voltmeter multiplied by its ohms per volt rating is the input impedance of the voltmeter",
+    "B": "The reading in volts multiplied by the ohms per volt rating will determine the power drawn by the device under test",
+    "C": "The reading in ohms divided by the ohms per volt rating will determine the voltage applied to the circuit",
     "D": "The full scale reading in amps divided by ohms per volt rating will determine the size of shunt needed"
    }
   },
@@ -2767,12 +2767,12 @@
    "group": "E4B",
    "correct": "B",
    "ref": "",
-   "q": "Which of the following methods measures intermodulation distortion in an SSB transmitter? observe the RF output with a spectrum analyzer observe the RF output with a spectrum analyzer the RF output with a peak reading wattmeter the RF output with a logic analyzer",
+   "q": "Which of the following methods measures intermodulation distortion in an SSB transmitter?",
    "options": {
-    "A": "Modulate the transmitter using two RF signals having non-harmonically related frequencies and",
-    "B": "Modulate the transmitter using two AF signals having non-harmonically related frequencies and",
-    "C": "Modulate the transmitter using two AF signals having harmonically related frequencies and observe",
-    "D": "Modulate the transmitter using two RF signals having harmonically related frequencies and observe"
+    "A": "Modulate the transmitter using two RF signals having non-harmonically related frequencies and observe the RF output with a spectrum analyzer",
+    "B": "Modulate the transmitter using two AF signals having non-harmonically related frequencies and observe the RF output with a spectrum analyzer",
+    "C": "Modulate the transmitter using two AF signals having harmonically related frequencies and observe the RF output with a peak reading wattmeter",
+    "D": "Modulate the transmitter using two RF signals having harmonically related frequencies and observe the RF output with a logic analyzer"
    }
   },
   {
@@ -2809,7 +2809,7 @@
    "group": "E4C",
    "correct": "A",
    "ref": "",
-   "q": "Which of the following receiver circuits can be effective in eliminating interference from strong out-of- band signals?",
+   "q": "Which of the following receiver circuits can be effective in eliminating interference from strong out-of-band signals?",
    "options": {
     "A": "A front-end filter or preselector",
     "B": "A narrow IF filter",
@@ -2921,11 +2921,11 @@
    "group": "E4C",
    "correct": "C",
    "ref": "",
-   "q": "What is an advantage of having a variety of receiver bandwidths from which to select? receiver sensitivity and minimizing interference",
+   "q": "What is an advantage of having a variety of receiver bandwidths from which to select?",
    "options": {
-    "A": "The noise figure of the RF amplifier can be adjusted to match the modulation type, thus increasing",
+    "A": "The noise figure of the RF amplifier can be adjusted to match the modulation type, thus increasing receiver sensitivity",
     "B": "Receiver power consumption can be reduced when wider bandwidth is not required",
-    "C": "Receive bandwidth can be set to match the modulation bandwidth, maximizing signal-to-noise ratio",
+    "C": "Receive bandwidth can be set to match the modulation bandwidth, maximizing signal-to-noise ratio and minimizing interference",
     "D": "Multiple frequencies can be received simultaneously if desired"
    }
   },
@@ -2963,12 +2963,12 @@
    "group": "E4C",
    "correct": "D",
    "ref": "",
-   "q": "What is reciprocal mixing? signals",
+   "q": "What is reciprocal mixing?",
    "options": {
     "A": "Two out-of-band signals mixing to generate an in-band spurious signal",
     "B": "In-phase signals cancelling in a mixer resulting in loss of receiver sensitivity",
     "C": "Two digital signals combining from alternate time slots",
-    "D": "Local oscillator phase noise mixing with adjacent strong signals to create interference to desired"
+    "D": "Local oscillator phase noise mixing with adjacent strong signals to create interference to desired signals"
    }
   },
   {
@@ -2991,12 +2991,12 @@
    "group": "E4D",
    "correct": "A",
    "ref": "",
-   "q": "What is meant by the blocking dynamic range of a receiver? of gain compression the other products greater than the noise floor",
+   "q": "What is meant by the blocking dynamic range of a receiver?",
    "options": {
-    "A": "The difference in dB between the noise floor and the level of an incoming signal that will cause 1 dB",
-    "B": "The minimum difference in dB between the levels of two FM signals that will cause one signal to block",
+    "A": "The difference in dB between the noise floor and the level of an incoming signal that will cause 1 dB of gain compression",
+    "B": "The minimum difference in dB between the levels of two FM signals that will cause one signal to block the other",
     "C": "The difference in dB between the noise floor and the third-order intercept point",
-    "D": "The minimum difference in dB between two signals which produce third-order intermodulation"
+    "D": "The minimum difference in dB between two signals which produce third-order intermodulation products greater than the noise floor"
    }
   },
   {
@@ -3103,12 +3103,12 @@
    "group": "E4D",
    "correct": "C",
    "ref": "",
-   "q": "What does a third-order intercept level of 40 dBm mean with respect to receiver performance? intermodulation products has the same output amplitude as either of the input signals than the input signal",
+   "q": "What does a third-order intercept level of 40 dBm mean with respect to receiver performance?",
    "options": {
     "A": "Signals less than 40 dBm will not generate audible third-order intermodulation products",
-    "B": "The receiver can tolerate signals up to 40 dB above the noise floor without producing third-order",
-    "C": "A pair of 40 dBm input signals will theoretically generate a third-order intermodulation product that",
-    "D": "A pair of 1 mW input signals will produce a third-order intermodulation product that is 40 dB stronger"
+    "B": "The receiver can tolerate signals up to 40 dB above the noise floor without producing third-order intermodulation products",
+    "C": "A pair of 40 dBm input signals will theoretically generate a third-order intermodulation product that has the same output amplitude as either of the input signals",
+    "D": "A pair of 1 mW input signals will produce a third-order intermodulation product that is 40 dB stronger than the input signal"
    }
   },
   {
@@ -3215,11 +3215,11 @@
    "group": "E4E",
    "correct": "D",
    "ref": "",
-   "q": "How can conducted noise from an automobile battery charging system be suppressed? the antenna feed line",
+   "q": "How can conducted noise from an automobile battery charging system be suppressed?",
    "options": {
     "A": "By installing filter capacitors in series with the alternator leads",
     "B": "By installing a noise suppression resistor and a blocking capacitor at the battery",
-    "C": "By installing a high-pass filter in series with the radio’s power lead and a low-pass filter in parallel with",
+    "C": "By installing a high-pass filter in series with the radio’s power lead and a low-pass filter in parallel with the antenna feed line",
     "D": "By installing ferrite chokes on the charging system leads"
    }
   },
@@ -3439,11 +3439,11 @@
    "group": "E5A",
    "correct": "B",
    "ref": "",
-   "q": "What is the magnitude of the circulating current within the components of a parallel LC circuit at resonance? capacitance C)",
+   "q": "What is the magnitude of the circulating current within the components of a parallel LC circuit at resonance?",
    "options": {
     "A": "It is at a minimum",
     "B": "It is at a maximum",
-    "C": "It equals 1 divided by the quantity 2 times pi, times the square root of (inductance L multiplied by",
+    "C": "It equals 1 divided by the quantity 2 times pi, times the square root of (inductance L multiplied by capacitance C)",
     "D": "It equals 2 times pi, times the square root of (inductance L multiplied by capacitance C)"
    }
   },
@@ -4083,12 +4083,12 @@
    "group": "E6A",
    "correct": "C",
    "ref": "",
-   "q": "Why does a PN-junction diode not conduct current when reverse biased? widening the depletion region diode into an insulator",
+   "q": "Why does a PN-junction diode not conduct current when reverse biased?",
    "options": {
     "A": "Only P-type semiconductor material can conduct current",
     "B": "Only N-type semiconductor material can conduct current",
-    "C": "Holes in P-type material and electrons in the N-type material are separated by the applied voltage,",
-    "D": "Excess holes in P-type material combine with the electrons in N-type material, converting the entire"
+    "C": "Holes in P-type material and electrons in the N-type material are separated by the applied voltage, widening the depletion region",
+    "D": "Excess holes in P-type material combine with the electrons in N-type material, converting the entire diode into an insulator"
    }
   },
   {
@@ -4461,12 +4461,12 @@
    "group": "E6C",
    "correct": "B",
    "ref": "",
-   "q": "What best describes a pull-up or pull-down resistor? output is an open circuit voltage",
+   "q": "What best describes a pull-up or pull-down resistor?",
    "options": {
     "A": "A resistor in a keying circuit used to reduce key clicks",
-    "B": "A resistor connected to the positive or negative supply used to establish a voltage when an input or",
+    "B": "A resistor connected to the positive or negative supply used to establish a voltage when an input or output is an open circuit",
     "C": "A resistor that ensures that an oscillator frequency does not drift",
-    "D": "A resistor connected to an op-amp output that prevents signals from exceeding the power supply"
+    "D": "A resistor connected to an op-amp output that prevents signals from exceeding the power supply voltage"
    }
   },
   {
@@ -4531,12 +4531,12 @@
    "group": "E6D",
    "correct": "C",
    "ref": "",
-   "q": "What is piezoelectricity? applied electromagnetic wave passing through it applied applied",
+   "q": "What is piezoelectricity?",
    "options": {
-    "A": "The ability of materials to generate electromagnetic waves of a certain frequency when voltage is",
-    "B": "A characteristic of materials that have an index of refraction which depends on the polarization of the",
-    "C": "A characteristic of materials that generate a voltage when stressed and that flex when a voltage is",
-    "D": "The ability of materials to generate voltage when an electromagnetic wave of a certain frequency is"
+    "A": "The ability of materials to generate electromagnetic waves of a certain frequency when voltage is applied",
+    "B": "A characteristic of materials that have an index of refraction which depends on the polarization of the electromagnetic wave passing through it",
+    "C": "A characteristic of materials that generate a voltage when stressed and that flex when a voltage is applied",
+    "D": "The ability of materials to generate voltage when an electromagnetic wave of a certain frequency is applied"
    }
   },
   {
@@ -4545,12 +4545,12 @@
    "group": "E6D",
    "correct": "A",
    "ref": "",
-   "q": "What is the equivalent circuit of a quartz crystal? and stray capacitance and stray capacitance and stray capacitance",
+   "q": "What is the equivalent circuit of a quartz crystal?",
    "options": {
     "A": "Series RLC in parallel with a shunt C representing electrode and stray capacitance",
-    "B": "Parallel RLC, where C is the parallel combination of resonance capacitance of the crystal and electrode",
-    "C": "Series RLC, where C is the parallel combination of resonance capacitance of the crystal and electrode",
-    "D": "Parallel RLC, where C is the series combination of resonance capacitance of the crystal and electrode"
+    "B": "Parallel RLC, where C is the parallel combination of resonance capacitance of the crystal and electrode and stray capacitance",
+    "C": "Series RLC, where C is the parallel combination of resonance capacitance of the crystal and electrode and stray capacitance",
+    "D": "Parallel RLC, where C is the series combination of resonance capacitance of the crystal and electrode and stray capacitance"
    }
   },
   {
@@ -4755,12 +4755,12 @@
    "group": "E6E",
    "correct": "D",
    "ref": "",
-   "q": "What characteristics of MMICs make them a popular choice for VHF through microwave circuits? frequency range",
+   "q": "What characteristics of MMICs make them a popular choice for VHF through microwave circuits?",
    "options": {
     "A": "The ability to retrieve information from a single signal, even in the presence of other strong signals",
     "B": "Extremely high Q factor and high stability over a wide temperature range",
     "C": "Nearly infinite gain, very high input impedance, and very low output impedance",
-    "D": "Controlled gain, low noise figure, and constant input and output impedance over the specified"
+    "D": "Controlled gain, low noise figure, and constant input and output impedance over the specified frequency range"
    }
   },
   {
@@ -5329,12 +5329,12 @@
    "group": "E7C",
    "correct": "D",
    "ref": "",
-   "q": "How are the capacitors and inductors of a low-pass filter Pi-network arranged between the network’s input and output? two inductors and ground two capacitors and ground output and ground, and a capacitor is connected between the input and output output and ground, and an inductor is connected between the input and output",
+   "q": "How are the capacitors and inductors of a low-pass filter Pi-network arranged between the network’s input and output?",
    "options": {
-    "A": "Two inductors are in series between the input and output, and a capacitor is connected between the",
-    "B": "Two capacitors are in series between the input and output, and an inductor is connected between the",
-    "C": "An inductor is connected between the input and ground, another inductor is connected between the",
-    "D": "A capacitor is connected between the input and ground, another capacitor is connected between the"
+    "A": "Two inductors are in series between the input and output, and a capacitor is connected between the two inductors and ground",
+    "B": "Two capacitors are in series between the input and output, and an inductor is connected between the two capacitors and ground",
+    "C": "An inductor is connected between the input and ground, another inductor is connected between the output and ground, and a capacitor is connected between the input and output",
+    "D": "A capacitor is connected between the input and ground, another capacitor is connected between the output and ground, and an inductor is connected between the input and output"
    }
   },
   {
@@ -5609,11 +5609,11 @@
    "group": "E7D",
    "correct": "C",
    "ref": "",
-   "q": "Why is a switching type power supply less expensive and lighter than an equivalent linear power supply? equivalent power output",
+   "q": "Why is a switching type power supply less expensive and lighter than an equivalent linear power supply?",
    "options": {
     "A": "The inverter design does not require an output filter circuit",
     "B": "The control circuitry uses less current, therefore smaller heat sinks are required",
-    "C": "The high frequency inverter design uses much smaller transformers and filter components for an",
+    "C": "The high frequency inverter design uses much smaller transformers and filter components for an equivalent power output",
     "D": "It recovers power from the unused portion of the AC cycle, thus using fewer components"
    }
   },
@@ -5777,12 +5777,12 @@
    "group": "E7E",
    "correct": "B",
    "ref": "",
-   "q": "What is meant by the term “baseband” in radio communications? carrier frequency",
+   "q": "What is meant by the term “baseband” in radio communications?",
    "options": {
     "A": "The lowest frequency band that the transmitter or receiver covers",
     "B": "The frequency range occupied by a message signal prior to modulation",
     "C": "The unmodulated bandwidth of the transmitted signal",
-    "D": "The basic oscillator frequency in an FM transmitter that is multiplied to increase the deviation and"
+    "D": "The basic oscillator frequency in an FM transmitter that is multiplied to increase the deviation and carrier frequency"
    }
   },
   {
@@ -5847,11 +5847,11 @@
    "group": "E7F",
    "correct": "C",
    "ref": "",
-   "q": "What is meant by “direct sampling” in software defined radios? signal",
+   "q": "What is meant by “direct sampling” in software defined radios?",
    "options": {
     "A": "Software is converted from source code to object code during operation of the receiver",
     "B": "I and Q signals are generated by digital processing without the use of RF amplification",
-    "C": "Incoming RF is digitized by an analog-to-digital converter without being mixed with a local oscillator",
+    "C": "Incoming RF is digitized by an analog-to-digital converter without being mixed with a local oscillator signal",
     "D": "A switching mixer is used to generate I and Q signals directly from the RF input"
    }
   },
@@ -5959,9 +5959,9 @@
    "group": "E7F",
    "correct": "A",
    "ref": "",
-   "q": "Why is an anti-aliasing filter required in a decimator? frequency components",
+   "q": "Why is an anti-aliasing filter required in a decimator?",
    "options": {
-    "A": "It removes high-frequency signal components that would otherwise be reproduced as lower",
+    "A": "It removes high-frequency signal components that would otherwise be reproduced as lower frequency components",
     "B": "It peaks the response of the decimator, improving bandwidth",
     "C": "It removes low-frequency signal components to eliminate the need for DC restoration",
     "D": "It notches out the sampling frequency to avoid sampling errors"
@@ -6085,10 +6085,10 @@
    "group": "E7G",
    "correct": "C",
    "ref": "",
-   "q": "What is meant by the term “op-amp input offset voltage”? immediately following stage",
+   "q": "What is meant by the term “op-amp input offset voltage”?",
    "options": {
     "A": "The output voltage of the op-amp minus its input voltage",
-    "B": "The difference between the output voltage of the op-amp and the input voltage required in the",
+    "B": "The difference between the output voltage of the op-amp and the input voltage required in the immediately following stage",
     "C": "The differential input voltage needed to bring the open loop output voltage to zero",
     "D": "The potential between the amplifier input terminals of the op-amp in an open loop condition"
    }
@@ -6197,11 +6197,11 @@
    "group": "E7G",
    "correct": "A",
    "ref": "",
-   "q": "What is an operational amplifier? impedance amplifier limit",
+   "q": "What is an operational amplifier?",
    "options": {
-    "A": "A high-gain, direct-coupled differential amplifier with very high input impedance and very low output",
-    "B": "A digital audio amplifier whose characteristics are determined by components external to the",
-    "C": "An amplifier used to increase the average output of frequency modulated amateur signals to the legal",
+    "A": "A high-gain, direct-coupled differential amplifier with very high input impedance and very low output impedance",
+    "B": "A digital audio amplifier whose characteristics are determined by components external to the amplifier",
+    "C": "An amplifier used to increase the average output of frequency modulated amateur signals to the legal limit",
     "D": "A RF amplifier used in the UHF and microwave regions"
    }
   },
@@ -6239,11 +6239,11 @@
    "group": "E7H",
    "correct": "C",
    "ref": "",
-   "q": "What is a phase-locked loop? oscillator oscillator, and a stable reference oscillator",
+   "q": "What is a phase-locked loop?",
    "options": {
-    "A": "An electronic servo loop consisting of a ratio detector, reactance modulator, and voltage-controlled",
+    "A": "An electronic servo loop consisting of a ratio detector, reactance modulator, and voltage-controlled oscillator",
     "B": "An electronic circuit also known as a monostable multivibrator",
-    "C": "An electronic servo loop consisting of a phase detector, a low-pass filter, a voltage-controlled",
+    "C": "An electronic servo loop consisting of a phase detector, a low-pass filter, a voltage-controlled oscillator, and a stable reference oscillator",
     "D": "An electronic circuit consisting of a precision push-pull amplifier with a differential phase input"
    }
   },
@@ -6645,12 +6645,12 @@
    "group": "E8B",
    "correct": "D",
    "ref": "",
-   "q": "What describes orthogonal frequency-division multiplexing (OFDM)? interference",
+   "q": "What describes orthogonal frequency-division multiplexing (OFDM)?",
    "options": {
     "A": "A frequency modulation technique that uses non-harmonically related frequencies",
     "B": "A bandwidth compression technique using Fourier transforms",
     "C": "A digital mode for narrow-band, slow-speed transmissions",
-    "D": "A digital modulation technique using subcarriers at frequencies chosen to avoid intersymbol"
+    "D": "A digital modulation technique using subcarriers at frequencies chosen to avoid intersymbol interference"
    }
   },
   {
@@ -6673,12 +6673,12 @@
    "group": "E8B",
    "correct": "B",
    "ref": "",
-   "q": "What is frequency division multiplexing (FDM)? modulates the transmitter",
+   "q": "What is frequency division multiplexing (FDM)?",
    "options": {
     "A": "The transmitted signal jumps from band to band at a predetermined rate",
     "B": "Dividing the transmitted signal into separate frequency bands that each carry a different data stream",
     "C": "The transmitted signal is divided into packets of information",
-    "D": "Two or more information streams are merged into a digital combiner, which then pulse position"
+    "D": "Two or more information streams are merged into a digital combiner, which then pulse position modulates the transmitter"
    }
   },
   {
@@ -6687,11 +6687,11 @@
    "group": "E8B",
    "correct": "B",
    "ref": "",
-   "q": "What is digital time division multiplexing? carrier",
+   "q": "What is digital time division multiplexing?",
    "options": {
     "A": "Two or more data streams are assigned to discrete sub-carriers on an FM transmitter",
     "B": "Two or more signals are arranged to share discrete time slots of a data transmission",
-    "C": "Two or more data streams share the same channel by transmitting time of transmission as the sub-",
+    "C": "Two or more data streams share the same channel by transmitting time of transmission as the sub-carrier",
     "D": "Two or more signals are quadrature modulated to increase bandwidth efficiency"
    }
   },
@@ -6701,12 +6701,12 @@
    "group": "E8C",
    "correct": "B",
    "ref": "",
-   "q": "What is Quadrature Amplitude Modulation or QAM? data by comparing bit amplitudes degrees out of phase modulation components of the signal compression",
+   "q": "What is Quadrature Amplitude Modulation or QAM?",
    "options": {
-    "A": "A technique for digital data compression used in digital television which removes redundancy in the",
-    "B": "Transmission of data by modulating the amplitude of two carriers of the same frequency but 90",
-    "C": "A method of performing single sideband modulation by shifting the phase of the carrier and",
-    "D": "A technique for analog modulation of television video signals using phase modulation and"
+    "A": "A technique for digital data compression used in digital television which removes redundancy in the data by comparing bit amplitudes",
+    "B": "Transmission of data by modulating the amplitude of two carriers of the same frequency but 90 degrees out of phase",
+    "C": "A method of performing single sideband modulation by shifting the phase of the carrier and modulation components of the signal",
+    "D": "A technique for analog modulation of television video signals using phase modulation and compression"
    }
   },
   {
@@ -6939,11 +6939,11 @@
    "group": "E8D",
    "correct": "D",
    "ref": "",
-   "q": "Which describes spread spectrum frequency hopping? errors sequence",
+   "q": "Which describes spread spectrum frequency hopping?",
    "options": {
     "A": "If interference is detected by the receiver, it will signal the transmitter to change frequencies",
-    "B": "RF signals are clipped to generate a wide band of harmonics which provides redundancy to correct",
-    "C": "A binary bit stream is used to shift the phase of an RF carrier very rapidly in a pseudorandom",
+    "B": "RF signals are clipped to generate a wide band of harmonics which provides redundancy to correct errors",
+    "C": "A binary bit stream is used to shift the phase of an RF carrier very rapidly in a pseudorandom sequence",
     "D": "Rapidly varying the frequency of a transmitted signal according to a pseudorandom sequence"
    }
   },
@@ -7037,12 +7037,12 @@
    "group": "E8D",
    "correct": "B",
    "ref": "",
-   "q": "What are some of the differences between the Baudot digital code and ASCII? shift code, ASCII has no letters/figures code shift codes, ASCII has no letters/figures shift code uses 2 letters/figures shift codes uses 2 letters/figures shift codes",
+   "q": "What are some of the differences between the Baudot digital code and ASCII?",
    "options": {
-    "A": "Baudot uses 4 data bits per character, ASCII uses 7 or 8; Baudot uses 1 character as a letters/figures",
-    "B": "Baudot uses 5 data bits per character, ASCII uses 7 or 8; Baudot uses 2 characters as letters/figures",
-    "C": "Baudot uses 6 data bits per character, ASCII uses 7 or 8; Baudot has no letters/figures shift code, ASCII",
-    "D": "Baudot uses 7 data bits per character, ASCII uses 8; Baudot has no letters/figures shift code, ASCII"
+    "A": "Baudot uses 4 data bits per character, ASCII uses 7 or 8; Baudot uses 1 character as a letters/figures shift code, ASCII has no letters/figures code",
+    "B": "Baudot uses 5 data bits per character, ASCII uses 7 or 8; Baudot uses 2 characters as letters/figures shift codes, ASCII has no letters/figures shift code",
+    "C": "Baudot uses 6 data bits per character, ASCII uses 7 or 8; Baudot has no letters/figures shift code, ASCII uses 2 letters/figures shift codes",
+    "D": "Baudot uses 7 data bits per character, ASCII uses 8; Baudot has no letters/figures shift code, ASCII uses 2 letters/figures shift codes"
    }
   },
   {
@@ -7065,11 +7065,11 @@
    "group": "E9A",
    "correct": "C",
    "ref": "",
-   "q": "What is an isotropic radiator? measurements of antenna gain for antenna gain",
+   "q": "What is an isotropic radiator?",
    "options": {
     "A": "A calibrated, unidirectional antenna used to make precise antenna gain measurements",
-    "B": "An omnidirectional, horizontally polarized, precisely calibrated antenna used to make field",
-    "C": "A hypothetical, lossless antenna having equal radiation intensity in all directions used as a reference",
+    "B": "An omnidirectional, horizontally polarized, precisely calibrated antenna used to make field measurements of antenna gain",
+    "C": "A hypothetical, lossless antenna having equal radiation intensity in all directions used as a reference for antenna gain",
     "D": "A spacecraft antenna used to direct signals toward Earth"
    }
   },
@@ -7317,12 +7317,12 @@
    "group": "E9B",
    "correct": "C",
    "ref": "",
-   "q": "What is the difference in radiated power between a lossless antenna with gain and an isotropic radiator driven by the same power? antenna",
+   "q": "What is the difference in radiated power between a lossless antenna with gain and an isotropic radiator driven by the same power?",
    "options": {
     "A": "The power radiated from the directional antenna is increased by the gain of the antenna",
     "B": "The power radiated from the directional antenna is stronger by its front-to-back ratio",
     "C": "They are the same",
-    "D": "The power radiated from the isotropic radiator is 2.15 dB greater than that from the directional"
+    "D": "The power radiated from the isotropic radiator is 2.15 dB greater than that from the directional antenna"
    }
   },
   {
@@ -7387,7 +7387,7 @@
    "group": "E9C",
    "correct": "D",
    "ref": "",
-   "q": "What type of radiation pattern is created by two 1/4-wavelength vertical antennas spaced 1/2- wavelength apart and fed 180 degrees out of phase?",
+   "q": "What type of radiation pattern is created by two 1/4-wavelength vertical antennas spaced 1/2-wavelength apart and fed 180 degrees out of phase?",
    "options": {
     "A": "Cardioid",
     "B": "Omni-directional",
@@ -7401,7 +7401,7 @@
    "group": "E9C",
    "correct": "A",
    "ref": "",
-   "q": "What type of radiation pattern is created by two 1/4-wavelength vertical antennas spaced 1/4- wavelength apart and fed 90 degrees out of phase?",
+   "q": "What type of radiation pattern is created by two 1/4-wavelength vertical antennas spaced 1/4-wavelength apart and fed 90 degrees out of phase?",
    "options": {
     "A": "Cardioid",
     "B": "A figure-eight end-fire along the axis of the array",
@@ -7415,7 +7415,7 @@
    "group": "E9C",
    "correct": "C",
    "ref": "",
-   "q": "What type of radiation pattern is created by two 1/4-wavelength vertical antennas spaced 1/2- wavelength apart and fed in phase?",
+   "q": "What type of radiation pattern is created by two 1/4-wavelength vertical antennas spaced 1/2-wavelength apart and fed in phase?",
    "options": {
     "A": "Omni-directional",
     "B": "Cardioid",
@@ -7499,9 +7499,9 @@
    "group": "E9C",
    "correct": "A",
    "ref": "",
-   "q": "Which of the following describes a G5RV antenna? coaxial feed line",
+   "q": "Which of the following describes a G5RV antenna?",
    "options": {
-    "A": "A wire antenna center-fed through a specific length of open-wire line connected to a balun and",
+    "A": "A wire antenna center-fed through a specific length of open-wire line connected to a balun and coaxial feed line",
     "B": "A multi-band trap antenna",
     "C": "A phased array antenna consisting of multiple loops",
     "D": "A wide band dipole using shorted coaxial cable for the radiating elements and fed with a 4:1 balun"
@@ -7513,12 +7513,12 @@
    "group": "E9C",
    "correct": "B",
    "ref": "",
-   "q": "Which of the following describes a Zepp antenna? phasing lines lines",
+   "q": "Which of the following describes a Zepp antenna?",
    "options": {
-    "A": "A horizontal array capable of quickly changing the direction of maximum radiation by changing",
+    "A": "A horizontal array capable of quickly changing the direction of maximum radiation by changing phasing lines",
     "B": "An end-fed half-wavelength dipole",
     "C": "An omni-directional antenna commonly used for satellite communications",
-    "D": "A vertical array capable of quickly changing the direction of maximum radiation by changing phasing"
+    "D": "A vertical array capable of quickly changing the direction of maximum radiation by changing phasing lines"
    }
   },
   {
@@ -7597,11 +7597,11 @@
    "group": "E9D",
    "correct": "C",
    "ref": "",
-   "q": "How can two linearly polarized Yagi antennas be used to produce circular polarization? phase same point on the boom and fed 90 degrees out of phase",
+   "q": "How can two linearly polarized Yagi antennas be used to produce circular polarization?",
    "options": {
-    "A": "Stack two Yagis to form an array with the respective elements in parallel planes fed 90 degrees out of",
+    "A": "Stack two Yagis to form an array with the respective elements in parallel planes fed 90 degrees out of phase",
     "B": "Stack two Yagis to form an array with the respective elements in parallel planes fed in phase",
-    "C": "Arrange two Yagis on the same axis and perpendicular to each other with the driven elements at the",
+    "C": "Arrange two Yagis on the same axis and perpendicular to each other with the driven elements at the same point on the boom and fed 90 degrees out of phase",
     "D": "Arrange two Yagis collinear to each other with the driven elements fed 180 degrees out of phase"
    }
   },
@@ -7821,7 +7821,7 @@
    "group": "E9E",
    "correct": "C",
    "ref": "",
-   "q": "Which of these transmission line impedances would be suitable for constructing a quarter-wave Q- section for matching a 100-ohm feed point impedance to a 50-ohm transmission line?",
+   "q": "Which of these transmission line impedances would be suitable for constructing a quarter-wave Q-section for matching a 100-ohm feed point impedance to a 50-ohm transmission line?",
    "options": {
     "A": "50 ohms",
     "B": "62 ohms",
@@ -7947,12 +7947,12 @@
    "group": "E9F",
    "correct": "D",
    "ref": "",
-   "q": "What is microstrip? circuits interconnects at microwave frequencies",
+   "q": "What is microstrip?",
    "options": {
     "A": "Special shielding material designed for microwave frequencies",
     "B": "Miniature coax used for low power applications",
-    "C": "Short lengths of coax mounted on printed circuit boards to minimize time delay between microwave",
-    "D": "Precision printed circuit conductors above a ground plane that provide constant impedance"
+    "C": "Short lengths of coax mounted on printed circuit boards to minimize time delay between microwave circuits",
+    "D": "Precision printed circuit conductors above a ground plane that provide constant impedance interconnects at microwave frequencies"
    }
   },
   {
@@ -8255,10 +8255,10 @@
    "group": "E9H",
    "correct": "B",
    "ref": "",
-   "q": "What is the purpose of placing an electrostatic shield around a small-loop direction-finding antenna? nulls",
+   "q": "What is the purpose of placing an electrostatic shield around a small-loop direction-finding antenna?",
    "options": {
     "A": "It adds capacitive loading, increasing the bandwidth of the antenna",
-    "B": "It eliminates unbalanced capacitive coupling to the antenna’s surroundings, improving the depth of its",
+    "B": "It eliminates unbalanced capacitive coupling to the antenna’s surroundings, improving the depth of its nulls",
     "C": "It eliminates tracking errors caused by strong out-of-band signals",
     "D": "It increases signal strength by providing a better match to the feed line"
    }
@@ -8381,12 +8381,12 @@
    "group": "E0A",
    "correct": "B",
    "ref": "",
-   "q": "When evaluating RF exposure levels from your station at a neighbor’s home, what must you do? limits limits limits limits",
+   "q": "When evaluating RF exposure levels from your station at a neighbor’s home, what must you do?",
    "options": {
-    "A": "Ensure signals from your station are less than the controlled maximum permissible exposure (MPE)",
-    "B": "Ensure signals from your station are less than the uncontrolled maximum permissible exposure (MPE)",
-    "C": "Ensure signals from your station are less than the controlled maximum permissible emission (MPE)",
-    "D": "Ensure signals from your station are less than the uncontrolled maximum permissible emission (MPE)"
+    "A": "Ensure signals from your station are less than the controlled maximum permissible exposure (MPE) limits",
+    "B": "Ensure signals from your station are less than the uncontrolled maximum permissible exposure (MPE) limits",
+    "C": "Ensure signals from your station are less than the controlled maximum permissible emission (MPE) limits",
+    "D": "Ensure signals from your station are less than the uncontrolled maximum permissible emission (MPE) limits"
    }
   },
   {
@@ -8409,11 +8409,11 @@
    "group": "E0A",
    "correct": "C",
    "ref": "",
-   "q": "When evaluating a site with multiple transmitters operating at the same time, the operators and licensees of which transmitters are responsible for mitigating over-exposure situations? is exceeded is exceeded",
+   "q": "When evaluating a site with multiple transmitters operating at the same time, the operators and licensees of which transmitters are responsible for mitigating over-exposure situations?",
    "options": {
-    "A": "Each transmitter that produces 20 percent or more of its MPE limit in areas where the total MPE limit",
+    "A": "Each transmitter that produces 20 percent or more of its MPE limit in areas where the total MPE limit is exceeded",
     "B": "Each transmitter operating with a duty cycle greater than 25 percent",
-    "C": "Each transmitter that produces 5 percent or more of its MPE limit in areas where the total MPE limit",
+    "C": "Each transmitter that produces 5 percent or more of its MPE limit in areas where the total MPE limit is exceeded",
     "D": "Each transmitter operating with a duty cycle greater than 50 percent"
    }
   },
@@ -8529,5 +8529,10 @@
     "D": "To the next lowest set of guys"
    }
   }
- ]
+ ],
+ "parser": {
+  "version": "v2-2026-11-26",
+  "script": "data/parse_pools.py",
+  "extractor": "pypdf 6.21.1"
+ }
 }
