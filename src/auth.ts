@@ -6,6 +6,7 @@
 
 import { Env, err, getCookie, json, randomToken, sha256Hex, cookieHeader, csrfOk, rateLimit, clientIp } from "./common";
 import { getEntitlements } from "./billing/entitlements";
+import { claimDeviceExams } from "./exam-claim";
 
 export const SESSION_COOKIE = "hf_sess";
 export const ANON_COOKIE = "hf_anon";
@@ -419,6 +420,18 @@ async function issueSession(request: Request, env: Env, userId: number): Promise
   return { "Set-Cookie": cookieHeader(request, SESSION_COOKIE, token, SESSION_TTL_SEC)["Set-Cookie"] };
 }
 
+/** R18.3：会话建成之后认领本设备的游客试用卷（best-effort——失败只留日志，登录照常成功） */
+async function claimAnonExamsBestEffort(request: Request, env: Env, userId: number): Promise<void> {
+  const deviceId = getCookie(request, ANON_COOKIE);
+  if (!deviceId) return; // 无 hf_anon cookie：没有设备卷可认领
+  try {
+    const claimed = await claimDeviceExams(env, userId, deviceId);
+    if (claimed > 0) console.log(`[auth] device exams claimed: ${claimed} (user ${userId})`);
+  } catch (e) {
+    console.error(`[auth] device exam claim failed (user ${userId}): ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 /** GET /api/auth/callback —— code 交换（真 Google token endpoint / mock KV）+ 建会话 + 302 next */
 export async function handleCallback(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
@@ -467,6 +480,7 @@ export async function handleCallback(request: Request, env: Env): Promise<Respon
   if (!userId) return err(500, "INTERNAL");
 
   const sess = await issueSession(request, env, userId);
+  await claimAnonExamsBestEffort(request, env, userId);
   const headers = new Headers({ Location: stored.next ?? "/" });
   headers.append("Set-Cookie", Object.values(sess)[0]);
   headers.append("Set-Cookie", `${OAUTH_STATE_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`);
