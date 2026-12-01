@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Layout } from '../../components/layout/Layout'
 import { SectionHead } from '../../components/ui/Tools'
 import { GateFlow } from '../../components/ui/Tools'
@@ -14,6 +14,7 @@ import {
 } from '../../components/calc/CalcShell'
 import { dipole } from '@calc/dipole'
 import { ftToM } from '@calc/units'
+import { trackToolEvent } from '../../lib/analytics'
 import { useSEO } from '../../seo'
 
 const RELATED = [
@@ -57,6 +58,16 @@ export function DipolePage() {
   const result = useMemo(() => (mhz ? dipole(mhz) : null), [mhz])
   const waveFt = mhz ? 984 / mhz : null
 
+  // 漏斗埋点：首次输入频率 = task_start（onChange 里发）；首次出结果 = task_complete（每次进页各至多一次）
+  const startedRef = useRef(false)
+  const completedRef = useRef(false)
+  useEffect(() => {
+    if (!completedRef.current && result) {
+      completedRef.current = true
+      trackToolEvent('task_complete', 'dipole')
+    }
+  }, [result])
+
   return (
     <Layout>
       <CalcPageShell
@@ -68,7 +79,13 @@ export function DipolePage() {
         <div className="calc-grid">
           <FrequencyCard
             value={raw}
-            onChange={setRaw}
+            onChange={(v) => {
+              setRaw(v)
+              if (!startedRef.current) {
+                startedRef.current = true
+                trackToolEvent('task_start', 'dipole')
+              }
+            }}
             clean={(v) => v.replace(/[^\d.]/g, '')}
             extra={
               error ? (
@@ -145,7 +162,7 @@ export function DipolePage() {
                   </tr>
                 </tbody>
               </table>
-              <div className="cutlist__actions">
+              <div className="cutlist__actions" onClick={() => trackToolEvent('export', 'dipole')}>
                 <GateFlow
                   label="Print cutting list"
                   tier="BASIC"

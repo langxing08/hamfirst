@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Layout } from '../../components/layout/Layout'
 import { ChipGroup, SectionHead } from '../../components/ui/Tools'
 import {
@@ -11,6 +11,7 @@ import {
   FREQ_MAX,
 } from '../../components/calc/CalcShell'
 import { invertedV } from '@calc/invertedV'
+import { trackToolEvent } from '../../lib/analytics'
 import { useSEO } from '../../seo'
 
 const RELATED = [
@@ -60,6 +61,16 @@ export function InvertedVPage() {
   const { mhz, error } = useFreq(raw)
   const result = useMemo(() => (mhz ? invertedV(mhz, apex) : null), [mhz, apex])
 
+  // 漏斗埋点：首次输入频率 = task_start（onChange 里发）；首次出结果 = task_complete（每次进页各至多一次）
+  const startedRef = useRef(false)
+  const completedRef = useRef(false)
+  useEffect(() => {
+    if (!completedRef.current && result) {
+      completedRef.current = true
+      trackToolEvent('task_complete', 'inverted_v')
+    }
+  }, [result])
+
   return (
     <Layout>
       <CalcPageShell
@@ -71,7 +82,13 @@ export function InvertedVPage() {
         <div className="calc-grid">
           <FrequencyCard
             value={raw}
-            onChange={setRaw}
+            onChange={(v) => {
+              setRaw(v)
+              if (!startedRef.current) {
+                startedRef.current = true
+                trackToolEvent('task_start', 'inverted_v')
+              }
+            }}
             clean={(v) => v.replace(/[^\d.]/g, '')}
             extra={
               <>

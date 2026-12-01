@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Layout } from '../../components/layout/Layout'
 import { SectionHead, GateFlow, TierBadge } from '../../components/ui/Tools'
 import { CalcPageShell, CALC_LINKS, FREQ_PRESETS } from '../../components/calc/CalcShell'
 import { ChipGroup } from '../../components/ui/Tools'
 import { coaxLoss } from '@calc/coaxLoss'
+import { trackToolEvent } from '../../lib/analytics'
 import { useSEO } from '../../seo'
 
 const CABLES = ['RG-174', 'RG-58', 'RG-8X', 'RG-213', 'LMR-195', 'LMR-240', 'LMR-400', 'LMR-600']
@@ -57,6 +58,16 @@ export function CoaxLossPage() {
     return CABLES.map((c) => ({ c, r: coaxLoss(c, f, L, 100) })).sort((a, b) => a.r.lossDb - b.r.lossDb)
   }, [valid, f, L])
 
+  // 漏斗埋点：首次出结果 = task_complete（每次进页至多一次）；task_start 在输入卡 onChangeCapture 里发
+  const startedRef = useRef(false)
+  const completedRef = useRef(false)
+  useEffect(() => {
+    if (!completedRef.current && result) {
+      completedRef.current = true
+      trackToolEvent('task_complete', 'coax_loss')
+    }
+  }, [result])
+
   return (
     <Layout>
       <CalcPageShell
@@ -66,7 +77,15 @@ export function CoaxLossPage() {
         footerLinks={FOOT}
       >
         <div className="calc-grid">
-          <div className="card card--topbar calc-input-card">
+          <div
+            className="card card--topbar calc-input-card"
+            onChangeCapture={() => {
+              if (!startedRef.current) {
+                startedRef.current = true
+                trackToolEvent('task_start', 'coax_loss')
+              }
+            }}
+          >
             <div className="card__pad">
               <label className="calc-input-label mono" htmlFor="cx-cable">
                 CABLE
@@ -225,7 +244,7 @@ export function CoaxLossPage() {
                     SAVE THIS RUN <TierBadge tier="BASIC" />
                   </p>
                   <p className="cx-extra__v">Keeps cable, length and frequency.</p>
-                  <div className="cx-extra__cta">
+                  <div className="cx-extra__cta" onClick={() => trackToolEvent('export', 'coax_loss')}>
                     <GateFlow
                       label="Save this run"
                       tier="BASIC"

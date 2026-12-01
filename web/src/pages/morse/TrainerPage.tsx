@@ -4,6 +4,7 @@ import { Layout } from '../../components/layout/Layout'
 import { ChipGroup, SectionHead, TierBadge } from '../../components/ui/Tools'
 import { useImeInput } from '../../lib/ime'
 import { cw, MORSE } from '../../lib/cw'
+import { trackToolEvent } from '../../lib/analytics'
 import { useSEO } from '../../seo'
 
 type DrillMode = 'LETTERS' | 'WORDS' | 'QSO' | 'CUSTOM'
@@ -90,6 +91,8 @@ export function TrainerPage() {
   }
 
   const start = () => {
+    // 漏斗埋点：开始训练 = task_start
+    trackToolEvent('task_start', 'morse_trainer')
     setStarted(true)
     setHeard(0)
     setCorrect(0)
@@ -101,6 +104,8 @@ export function TrainerPage() {
     if (picked !== null) return
     setPicked(opt)
     const ok = opt === answer
+    // 漏斗埋点：每题判完出成绩 = task_complete
+    trackToolEvent('task_complete', 'morse_trainer')
     setHeard((h) => h + 1)
     if (ok) setCorrect((c) => c + 1)
     setHistory((h) => [{ ch: answer, ok, picked: opt }, ...h].slice(0, 8))
