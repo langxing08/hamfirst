@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Layout } from '../../components/layout/Layout'
 import { SectionHead, GateFlow } from '../../components/ui/Tools'
 import { CalcPageShell, CALC_LINKS, useFreq } from '../../components/calc/CalcShell'
 import { rfExposure } from '@calc/rfExposure'
+import { trackToolEvent } from '../../lib/analytics'
 import { useSEO } from '../../seo'
 
 const RELATED = [
@@ -73,6 +74,16 @@ export function RfExposurePage() {
     [valid, mhz, p, gainDbi, r],
   )
 
+  // 漏斗埋点：首次出结果 = task_complete（每次进页至多一次）；task_start 在输入卡 onChangeCapture 里发
+  const startedRef = useRef(false)
+  const completedRef = useRef(false)
+  useEffect(() => {
+    if (!completedRef.current && result) {
+      completedRef.current = true
+      trackToolEvent('task_complete', 'rf_exposure')
+    }
+  }, [result])
+
   return (
     <Layout>
       <CalcPageShell
@@ -82,7 +93,15 @@ export function RfExposurePage() {
         footerLinks={FOOT}
       >
         <div className="calc-grid">
-          <div className="card card--topbar calc-input-card">
+          <div
+            className="card card--topbar calc-input-card"
+            onChangeCapture={() => {
+              if (!startedRef.current) {
+                startedRef.current = true
+                trackToolEvent('task_start', 'rf_exposure')
+              }
+            }}
+          >
             <div className="card__pad">
               <label className="calc-input-label mono" htmlFor="rf-power">
                 POWER INTO ANTENNA (W)
@@ -217,7 +236,7 @@ export function RfExposurePage() {
                 </div>
               ))}
             </div>
-            <div className="rf-export">
+            <div className="rf-export" onClick={() => trackToolEvent('export', 'rf_exposure')}>
               <GateFlow
                 label="Export compliance report"
                 tier="PRO"

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Layout } from '../../components/layout/Layout'
 import { SectionHead } from '../../components/ui/Tools'
 import {
@@ -11,6 +11,7 @@ import {
   FREQ_MAX,
 } from '../../components/calc/CalcShell'
 import { jPole } from '@calc/jPole'
+import { trackToolEvent } from '../../lib/analytics'
 import { useSEO } from '../../seo'
 
 const RELATED = [
@@ -58,6 +59,16 @@ export function JPolePage() {
   const { mhz, error } = useFreq(raw)
   const result = useMemo(() => (mhz ? jPole(mhz) : null), [mhz])
 
+  // 漏斗埋点：首次输入频率 = task_start（onChange 里发）；首次出结果 = task_complete（每次进页各至多一次）
+  const startedRef = useRef(false)
+  const completedRef = useRef(false)
+  useEffect(() => {
+    if (!completedRef.current && result) {
+      completedRef.current = true
+      trackToolEvent('task_complete', 'j_pole')
+    }
+  }, [result])
+
   return (
     <Layout>
       <CalcPageShell
@@ -69,7 +80,13 @@ export function JPolePage() {
         <div className="calc-grid">
           <FrequencyCard
             value={raw}
-            onChange={setRaw}
+            onChange={(v) => {
+              setRaw(v)
+              if (!startedRef.current) {
+                startedRef.current = true
+                trackToolEvent('task_start', 'j_pole')
+              }
+            }}
             clean={(v) => v.replace(/[^\d.]/g, '')}
             extra={
               error ? (
