@@ -4,7 +4,12 @@ import { Layout } from '../../components/layout/Layout'
 import { MonoTabs, SectionHead } from '../../components/ui/Tools'
 import { useImeInput } from '../../lib/ime'
 import { cw, textToMorse, morseToText } from '../../lib/cw'
+import { trackToolEvent } from '../../lib/analytics'
 import { useSEO } from '../../seo'
+
+/** 默认示例输入（task_start 判定基准：输入偏离默认值即视为用户开始用工具） */
+const DEFAULT_TEXT = 'HELLO FROM K1ABC'
+const DEFAULT_MORSE = '.... . .-.. .-.. ---'
 
 export function TranslatorPage() {
   useSEO('/morse-code/translator/')
@@ -19,11 +24,11 @@ export function TranslatorPage() {
 
   const text = useImeInput({
     clean: (v) => v.toUpperCase(),
-    initialValue: 'HELLO FROM K1ABC',
+    initialValue: DEFAULT_TEXT,
   })
   const morseIn = useImeInput({
     clean: (v) => v.replace(/[^.\-/ ]/g, ''),
-    initialValue: '.... . .-.. .-.. ---',
+    initialValue: DEFAULT_MORSE,
   })
 
   const outMorse = useMemo(() => textToMorse(text.value), [text.value])
@@ -31,6 +36,22 @@ export function TranslatorPage() {
 
   const playTarget = tab === 'T2M' ? text.value : outText
   const copyTarget = tab === 'T2M' ? outMorse : outText
+
+  // 漏斗埋点：首次改动输入 = task_start；改动后首次出非空结果 = task_complete（各至多一次）
+  const startedRef = useRef(false)
+  const completedRef = useRef(false)
+  useEffect(() => {
+    if (!startedRef.current && (text.value !== DEFAULT_TEXT || morseIn.value !== DEFAULT_MORSE)) {
+      startedRef.current = true
+      trackToolEvent('task_start', 'morse_translator')
+    }
+  }, [text.value, morseIn.value])
+  useEffect(() => {
+    if (startedRef.current && !completedRef.current && copyTarget) {
+      completedRef.current = true
+      trackToolEvent('task_complete', 'morse_translator')
+    }
+  }, [copyTarget])
 
   const play = () => {
     if (playing) {
@@ -49,6 +70,8 @@ export function TranslatorPage() {
   }
 
   const copy = async () => {
+    // 漏斗埋点：复制翻译产物 = export
+    trackToolEvent('export', 'morse_translator')
     try {
       await navigator.clipboard.writeText(copyTarget)
       setCopied(true)
@@ -207,6 +230,8 @@ export function TranslatorPage() {
                 type="button"
                 className="btn btn--outline btn--sm"
                 onClick={() => {
+                  // 漏斗埋点：分享链接 = export
+                  trackToolEvent('export', 'morse_translator')
                   const url = new URL(window.location.href)
                   url.searchParams.set('text', text.value)
                   void navigator.clipboard?.writeText(url.toString())
