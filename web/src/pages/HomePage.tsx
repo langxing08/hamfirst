@@ -1,10 +1,11 @@
+import { Link } from 'react-router-dom'
 import { Layout } from '../components/layout/Layout'
 import { Hero } from '../components/home/Hero'
 import { Journey } from '../components/home/Journey'
 import { Toolkit } from '../components/home/Toolkit'
 import { useSEO } from '../seo'
 
-/** 首页（hero-final-v8 终稿）：hero 快测 → 五步旅程 → Operators' toolkit；页头页脚走 Layout 唯一实现 */
+/** 首页（hero-final-v8 终稿）：hero 快测 → 五步旅程 → Operators' toolkit → 相关工具一句话内链；页头页脚走 Layout 唯一实现 */
 export function HomePage() {
   useSEO('/')
   return (
@@ -12,6 +13,15 @@ export function HomePage() {
       <Hero />
       <Journey />
       <Toolkit />
+      <section className="toolkit" aria-label="Related tools">
+        <h2>Related tools</h2>
+        <p className="toolkit__more">
+          Convert any text to dits and dahs in the{' '}
+          <Link to="/morse-code/translator/">Morse code translator</Link>, and see exactly where
+          your license lets you transmit on the{' '}
+          <Link to="/ham-radio/band-plan/">ham radio band plan</Link>.
+        </p>
+      </section>
     </Layout>
   )
 }
