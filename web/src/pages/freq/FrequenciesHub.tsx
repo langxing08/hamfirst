@@ -275,7 +275,9 @@ export function FrequenciesHub() {
 
         <div className="hub-bottom-bar">
           <p>
-            One page, every band? See the full Band Plan. Or try{' '}
+            One page, every band? See the full Band Plan. Sending it in Morse instead? The{' '}
+            <Link to="/morse-code/translator/">morse code translator</Link> converts text both
+            ways. Or try{' '}
             <Link to="/study/iss-sstv/" className="study-next__link">
               receiving pictures from the ISS
             </Link>{' '}

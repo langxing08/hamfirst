@@ -430,6 +430,12 @@ function StartScreen({
         Not sure which license level to aim for? Read{' '}
         <Link to="/study/technician-vs-general-license/">Technician vs. General</Link>.
       </p>
+      <p className="exam-guide-line">
+        While you drill, keep two desk tools close: the{' '}
+        <Link to="/morse-code/translator/">morse code translator</Link> for decoding practice
+        strings, and the <Link to="/ham-radio/band-plan/">ham radio bands</Link> chart that shows
+        what you can operate once you pass.
+      </p>
 
       <div id="chapters" className={wall ? 'is-locked' : ''}>
         <p className="chapters-head">PRACTICE BY CHAPTER — 10 CHAPTERS</p>

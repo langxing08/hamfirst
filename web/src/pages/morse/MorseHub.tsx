@@ -161,6 +161,13 @@ export function MorseHub() {
           ))}
         </div>
 
+        <footer className="tool-foot-links">
+          <Link to="/ham-radio/band-plan/" className="tool-foot-link">
+            Where you can operate, band by band{' '}
+            <span className="tool-foot-link__label">Ham Radio Bands →</span>
+          </Link>
+        </footer>
+
         <div className="hub-bottom-bar">
           <p>Curious where CW fits? It starts with a license.</p>
           <Link to="/practice-exam/technician/" className="btn btn--outline btn--sm">
