@@ -1313,6 +1313,60 @@
   display: none;
 }
 
+/* ---------- Band Plan：直接回答段 + FAQ ---------- */
+.bp-quick-answer {
+  border: 1px solid var(--color-hairline);
+  border-radius: 6px;
+  background: var(--color-sunken);
+  padding: 1rem 1.25rem;
+}
+
+.bp-quick-answer h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+  color: var(--color-text);
+}
+
+.bp-quick-answer p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--color-muted);
+}
+
+.bp-quick-answer a {
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.bp-faq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+.bp-faq-item {
+  border: 1px solid var(--color-hairline);
+  border-radius: 6px;
+  padding: 1rem;
+  background: var(--color-surface);
+}
+
+.bp-faq-item__q {
+  margin: 0 0 0.375rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.bp-faq-item__a {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
 /* ---------- 深读卡 ---------- */
 .deepdive-grid {
   display: grid;
