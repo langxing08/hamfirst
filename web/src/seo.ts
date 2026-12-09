@@ -189,9 +189,9 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
     crumbs: [HOME, CR_MORSE, { name: 'Chart', path: '/morse-code/chart/' }],
   },
   '/morse-code/translator/': {
-    title: 'Morse Code Translator — Text to CW | HamFirst',
+    title: 'Morse Code Translator — Text to Morse & Back | HamFirst',
     description:
-      'Type text and hear or read it in Morse; paste CW and see the words. Includes tone playback at adjustable speed for ear training.',
+      'Free morse code translator: convert text to Morse code and Morse back to English instantly, with audio playback at any speed for ear training.',
     crumbs: [HOME, CR_MORSE, { name: 'Translator', path: '/morse-code/translator/' }],
   },
   '/morse-code/abbreviations/': {
