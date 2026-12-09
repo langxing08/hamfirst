@@ -5,11 +5,54 @@ import { MonoTabs, SectionHead } from '../../components/ui/Tools'
 import { useImeInput } from '../../lib/ime'
 import { cw, textToMorse, morseToText } from '../../lib/cw'
 import { trackToolEvent } from '../../lib/analytics'
-import { useSEO } from '../../seo'
+import { useSEO, faqJsonLd } from '../../seo'
 
 /** 默认示例输入（task_start 判定基准：输入偏离默认值即视为用户开始用工具） */
 const DEFAULT_TEXT = 'HELLO FROM K1ABC'
 const DEFAULT_MORSE = '.... . .-.. .-.. ---'
+
+/** FAQ 单源：可见问答与 FAQPage JSON-LD 同出一组（R9.3 纪律，不抄两份文案） */
+interface Faq {
+  q: string
+  a: string
+  /** 答案末尾的相关词内链 */
+  to?: string
+  toLabel?: string
+}
+
+const FAQS: Faq[] = [
+  {
+    q: 'What is a Morse code translator?',
+    a: 'A Morse code translator converts plain text into Morse code — each letter and digit becomes its dot-and-dash pattern — and turns Morse code back into readable text. This page does both: switch between the TEXT TO MORSE and MORSE TO TEXT tabs.',
+    to: '/morse-code/alphabet/',
+    toLabel: 'Browse every letter and its pattern',
+  },
+  {
+    q: 'Is this Morse code translator free?',
+    a: 'Yes. Translating text, hearing it played as audio, copying the code and making a share link all work free with no account. When you want structured ear drills instead of one-off translations, the CW Trainer is the next step.',
+    to: '/morse-code/trainer/',
+    toLabel: 'Open the CW Trainer',
+  },
+  {
+    q: 'How do I convert text to Morse code?',
+    a: 'Type or paste your message in the TEXT TO MORSE tab. Every letter, digit and basic punctuation mark converts instantly to its dot-dash pattern, with word breaks shown as a slash. Press Play to hear it at your chosen speed, or Copy to grab the code.',
+    to: '/morse-code/chart/',
+    toLabel: 'See the full pattern chart',
+  },
+  {
+    q: 'How do I translate Morse code back to English?',
+    a: 'Switch to the MORSE TO TEXT tab and paste the dots and dashes — separate letters with a space and words with a slash (/). The English text appears instantly, and the built-in screen key lets you tap new code in by hand.',
+  },
+  {
+    q: 'How do I learn Morse code?',
+    a: 'Learn it as sound, not as a table of dots and dashes: hear each character at full target speed, and add a new letter only after you copy the old ones cleanly — the Koch method. Fifteen to twenty minutes a day gets most people through the alphabet in 4–8 weeks.',
+    to: '/morse-code/learn/',
+    toLabel: 'Read the full how-to-learn guide',
+  },
+]
+
+/** FAQPage 结构化数据：由同一 FAQS 数组派生，不手抄第二份 */
+const FAQ_JSON_LD = faqJsonLd([{ items: FAQS }])
 
 export function TranslatorPage() {
   useSEO('/morse-code/translator/')
@@ -112,6 +155,18 @@ export function TranslatorPage() {
             Type any text and hear it as Morse. Or paste dots and dashes and read them back as text.
           </p>
         </header>
+
+        <section className="card card--topbar">
+          <div className="card__pad">
+            <p className="chart-group mono">QUICK ANSWER</p>
+            <p>
+              A <b>morse code translator</b> converts plain English into Morse code — every letter and digit
+              becomes its dot-and-dash pattern — and turns Morse back into readable text. This free translator
+              works both ways: type text to see and hear it in Morse at any speed, or paste dots and dashes to
+              read the message as English.
+            </p>
+          </div>
+        </section>
 
         <div className="chart-controls">
           <MonoTabs
@@ -243,10 +298,46 @@ export function TranslatorPage() {
           </div>
         </div>
 
+        <SectionHead title="FAQ" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            {FAQS.map((f) => (
+              <div key={f.q}>
+                <h3>{f.q}</h3>
+                <p>
+                  {f.a}
+                  {f.to && f.toLabel ? (
+                    <>
+                      {' '}
+                      <Link to={f.to}>{f.toLabel}</Link>.
+                    </>
+                  ) : null}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }} />
+
         <SectionHead title="KEEP GOING" />
         <footer className="tool-foot-links">
           <Link to="/morse-code/trainer/" className="tool-foot-link">
             <span className="tool-foot-link__label">Practice this in the Trainer →</span>
+          </Link>
+          <Link to="/morse-code/learn/" className="tool-foot-link">
+            The method that works <span className="tool-foot-link__label">How to Learn Morse Code →</span>
+          </Link>
+          <Link to="/morse-code/alphabet/" className="tool-foot-link">
+            Every character, one page each{' '}
+            <span className="tool-foot-link__label">Morse Code Alphabet →</span>
+          </Link>
+          <Link to="/morse-code/chart/" className="tool-foot-link">
+            Every pattern on a printable page{' '}
+            <span className="tool-foot-link__label">Morse Code Chart →</span>
+          </Link>
+          <Link to="/ham-radio/band-plan/" className="tool-foot-link">
+            Where CW lives on the bands{' '}
+            <span className="tool-foot-link__label">US Ham Radio Band Plan →</span>
           </Link>
         </footer>
       </div>
