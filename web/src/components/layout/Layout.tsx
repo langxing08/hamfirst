@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { SiteHeader } from './SiteHeader'
 import { SiteFooter } from './SiteFooter'
+import { AnalyticsTags } from './AnalyticsTags'
 
 /**
  * Layout · 全站唯一页头/页脚载体。
@@ -9,6 +10,8 @@ import { SiteFooter } from './SiteFooter'
 export function Layout({ children }: { children: ReactNode }) {
   return (
     <>
+      {/* 测量标签装载器：渲染 null，仅生产构建注入 analytics（契约 step 1），UI 零变化 */}
+      <AnalyticsTags />
       <a className="skip-link" href="#main">
         Skip to content
       </a>

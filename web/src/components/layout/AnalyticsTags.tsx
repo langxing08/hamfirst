@@ -1,0 +1,111 @@
+import { useEffect } from 'react'
+import siteConfig from '../../lib/site-config.json'
+
+/**
+ * AnalyticsTags · 站点测量标签装载器（2026-12 增长线，契约 step 1）
+ * ------------------------------------------------------------
+ * 职责唯一：把站点自己的设置文件（web/src/lib/site-config.json 的 analyticsTags）
+ * 在生产构建时按 vendor 逐个装载进 document.head；组件恒渲染 null，UI 零变化。
+ * 纪律：
+ *   1. 仅生产构建装载（等效 NEXT_PUBLIC_BUILD_ENV=production），预览/开发绝不注入；
+ *   2. 所有测量 id 与 Plausible src 一律读自设置文件，不硬编码、不为 id 读环境变量
+ *      （Shipsite 保持 analyticsTags 最新，后续换 id 无需改代码）；
+ *   3. vendor 引导（gtag / clarity 队列 / gtm.start）用普通代码写，绝不拼 script 文本；
+ *   4. 每个 key 仅在其存在时装载；本文件出现的地址仅为各 vendor 官方端点。
+ * Layout 随路由切换重挂载，用 window 标记保证一次页面加载只装载一次；
+ * 装载全程静默容错，任何异常不得影响 UI。
+ */
+
+type GtagFn = (...args: unknown[]) => void
+type ClarityFn = ((...args: unknown[]) => void) & { q?: unknown[] }
+type AnalyticsWindow = {
+  dataLayer?: unknown[]
+  gtag?: GtagFn
+  clarity?: ClarityFn
+  __hfAnalyticsTagsLoaded?: boolean
+}
+
+type EnvBag = Record<string, string | boolean | undefined>
+
+/** 生产构建判定：显式构建环境变量优先（等效 NEXT_PUBLIC_BUILD_ENV=production），缺位回退 Vite 生产构建标志 */
+function resolveProductionBuild(env: EnvBag | undefined): boolean {
+  const declared = env?.NEXT_PUBLIC_BUILD_ENV ?? env?.VITE_BUILD_ENV
+  if (typeof declared === 'string' && declared !== '') {
+    return declared === 'production'
+  }
+  return env?.PROD === true && env?.MODE !== 'preview'
+}
+
+const PRODUCTION_BUILD = resolveProductionBuild((import.meta as unknown as { env?: EnvBag }).env)
+
+export function AnalyticsTags() {
+  useEffect(() => {
+    if (!PRODUCTION_BUILD) return // 预览/开发构建：绝不注入任何 analytics script
+    try {
+      const w = window as unknown as AnalyticsWindow
+      if (w.__hfAnalyticsTagsLoaded) return // SPA 路由重挂 Layout：一次页面加载只装载一次
+      w.__hfAnalyticsTagsLoaded = true
+
+      const tags = siteConfig.analyticsTags
+      const head = document.head
+
+      const appendScript = (src: string, attrs: Record<string, string> = {}): void => {
+        const el = document.createElement('script')
+        el.src = src
+        el.async = true
+        for (const key of Object.keys(attrs)) el.setAttribute(key, attrs[key])
+        head.appendChild(el)
+      }
+
+      // GA4 —— gtag.js：引导用普通代码，id 取自配置
+      if (tags.ga4) {
+        w.dataLayer = w.dataLayer || []
+        w.gtag = function () {
+          ;(w.dataLayer as unknown[]).push(arguments)
+        }
+        w.gtag('js', new Date())
+        w.gtag('config', tags.ga4)
+        appendScript(`https://www.googletagmanager.com/gtag/js?id=${tags.ga4}`)
+      }
+
+      // Clarity —— 队列引导 + 标签脚本，id 取自配置
+      if (tags.clarity) {
+        w.clarity =
+          w.clarity ||
+          function () {
+            const fn = w.clarity as ClarityFn
+            fn.q = fn.q || []
+            fn.q.push(arguments)
+          }
+        appendScript(`https://www.clarity.ms/tag/${tags.clarity}`)
+      }
+
+      // Google Tag Manager —— gtm.start 事件 + 容器脚本，id 取自配置
+      if (tags.gtm) {
+        w.dataLayer = w.dataLayer || []
+        w.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' })
+        appendScript(`https://www.googletagmanager.com/gtm.js?id=${tags.gtm}`)
+      }
+
+      // Cloudflare Web Analytics —— beacon + token 属性，token 取自配置
+      if (tags.cloudflare) {
+        appendScript('https://static.cloudflareinsights.com/beacon.min.js', {
+          'data-cf-beacon': JSON.stringify({ token: tags.cloudflare }),
+        })
+      }
+
+      // Plausible —— src 与 data-domain 全部读自配置
+      if (tags.plausible?.src) {
+        const el = document.createElement('script')
+        el.src = tags.plausible.src
+        el.defer = true
+        if (tags.plausible.domain) el.setAttribute('data-domain', tags.plausible.domain)
+        head.appendChild(el)
+      }
+    } catch {
+      /* 容错纪律：装载失败绝不影响 UI */
+    }
+  }, [])
+
+  return null
+}
