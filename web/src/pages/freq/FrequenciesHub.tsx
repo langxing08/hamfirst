@@ -275,13 +275,18 @@ export function FrequenciesHub() {
 
         <div className="hub-bottom-bar">
           <p>
-            One page, every band? See the full Band Plan. Sending it in Morse instead? The{' '}
+            One page, every band? See the full{' '}
+            <Link to="/ham-radio/band-plan/">Band Plan</Link>. Sending it in Morse instead? The{' '}
             <Link to="/morse-code/translator/">morse code translator</Link> converts text both
             ways. Or try{' '}
             <Link to="/study/iss-sstv/" className="study-next__link">
               receiving pictures from the ISS
             </Link>{' '}
-            with the handheld you already own.
+            with the handheld you already own. Studying for the exam? The{' '}
+            <Link to="/study/ham-radio-license-test/" className="study-next__link">
+              ham radio license test guide
+            </Link>{' '}
+            covers the three test levels, fees and how to pass.
           </p>
           <Link to="/ham-radio/band-plan/" className="btn btn--outline btn--sm">
             Open the Band Plan →
