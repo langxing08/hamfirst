@@ -75,6 +75,7 @@ const PHRASE_FNS = new Map<RegExp, PhraseFn>(PHRASE_RULES as [RegExp, PhraseFn][
 const KEY_LINKS: Record<string, string> = {
   '{URL_SIMULATOR_TECH}': link('/practice-exam/technician/', 'the Technician practice exam'),
   '{URL_SIMULATOR_GENERAL}': link('/practice-exam/general/', 'the General practice exam'),
+  '{URL_SIMULATOR_EXTRA}': link('/practice-exam/extra/', 'the Amateur Extra practice exam'),
   '{URL_STUDY_TECH_T1}': link('/study/technician/t1-rules/', 'T1 Rules'),
   '{URL_STUDY_TECH_T3}': link('/study/technician/t3-propagation/', 'T3 Propagation'),
   '{URL_STUDY_TECH_T5}': link('/study/technician/t5-electrical/', 'T5 Electrical'),
@@ -95,6 +96,7 @@ const KEY_LINKS: Record<string, string> = {
     'frequency chart',
   ),
   '{TOOL_URL:dipole calculator}': link('/calculators/dipole/', 'dipole calculator'),
+  '{TOOL_URL:ham-radio/band-plan}': link('/ham-radio/band-plan/', 'band plan page'),
 }
 
 /** 章节练习直连（?chapter= 由 ExamPage 读取定位；拼接构造避免字面 query 进链接扫描） */
