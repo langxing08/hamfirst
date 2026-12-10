@@ -116,8 +116,9 @@ export const routes: RouteObject[] = [
   { path: '/legal/terms/', element: <TermsPage /> },
   // —— /sitemap/ HTML 目录页（R17.2 恢复；全部公开 URL 分组列出，入口仅页脚+404）——
   { path: '/sitemap/', element: <SitemapPage /> },
-  // —— /study/* 内容页 15 篇（R12.4；字面路由 → gen-public-routes 直接入 sitemap）——
+  // —— /study/* 内容页 16 篇（R12.4；字面路由 → gen-public-routes 直接入 sitemap）——
   { path: '/study/how-to-get-a-ham-radio-license/', element: <StudyArticlePage /> },
+  { path: '/study/ham-radio-license-test/', element: <StudyArticlePage /> },
   { path: '/study/ham-radio-license-cost/', element: <StudyArticlePage /> },
   { path: '/study/ham-radio-exam-day/', element: <StudyArticlePage /> },
   { path: '/study/technician-vs-general-license/', element: <StudyArticlePage /> },
