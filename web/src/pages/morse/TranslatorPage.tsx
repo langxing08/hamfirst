@@ -3,13 +3,51 @@ import { Link } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { MonoTabs, SectionHead } from '../../components/ui/Tools'
 import { useImeInput } from '../../lib/ime'
-import { cw, textToMorse, morseToText } from '../../lib/cw'
+import { cw, textToMorse, morseToText, MORSE, CHAR_LIST } from '../../lib/cw'
+import { CW_ABBREVIATIONS, PROSIGNS } from '../../data/morse-ref'
 import { trackToolEvent } from '../../lib/analytics'
 import { useSEO, faqJsonLd } from '../../seo'
 
 /** 默认示例输入（task_start 判定基准：输入偏离默认值即视为用户开始用工具） */
 const DEFAULT_TEXT = 'HELLO FROM K1ABC'
 const DEFAULT_MORSE = '.... . .-.. .-.. ---'
+
+/** 字母数字对照表：单源派生自 lib/cw 的 MORSE（页面不抄第二份码表） */
+const LETTERS = CHAR_LIST.slice(0, 26)
+const DIGITS = CHAR_LIST.slice(26)
+
+/**
+ * 常用短语对照（SOS / CQ / 73 等）：含义复用 data/morse-ref 冻结文案（单源纪律），
+ * MORSE 列一律由 textToMorse 派生；SOS / SK 连发符号在 note 单独标注。
+ */
+interface Phrase {
+  text: string
+  meaning: string
+  /** 连发符号（字母间不留间隔）补充说明 */
+  note?: string
+}
+
+const abbrevMeaning = (word: string): string =>
+  CW_ABBREVIATIONS.find((a) => a.word === word)?.meaning ?? word
+const SK_SIGN = PROSIGNS.find((p) => p.sign === 'SK (VA)')
+
+const PHRASES: Phrase[] = [
+  { text: 'SOS', meaning: 'International distress call', note: 'sent as one unbroken symbol: ...---...' },
+  { text: 'CQ', meaning: abbrevMeaning('CQ') },
+  { text: '73', meaning: abbrevMeaning('73') },
+  { text: 'TNX', meaning: abbrevMeaning('TNX') },
+  { text: 'QTH', meaning: abbrevMeaning('QTH') },
+  { text: 'RST 599', meaning: 'A perfect-signal report — Readability 5, Strength 9, Tone 9' },
+  { text: 'TU', meaning: abbrevMeaning('TU') },
+  {
+    text: 'SK',
+    meaning: SK_SIGN?.meaning ?? 'End of contact',
+    note: SK_SIGN ? `sent as one unbroken symbol: ${SK_SIGN.morse}` : 'sent as one unbroken symbol',
+  },
+]
+
+/** 听音练习池：与短语表同一组词（听声辨词） */
+const EAR_POOL = PHRASES.map((p) => p.text)
 
 /** FAQ 单源：可见问答与 FAQPage JSON-LD 同出一组（R9.3 纪律，不抄两份文案） */
 interface Faq {
@@ -29,9 +67,9 @@ const FAQS: Faq[] = [
   },
   {
     q: 'Is this Morse code translator free?',
-    a: 'Yes. Translating text, hearing it played as audio, copying the code and making a share link all work free with no account. When you want structured ear drills instead of one-off translations, the CW Trainer is the next step.',
-    to: '/morse-code/trainer/',
-    toLabel: 'Open the CW Trainer',
+    a: 'Yes — the translator, the alphabet chart, the phrase tables and audio playback all work free, no account needed. The paywall starts at the question bank: full mock exams and missed-question explanations live behind it.',
+    to: '/pricing/',
+    toLabel: 'See what Basic & Pro include',
   },
   {
     q: 'How do I convert text to Morse code?',
@@ -44,10 +82,22 @@ const FAQS: Faq[] = [
     a: 'Switch to the MORSE TO TEXT tab and paste the dots and dashes — separate letters with a space and words with a slash (/). The English text appears instantly, and the built-in screen key lets you tap new code in by hand.',
   },
   {
+    q: 'What is SOS in Morse code?',
+    a: `SOS is ${MORSE.S} ${MORSE.O} ${MORSE.S} — three dots, three dashes, three dots, sent as one unbroken symbol (...---...) with no pause between letters, which is exactly why it cuts through noise.`,
+    to: '/morse-code/chart/',
+    toLabel: 'See every pattern on the chart',
+  },
+  {
     q: 'How do I learn Morse code?',
     a: 'Learn it as sound, not as a table of dots and dashes: hear each character at full target speed, and add a new letter only after you copy the old ones cleanly — the Koch method. Fifteen to twenty minutes a day gets most people through the alphabet in 4–8 weeks.',
     to: '/morse-code/learn/',
     toLabel: 'Read the full how-to-learn guide',
+  },
+  {
+    q: 'Do I need Morse code to get a ham radio license?',
+    a: 'No — Morse testing ended in 2007. Today’s Technician, General and Extra exams are written multiple-choice, built from the published NCVEC question pools. CW itself is very much alive on the air, which is what the trainer and this translator are for.',
+    to: '/study/how-to-get-a-ham-radio-license/',
+    toLabel: 'See how to get licensed, step by step',
   },
 ]
 
@@ -62,6 +112,12 @@ export function TranslatorPage() {
   const [playing, setPlaying] = useState(false)
   const [copied, setCopied] = useState(false)
   const handle = useRef<{ stop(): void } | null>(null)
+
+  // 听音练习（听声辨词）：与短语表同一池
+  const [earAnswer, setEarAnswer] = useState<string | null>(null)
+  const [earPicked, setEarPicked] = useState<string | null>(null)
+  const [earOk, setEarOk] = useState(0)
+  const [earTotal, setEarTotal] = useState(0)
 
   useEffect(() => () => handle.current?.stop(), [])
 
@@ -124,6 +180,39 @@ export function TranslatorPage() {
     }
   }
 
+  /** 播放任一字符/短语（对照表、短语表、听音练习共用一个播放句柄） */
+  const playPhrase = (t: string) => {
+    handle.current?.stop()
+    handle.current = cw.play({ text: t, wpm, farnsworth })
+  }
+
+  const nextEar = () => {
+    const a = EAR_POOL[Math.floor(Math.random() * EAR_POOL.length)] ?? 'CQ'
+    setEarAnswer(a)
+    setEarPicked(null)
+    playPhrase(a)
+  }
+
+  const chooseEar = (o: string) => {
+    if (!earAnswer || earPicked !== null) return
+    setEarPicked(o)
+    setEarTotal((t) => t + 1)
+    if (o === earAnswer) setEarOk((k) => k + 1)
+  }
+
+  /** 干扰项：答案 + 3 个同池短语，乱序出题 */
+  const earOptions = useMemo(() => {
+    if (!earAnswer) return []
+    const pool = EAR_POOL.filter((p) => p !== earAnswer)
+    const picks: string[] = []
+    while (picks.length < 3 && pool.length > 0) {
+      const i = Math.floor(Math.random() * pool.length)
+      const [picked] = pool.splice(i, 1)
+      if (picked) picks.push(picked)
+    }
+    return [earAnswer, ...picks].sort()
+  }, [earAnswer])
+
   /** 屏幕电键：短按=点，长按(>250ms)=划 */
   const keyDownAt = useRef(0)
   const keySeq = useRef('')
@@ -152,7 +241,8 @@ export function TranslatorPage() {
           <p className="eyebrow-tag mono">MORSE CODE</p>
           <h1 className="tool-h1">Morse Code Translator</h1>
           <p className="tool-sub">
-            Type any text and hear it as Morse. Or paste dots and dashes and read them back as text.
+            Translate text to Morse code and Morse code back to English instantly — free, with audio for ear
+            training, the full alphabet chart and the phrases hams actually send.
           </p>
         </header>
 
@@ -298,6 +388,170 @@ export function TranslatorPage() {
           </div>
         </div>
 
+        <SectionHead title="MORSE CODE ALPHABET" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            <p>
+              Every letter and digit with its exact pattern — the same table this translator uses under the
+              hood. Click any character to hear it.
+            </p>
+            <p className="chart-group mono">LETTERS</p>
+            <div className="chart-grid">
+              {LETTERS.map((ch) => (
+                <button key={ch} type="button" className="chart-cell" onClick={() => playPhrase(ch)}>
+                  <span className="chart-cell__ch mono">{ch}</span>
+                  <span className="chart-cell__code mono">{MORSE[ch]}</span>
+                  <span className="chart-cell__play" aria-hidden="true">▶</span>
+                </button>
+              ))}
+            </div>
+            <p className="chart-group mono">DIGITS</p>
+            <div className="chart-grid">
+              {DIGITS.map((ch) => (
+                <button key={ch} type="button" className="chart-cell" onClick={() => playPhrase(ch)}>
+                  <span className="chart-cell__ch mono">{ch}</span>
+                  <span className="chart-cell__code mono">{MORSE[ch]}</span>
+                  <span className="chart-cell__play" aria-hidden="true">▶</span>
+                </button>
+              ))}
+            </div>
+            <p className="chart-standard mono">International Morse Code (ITU-R M.1677)</p>
+            <p className="chart-ratio mono">
+              Dot = 1 unit · dash = 3 units · letters separated by a space · words by a slash
+            </p>
+            <p className="table-note">
+              Need it on paper? <Link to="/morse-code/chart/">Open the printable chart</Link> — same patterns,
+              sized for the shack wall.
+            </p>
+          </div>
+        </div>
+
+        <SectionHead title="COMMON PHRASES" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            <p>
+              The shorthand hams actually send. Each MORSE column is exactly what the translator produces —
+              press ▶ to hear it at {wpm} WPM.
+            </p>
+            <table className="spec-table">
+              <thead>
+                <tr>
+                  <th>PHRASE</th>
+                  <th>MORSE</th>
+                  <th>MEANING</th>
+                  <th aria-label="Play" />
+                </tr>
+              </thead>
+              <tbody>
+                {PHRASES.map((p) => (
+                  <tr key={p.text}>
+                    <td className="mono">{p.text}</td>
+                    <td className="mono">{textToMorse(p.text)}</td>
+                    <td>
+                      {p.meaning}
+                      {p.note ? <span className="table-note"> — {p.note}</span> : null}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="row-play mono"
+                        aria-label={`Play ${p.text}`}
+                        onClick={(e) => {
+                          e.preventDefault()
+                          playPhrase(p.text)
+                        }}
+                      >
+                        ▶
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="table-note">
+              The full shorthand — all 28 abbreviations and 16 Q-codes — lives on the{' '}
+              <Link to="/morse-code/abbreviations/">CW abbreviations &amp; Q-codes page</Link>.
+            </p>
+          </div>
+        </div>
+
+        <SectionHead title="EAR PRACTICE" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            <p>
+              Reading dots and dashes on screen is step one; copying by ear is the skill. One hidden phrase per
+              round — listen, then pick what you heard.
+            </p>
+            {!earAnswer ? (
+              <div className="trainer-idle">
+                <p>Every phrase from the table above is fair game.</p>
+                <button type="button" className="btn btn--primary btn--sm" onClick={nextEar}>
+                  Start ear practice
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="quiz-listen">
+                  <p className="quiz-listen__label mono">LISTEN</p>
+                  <button
+                    type="button"
+                    className="quiz-play"
+                    onClick={() => {
+                      if (earAnswer) playPhrase(earAnswer)
+                    }}
+                    aria-label="Play"
+                  >
+                    ▶
+                  </button>
+                  <span className="mono">{earPicked !== null ? 'Play again' : 'Play'}</span>
+                </div>
+                <p className="drill-q">What did you hear?</p>
+                <div className="ear-opts">
+                  {earOptions.map((o) => {
+                    const isAnswer = o === earAnswer
+                    const chosen = earPicked === o
+                    const done = earPicked !== null
+                    return (
+                      <button
+                        key={o}
+                        type="button"
+                        className={`ear-opt ${done && isAnswer ? 'ear-opt--ok' : ''} ${
+                          chosen && !isAnswer ? 'ear-opt--no' : ''
+                        }`}
+                        onClick={() => chooseEar(o)}
+                        disabled={done}
+                      >
+                        {o}
+                        {done && isAnswer ? <span className="ear-opt__mark">✓</span> : null}
+                        {chosen && !isAnswer ? <span className="ear-opt__mark">✕</span> : null}
+                      </button>
+                    )
+                  })}
+                </div>
+                {earPicked !== null && earAnswer ? (
+                  <div className="drill-feedback">
+                    <p className={`drill-feedback__line ${earPicked === earAnswer ? 'ok' : 'no'}`}>
+                      {earPicked === earAnswer
+                        ? `Correct. ${earAnswer} = ${textToMorse(earAnswer)}`
+                        : `${earPicked} — it was ${earAnswer} (${textToMorse(earAnswer)})`}
+                    </p>
+                    <button type="button" className="btn btn--primary btn--sm" onClick={nextEar}>
+                      Next phrase
+                    </button>
+                    <p className="ear-count mono">
+                      THIS ROUND — {earOk} OF {earTotal}
+                    </p>
+                  </div>
+                ) : null}
+                <p className="table-note">
+                  Want the structured version? The <Link to="/morse-code/trainer/">CW Trainer</Link> runs the
+                  same drill character by character with Koch-method pacing.
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+
         <SectionHead title="FAQ" />
         <div className="card card--topbar">
           <div className="card__pad">
@@ -319,10 +573,37 @@ export function TranslatorPage() {
         </div>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }} />
 
+        <SectionHead title="NEXT: THE LICENSE EXAM" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            <h2>Practice questions are free — start with your first exam</h2>
+            <p>
+              Morse hasn&apos;t been tested since 2007, but the written exam still stands between you and a
+              callsign. Warm up with free practice questions drawn from the current NCVEC pools — no account
+              needed. When you want the real thing, the full timed mock exams and the missed-question
+              explanations are part of the paid question bank (included with Basic &amp; Pro).
+            </p>
+            <div className="trans-actions">
+              <Link to="/practice-exam/technician/" className="btn btn--primary btn--sm">
+                Technician practice exam
+              </Link>
+              <Link to="/practice-exam/general/" className="btn btn--outline btn--sm">
+                General practice exam
+              </Link>
+              <Link to="/practice-exam/extra/" className="btn btn--outline btn--sm">
+                Extra practice exam
+              </Link>
+            </div>
+            <p className="gate-note mono">
+              FREE PRACTICE QUESTIONS · FULL MOCK EXAMS + MISSED-QUESTION REVIEW IN THE PAID QUESTION BANK
+            </p>
+          </div>
+        </div>
+
         <SectionHead title="KEEP GOING" />
         <footer className="tool-foot-links">
           <Link to="/morse-code/trainer/" className="tool-foot-link">
-            <span className="tool-foot-link__label">Practice this in the Trainer →</span>
+            Practice this in the Trainer <span className="tool-foot-link__label">CW Trainer →</span>
           </Link>
           <Link to="/morse-code/learn/" className="tool-foot-link">
             The method that works <span className="tool-foot-link__label">How to Learn Morse Code →</span>
@@ -335,9 +616,17 @@ export function TranslatorPage() {
             Every pattern on a printable page{' '}
             <span className="tool-foot-link__label">Morse Code Chart →</span>
           </Link>
+          <Link to="/morse-code/abbreviations/" className="tool-foot-link">
+            CQ, QTH, 73 — the full shorthand{' '}
+            <span className="tool-foot-link__label">CW Abbreviations →</span>
+          </Link>
           <Link to="/ham-radio/band-plan/" className="tool-foot-link">
             Where CW lives on the bands{' '}
             <span className="tool-foot-link__label">US Ham Radio Band Plan →</span>
+          </Link>
+          <Link to="/study/how-to-get-a-ham-radio-license/" className="tool-foot-link">
+            From tools to a callsign{' '}
+            <span className="tool-foot-link__label">How to Get a Ham Radio License →</span>
           </Link>
         </footer>
       </div>
