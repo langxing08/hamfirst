@@ -1,7 +1,10 @@
 # 契约 §1：哈希资产 immutable；HTML no-cache；安全头由静态层兜底（/api/* 由 Worker 统一加）
+# 生产测量 CSP：放行 GA4/GTM/Clarity/Cloudflare/Plausible 五家脚本与上报端点（契约 step 1）；
+# script-src 保留 'unsafe-inline'（壳层既有内联引导与预渲染数据脚本不受影响），其余地址不加限制。
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
 /*
   X-Content-Type-Options: nosniff
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.google-analytics.com https://*.clarity.ms https://static.cloudflareinsights.com https://plausible.shipsolo.io; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.clarity.ms https://cloudflareinsights.com https://static.cloudflareinsights.com https://plausible.shipsolo.io
