@@ -74,7 +74,7 @@ Register or email ahead whenever the session asks for it. Walk-ins are usually a
 
 ## Step 5: Pass the exam
 
-The Technician exam is 35 multiple-choice questions; you need 26 correct to pass (74%), which means you can miss 9. Exams are graded on the spot. We cover exactly what to bring, how the session runs, and retake rules on {URL_EXAM_DAY}.
+The Technician exam is 35 multiple-choice questions; you need 26 correct to pass (74%), which means you can miss 9. Exams are graded on the spot. We cover exactly what to bring, how the session runs, and retake rules on {URL_EXAM_DAY}. For the test itself broken down — all three license levels, pass scores, and fees compared side by side — see the [Ham Radio License Test guide](/study/ham-radio-license-test/).
 
 If you fail: most sessions let you retake a different version the same day for another session fee. Nobody at the session will remember or care.
 
@@ -92,6 +92,7 @@ One cost exception worth knowing: candidates under 18 testing under ARRL VEC pay
 Your Technician license is valid for 10 years and renewable (47 CFR §97.25). Once you have a call sign:
 
 - Program a handheld (a $50–200 purchase — see {URL_LICENSE_COST}) into a local repeater and make your first contact.
+- Not sure where your privileges actually live? The {TOOL_URL:ham-radio/band-plan} maps every amateur band from 160 meters through microwave with the Technician/General/Extra sub-band boundaries marked.
 - Point that same handheld at the sky: receiving picture transmissions from the International Space Station takes no extra gear and no license — see {URL_ISS_SSTV}.
 - Start a logbook — required good practice, and {URL_LOGBOOK} makes it painless.
 - When HF curiosity hits, study for General. Upgrades are exempt from the $35 FCC fee; you only pay the session fee each time.
