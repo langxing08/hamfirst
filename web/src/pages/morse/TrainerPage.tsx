@@ -288,6 +288,10 @@ export function TrainerPage() {
           <Link to="/morse-code/chart/" className="tool-foot-link">
             Need the chart beside you? <span className="tool-foot-link__label">Open the Morse Code Chart →</span>
           </Link>
+          <Link to="/morse-code/translator/" className="tool-foot-link">
+            Encode or decode any message{' '}
+            <span className="tool-foot-link__label">Morse Code Translator →</span>
+          </Link>
         </footer>
         {nowPlaying ? <span className="visually-hidden" aria-live="polite">Playing</span> : null}
       </div>

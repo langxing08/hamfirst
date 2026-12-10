@@ -191,7 +191,7 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
   '/morse-code/translator/': {
     title: 'Morse Code Translator — Text to Morse & Back | HamFirst',
     description:
-      'Free morse code translator: convert text to Morse code and Morse back to English instantly, with audio playback at any speed for ear training.',
+      'Free morse code translator: convert English to Morse code and back instantly, with the full letter and number chart, common phrases and audio practice.',
     crumbs: [HOME, CR_MORSE, { name: 'Translator', path: '/morse-code/translator/' }],
   },
   '/morse-code/abbreviations/': {
