@@ -1,0 +1,12 @@
+{
+  "analyticsTags": {
+    "ga4": "G-231ETDLFQK",
+    "clarity": "zm55qsc1et",
+    "cloudflare": "7a460f6f251242edab5ff0e32ebd3cbf",
+    "gtm": "GTM-TM3J88PQ",
+    "plausible": {
+      "src": "https://plausible.shipsolo.io/js/script.js",
+      "domain": "hamfirst.com"
+    }
+  }
+}
