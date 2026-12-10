@@ -12,6 +12,7 @@ import { handleCheckout, handleMockCheckoutPage, handleMockCheckoutConfirm, hand
 import { handleCancel } from "./billing/cancel";
 import { handlePayPalWebhook, handleRefundQuote } from "./billing/paypal";
 import { handleWaffoWebhook } from "./billing/waffo-pancake";
+import { handleSiteEvent } from "./events";
 import { handleWaitlist } from "./waitlist";
 import { handleTools } from "./api/tools";
 import { handlePropagation } from "./api/propagation";
@@ -69,6 +70,9 @@ export default {
     try {
       if (path === "/api/health") return await handleHealth(request, env);
       if (path === "/api/waitlist") return await handleWaitlist(request, env);
+
+      // --- 站点事件（Events 契约）：浏览器遥测落 D1 shipsite_events；匿名端点由校验+频控兜住（见 src/events.ts） ---
+      if (path === "/api/_site/events") return await handleSiteEvent(request, env);
 
       // --- 工具簇（R8.4：calc/bands/morse/phonetics/abbreviations/propagation，全公开） ---
       if (path === "/api/propagation") return await handlePropagation(request, env);
