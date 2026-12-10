@@ -190,6 +190,10 @@ export function ChartPage() {
             Every character, one page each{' '}
             <span className="tool-foot-link__label">browse the Alphabet →</span>
           </Link>
+          <Link to="/morse-code/translator/" className="tool-foot-link">
+            Turn any text into these patterns{' '}
+            <span className="tool-foot-link__label">Morse Code Translator →</span>
+          </Link>
         </footer>
       </div>
     </Layout>

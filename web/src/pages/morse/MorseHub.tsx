@@ -166,6 +166,10 @@ export function MorseHub() {
             Where you can operate, band by band{' '}
             <span className="tool-foot-link__label">Ham Radio Bands →</span>
           </Link>
+          <Link to="/morse-code/translator/" className="tool-foot-link">
+            Convert text ⇄ Morse instantly{' '}
+            <span className="tool-foot-link__label">Morse Code Translator →</span>
+          </Link>
         </footer>
 
         <div className="hub-bottom-bar">
