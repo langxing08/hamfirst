@@ -26,7 +26,7 @@ Since April 19, 2022, the FCC charges a **$35 application fee** for a new amateu
 - **Upgrades are exempt.** When you later pass General or Extra, there is no $35 fee — only the session fee. License renewals and vanity call sign requests do carry the fee.
 - If you are under 18 and tested under ARRL VEC, the ARRL Youth Licensing Grant Program reimburses the $35 after your license issues. [FACT-CHECK: program terms current]
 
-So the floor is real: **$15 + $35 = $50** in mandatory fees, total, for your first license.
+So the floor is real: **$15 + $35 = $50** in mandatory fees, total, for your first license. Still comparing the tests themselves before you budget? The [Ham Radio License Test guide](/study/ham-radio-license-test/) lays out all three exam levels — question counts, pass scores, and fees — side by side.
 
 ## Study materials: $0–30 (optional)
 
@@ -59,6 +59,8 @@ You do not need a radio to get licensed, and you do not need a license to listen
 | Better handheld or mobile radio | $100–200 | Cleaner receiver, real antenna options, growing room |
 
 [FACT-CHECK: street prices fluctuate; check current listings] Budget $50–200 for a sensible entry setup. One honest note: the $25 handhelds work, but a mediocre stock antenna frustrates people — a $20 after-market antenna fixes most complaints.
+
+One band-reality check before you buy: a handheld touches only the 2-meter and 70-centimeter bands, while HF gear opens a different world entirely — the {TOOL_URL:ham-radio/band-plan} shows exactly which bands each license class may transmit on.
 
 Hidden cost nobody mentions: none, really — there are no annual dues to the FCC, no license maintenance fees for 10 years, and no requirement to join ARRL or any club (though a local club membership, typically $20–30/year, is the best money in the hobby [FACT-CHECK: club dues vary]).
 

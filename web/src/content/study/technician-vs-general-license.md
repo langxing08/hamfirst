@@ -26,6 +26,8 @@ Amateur frequency privileges are set by 47 CFR §97.301 (frequency allocations) 
 | HF power limit | 200 W PEP in Technician HF segments (§97.313(f)) | 1,500 W PEP where band rules permit |
 | Reserved Extra-only sub-bands | No | No (Extra only) |
 
+The band-by-band detail — every allocation from 160 meters through microwave, with the exact Technician/General/Extra sub-band boundaries — is on the {TOOL_URL:ham-radio/band-plan}.
+
 Read the table with one question in mind: *do you want to talk beyond your county?* VHF/UHF propagation is mostly line-of-sight plus repeaters — excellent for local communication, emergency nets, and satellites, and that satisfies many hams permanently. HF is different physics: skywave bounces off the ionosphere, and a 100-watt signal on 20 m routinely reaches Europe, Japan, or South America from a modest wire antenna. That is the operating General buys you.
 
 A note on the 200 W Technician HF limit: it is not the practical barrier people assume. Most HF operating happens at 100 W or less; the barrier for Technicians is *where*, not *how much* — the voice segments are tiny.
@@ -44,7 +46,7 @@ Both exams follow the same format set by 47 CFR §97.503:
 
 The format is identical, but the *content difficulty* jumps. The Technician pool is heavy on rules, operating practices, and basic safety — material you can largely learn from drilling. The General pool assumes you know the Technician material and layers on real radio theory: resonant circuits, impedance matching, propagation mechanics, modulation bandwidth, filters, and Transceiver design details. The math is still modest (Ohm's law, frequency-wavelength conversions, power calculations), but there is more of it and the wrong answers are more plausible.
 
-Practically: passing scores are identical, so General is not a higher bar *per question* — there are just more concepts you need to genuinely understand.
+Practically: passing scores are identical, so General is not a higher bar *per question* — there are just more concepts you need to genuinely understand. For the exam mechanics themselves — session flow, fees, and retake rules across all three levels — see the [Ham Radio License Test guide](/study/ham-radio-license-test/).
 
 ## Study time: what to expect
 

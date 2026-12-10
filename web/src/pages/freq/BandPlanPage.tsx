@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { ChipGroup, SectionHead, GateFlow } from '../../components/ui/Tools'
 import {
+  ARRL_BAND_TABLE,
+  BAND_ANSWERS,
+  BAND_FAQS,
   BAND_PLAN,
   BAND_PLAN_LEGEND,
   BAND_PLAN_NOTES,
@@ -30,123 +33,18 @@ function widthPct(row: BandPlanRow, lo: number, hi: number): number {
   return ((hi - lo) / total) * 100
 }
 
-/* ---------- ARRL 业余频段全表（口径对齐 band-plan.ts / ham-bands.ts 冻结数据） ----------
- * 覆盖 160 m 至 23 cm 全部 16 个 US 业余频段：波段范围 + 三档 license class 权限要点。
- * 简化口径：FCC Part 97 完整分配含更多细节（见表格下方注释行）。
- */
-interface ArrlBandRow {
-  band: string
-  range: string
-  tech: string
-  general: string
-  extra: string
-}
-
-const ARRL_BAND_TABLE: ArrlBandRow[] = [
-  { band: '160 m', range: '1.800 – 2.000 MHz', tech: '—', general: 'CW edge', extra: 'All modes' },
-  {
-    band: '80/75 m',
-    range: '3.500 – 4.000 MHz',
-    tech: 'CW/data 3.525–3.600 · 200 W',
-    general: '3.500 – 3.800',
-    extra: '3.800 – 4.000',
-  },
-  {
-    band: '60 m',
-    range: '5.3305 – 5.4035 MHz',
-    tech: '5 channels · 100 W ERP · USB',
-    general: 'Same 5 channels',
-    extra: 'Same 5 channels',
-  },
-  {
-    band: '40 m',
-    range: '7.000 – 7.300 MHz',
-    tech: 'CW/data 7.025–7.125 · 200 W',
-    general: '7.125 – 7.175',
-    extra: '7.175 – 7.300',
-  },
-  {
-    band: '30 m',
-    range: '10.100 – 10.150 MHz',
-    tech: '—',
-    general: 'CW/RTTY/data · 200 W',
-    extra: 'CW/RTTY/data · 200 W',
-  },
-  {
-    band: '20 m',
-    range: '14.000 – 14.350 MHz',
-    tech: 'CW/data 14.025–14.150 · 200 W',
-    general: '14.150 – 14.225',
-    extra: '14.225 – 14.350',
-  },
-  {
-    band: '17 m',
-    range: '18.068 – 18.168 MHz',
-    tech: '—',
-    general: 'All modes (WARC)',
-    extra: 'All modes (WARC)',
-  },
-  {
-    band: '15 m',
-    range: '21.000 – 21.450 MHz',
-    tech: 'CW/data 21.025–21.200 · 200 W',
-    general: '21.200 – 21.275',
-    extra: '21.275 – 21.450',
-  },
-  {
-    band: '12 m',
-    range: '24.890 – 24.990 MHz',
-    tech: '—',
-    general: 'All modes (WARC)',
-    extra: 'All modes (WARC)',
-  },
-  {
-    band: '10 m',
-    range: '28.000 – 29.700 MHz',
-    tech: '28.000 – 28.500 · 200 W',
-    general: 'Full band · 1,500 W',
-    extra: 'Full band · 1,500 W',
-  },
-  { band: '6 m', range: '50.000 – 54.000 MHz', tech: 'All modes', general: 'All modes', extra: 'All modes' },
-  {
-    band: '2 m',
-    range: '144.000 – 148.000 MHz',
-    tech: 'All modes',
-    general: 'All modes',
-    extra: 'All modes',
-  },
-  {
-    band: '1.25 m',
-    range: '222.000 – 225.000 MHz',
-    tech: 'All modes',
-    general: 'All modes',
-    extra: 'All modes',
-  },
-  {
-    band: '70 cm',
-    range: '420.000 – 450.000 MHz',
-    tech: 'All modes',
-    general: 'All modes',
-    extra: 'All modes',
-  },
-  {
-    band: '33 cm',
-    range: '902.000 – 928.000 MHz',
-    tech: 'All modes',
-    general: 'All modes',
-    extra: 'All modes',
-  },
-  {
-    band: '23 cm',
-    range: '1240.000 – 1300.000 MHz',
-    tech: 'All modes',
-    general: 'All modes',
-    extra: 'All modes',
-  },
-]
-
-/* ---------- 深读内链：各频段子页 + translator + technician exam ---------- */
+/* ---------- 深读内链：新指南页 + 各频段子页 + translator + technician exam ---------- */
 const BAND_LINKS = [
+  {
+    href: '/study/ham-radio-license-test/',
+    title: 'Ham Radio License Test Guide',
+    body: 'The exam that lights up this chart — process, fees for all three levels, and how to study.',
+  },
+  {
+    href: '/study/how-to-get-a-ham-radio-license/',
+    title: 'How to Get a Ham Radio License',
+    body: 'Seven steps from FRN to first call sign — the plain-English starting point.',
+  },
   {
     href: '/ham-radio/frequencies/2-meter/',
     title: '2 Meters',
@@ -184,30 +82,6 @@ const BAND_LINKS = [
   },
 ]
 
-/* ---------- 页尾 FAQ（JSON-LD 单源：faqJsonLd 直接取本数据，不手抄） ---------- */
-const BAND_FAQS: { q: string; a: string }[] = [
-  {
-    q: 'Which ham band is best?',
-    a: 'There is no single best band. 2 meters is best for local repeaters and everyday chat, 20 meters is the workhorse for worldwide HF, and 10 meters turns into a DX band whenever the sun cooperates. Most hams settle on two or three favorites — the band deep dives below cover each one.',
-  },
-  {
-    q: 'What frequencies can a Technician use?',
-    a: 'Technicians get every band from 6 meters up — 6 m, 2 m, 1.25 m, 70 cm, 33 cm and 23 cm, all modes — plus 28.000–28.500 MHz on 10 m including SSB voice, CW and data windows on 80, 40, 20 and 15 meters, and the five 60 m channels at 100 W ERP.',
-  },
-  {
-    q: 'What is the difference between the band plan and my license privileges?',
-    a: 'Your license privileges are law: the FCC Part 97 allocations that say which frequencies each class may transmit on. The band plan is a voluntary map of customs inside those allocations — where modes and activities traditionally live. You must stay inside your privileges; the band plan keeps the bands orderly.',
-  },
-  {
-    q: 'Which band should a new ham start on?',
-    a: '2 meters. A handheld on the 146.520 MHz national calling frequency reaches local repeaters and simplex from day one — no HF antenna farm required.',
-  },
-  {
-    q: 'Do higher license classes unlock every band?',
-    a: 'General unlocks the HF phone bands — most of 80, 40, 20, 15, 17, 12 and 30 meters. Extra adds the top CW slivers, including most of 160 meters and the lowest band edges. Every class already holds 6 m and everything above it.',
-  },
-]
-
 export function BandPlanPage() {
   useSEO('/ham-radio/band-plan/')
   const [filter, setFilter] = useState<Filter>('ALL')
@@ -222,14 +96,14 @@ export function BandPlanPage() {
       <div className="page page--tool">
         <header className="tool-hero">
           <p className="eyebrow-tag mono">FREQUENCIES — BAND PLAN</p>
-          <h1 className="tool-h1">US Ham Radio Band Plan</h1>
+          <h1 className="tool-h1">Ham Radio Bands — The Complete US Band Plan</h1>
           <p className="tool-sub">
-            Every US amateur band on one chart — segments by mode, license, and power. Pick your class to light up
-            what&rsquo;s yours.
+            Ham radio bands are the 16 slices of spectrum the FCC allocates to US amateurs, from 160 meters to 23
+            centimeters. The full chart is below — pick your license class to light up what&rsquo;s yours.
           </p>
         </header>
 
-        {/* 直接回答段：ham radio bands 完整频段速览（首屏） */}
+        {/* 直接回答段：ham radio bands 完整频段速览（首屏直答） */}
         <section className="bp-quick-answer">
           <h2>What are the ham radio bands?</h2>
           <p>
@@ -238,8 +112,10 @@ export function BandPlanPage() {
             (14.000–14.350), 17 m (18.068–18.168), 15 m (21.000–21.450), 12 m (24.890–24.990), 10 m (28.000–29.700),
             6 m (50.000–54.000), 2 m (144.000–148.000), 1.25 m (222.000–225.000), 70 cm (420.000–450.000), 33 cm
             (902.000–928.000) and 23 cm (1240.000–1300.000 MHz). Technicians hold every band from 6 m up plus HF CW
-            windows and a 10 m voice slice — the full table below spells out each class. New to Morse? Try the{' '}
-            <Link to="/morse-code/translator/">Morse code translator</Link> on the HF CW windows.
+            windows and a 10 m voice slice — the full table below spells out each class. Working toward the ticket?
+            The <Link to="/study/ham-radio-license-test/">ham radio license test guide</Link> covers all three exams.
+            New to Morse? Try the <Link to="/morse-code/translator/">Morse code translator</Link> on the HF CW
+            windows.
           </p>
         </section>
 
@@ -293,7 +169,7 @@ export function BandPlanPage() {
           </div>
         </div>
 
-        {/* ARRL 频段全表：波段范围 + license class 权限要点 */}
+        {/* ARRL 频段全表：波段范围 + license class 权限要点（数据真源 band-plan.ts） */}
         <SectionHead title="THE FULL ARRL BAND TABLE — EVERY US AMATEUR BAND" />
         <div className="card card--topbar">
           <div className="card__pad">
@@ -327,6 +203,24 @@ export function BandPlanPage() {
           </div>
         </div>
 
+        {/* 各频段直答段落：一段一答，与上表同口径（数据真源 band-plan.ts BAND_ANSWERS） */}
+        <SectionHead title="HAM RADIO BANDS, ONE BY ONE" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            {BAND_ANSWERS.map((b) => (
+              <div key={b.band} className="bp-band-answer">
+                <h3 className="mono">
+                  {b.band} — {b.range}
+                </h3>
+                <p>{b.answer}</p>
+              </div>
+            ))}
+            <p className="table-note mono">
+              Privileges summarized from FCC Part 97 — the ARRL band plan layers voluntary customs on top.
+            </p>
+          </div>
+        </div>
+
         <div className="bp-print-row">
           <GateFlow
             label="Print this chart"
@@ -339,7 +233,7 @@ export function BandPlanPage() {
           />
         </div>
 
-        {/* 深读内链：各频段子页 + translator + technician exam */}
+        {/* 深读内链：新指南页 + 各频段子页 + translator + technician exam */}
         <SectionHead title="BAND DEEP DIVES & NEXT STEPS" />
         <div className="deepdive-grid">
           {BAND_LINKS.map((n) => (
@@ -359,6 +253,11 @@ export function BandPlanPage() {
             <div key={f.q} className="bp-faq-item">
               <h2 className="bp-faq-item__q">{f.q}</h2>
               <p className="bp-faq-item__a">{f.a}</p>
+              {f.href && f.hrefLabel ? (
+                <p className="bp-faq-item__a">
+                  <Link to={f.href}>{f.hrefLabel} →</Link>
+                </p>
+              ) : null}
             </div>
           ))}
         </div>
@@ -369,6 +268,12 @@ export function BandPlanPage() {
 
         <SectionHead title="KEEP GOING" />
         <footer className="tool-foot-links">
+          <Link to="/study/how-to-get-a-ham-radio-license/" className="tool-foot-link">
+            No license yet? Start at step one <span className="tool-foot-link__label">How to get licensed →</span>
+          </Link>
+          <Link to="/study/ham-radio-license-test/" className="tool-foot-link">
+            Everything about the exam itself <span className="tool-foot-link__label">License test guide →</span>
+          </Link>
           <Link to="/ham-radio/frequencies/" className="tool-foot-link">
             Just starting? Read Frequencies 101 <span className="tool-foot-link__label">Frequencies →</span>
           </Link>
