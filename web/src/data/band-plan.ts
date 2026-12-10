@@ -250,3 +250,272 @@ export const WALLET_GATE = {
   cta: 'Upgrade to Basic',
   signin: 'Have Basic already? Sign in',
 }
+
+/* ---------- ARRL 业余频段全表（/ham-radio/band-plan/ 直答表） ----------
+ * 口径对齐上方 BAND_PLAN / ham-bands.ts 冻结数据：160 m 至 23 cm 全部 16 个 US
+ * 业余频段的波段范围 + 三档 license class 权限要点（简化口径，FCC Part 97 完整
+ * 分配含更多细节；页面表格下注释行已说明）。
+ */
+export interface ArrlBandRow {
+  band: string
+  range: string
+  tech: string
+  general: string
+  extra: string
+}
+
+export const ARRL_BAND_TABLE: ArrlBandRow[] = [
+  { band: '160 m', range: '1.800 – 2.000 MHz', tech: '—', general: 'CW edge', extra: 'All modes' },
+  {
+    band: '80/75 m',
+    range: '3.500 – 4.000 MHz',
+    tech: 'CW/data 3.525–3.600 · 200 W',
+    general: '3.500 – 3.800',
+    extra: '3.800 – 4.000',
+  },
+  {
+    band: '60 m',
+    range: '5.3305 – 5.4035 MHz',
+    tech: '5 channels · 100 W ERP · USB',
+    general: 'Same 5 channels',
+    extra: 'Same 5 channels',
+  },
+  {
+    band: '40 m',
+    range: '7.000 – 7.300 MHz',
+    tech: 'CW/data 7.025–7.125 · 200 W',
+    general: '7.125 – 7.175',
+    extra: '7.175 – 7.300',
+  },
+  {
+    band: '30 m',
+    range: '10.100 – 10.150 MHz',
+    tech: '—',
+    general: 'CW/RTTY/data · 200 W',
+    extra: 'CW/RTTY/data · 200 W',
+  },
+  {
+    band: '20 m',
+    range: '14.000 – 14.350 MHz',
+    tech: 'CW/data 14.025–14.150 · 200 W',
+    general: '14.150 – 14.225',
+    extra: '14.225 – 14.350',
+  },
+  {
+    band: '17 m',
+    range: '18.068 – 18.168 MHz',
+    tech: '—',
+    general: 'All modes (WARC)',
+    extra: 'All modes (WARC)',
+  },
+  {
+    band: '15 m',
+    range: '21.000 – 21.450 MHz',
+    tech: 'CW/data 21.025–21.200 · 200 W',
+    general: '21.200 – 21.275',
+    extra: '21.275 – 21.450',
+  },
+  {
+    band: '12 m',
+    range: '24.890 – 24.990 MHz',
+    tech: '—',
+    general: 'All modes (WARC)',
+    extra: 'All modes (WARC)',
+  },
+  {
+    band: '10 m',
+    range: '28.000 – 29.700 MHz',
+    tech: '28.000 – 28.500 · 200 W',
+    general: 'Full band · 1,500 W',
+    extra: 'Full band · 1,500 W',
+  },
+  { band: '6 m', range: '50.000 – 54.000 MHz', tech: 'All modes', general: 'All modes', extra: 'All modes' },
+  {
+    band: '2 m',
+    range: '144.000 – 148.000 MHz',
+    tech: 'All modes',
+    general: 'All modes',
+    extra: 'All modes',
+  },
+  {
+    band: '1.25 m',
+    range: '222.000 – 225.000 MHz',
+    tech: 'All modes',
+    general: 'All modes',
+    extra: 'All modes',
+  },
+  {
+    band: '70 cm',
+    range: '420.000 – 450.000 MHz',
+    tech: 'All modes',
+    general: 'All modes',
+    extra: 'All modes',
+  },
+  {
+    band: '33 cm',
+    range: '902.000 – 928.000 MHz',
+    tech: 'All modes',
+    general: 'All modes',
+    extra: 'All modes',
+  },
+  {
+    band: '23 cm',
+    range: '1240.000 – 1300.000 MHz',
+    tech: 'All modes',
+    general: 'All modes',
+    extra: 'All modes',
+  },
+]
+
+/* ---------- 各频段直答段落（ham radio bands 逐段直答） ----------
+ * 与 ARRL_BAND_TABLE 同口径，页面按序渲染为「一段一答」。
+ */
+export interface BandAnswer {
+  band: string
+  range: string
+  answer: string
+}
+
+export const BAND_ANSWERS: BandAnswer[] = [
+  {
+    band: '160 meters',
+    range: '1.800 – 2.000 MHz',
+    answer:
+      'The 160 meter band is "topband" — the lowest amateur HF slice, a nighttime band for regional and DX work. Extras run all modes, Generals keep to CW, Technicians sit this one out.',
+  },
+  {
+    band: '80/75 meters',
+    range: '3.500 – 4.000 MHz',
+    answer:
+      'The 80/75 meter band is the local nighttime workhorse. Technicians hold 3.525–3.600 MHz for CW and data at 200 W, Generals take phone up to 3.8 MHz, and Extras hold the top edge to 4.0 MHz.',
+  },
+  {
+    band: '60 meters',
+    range: '5.3305 – 5.4035 MHz',
+    answer:
+      'The 60 meter band is five fixed channels, not a sweep band — every license class, USB (plus CW and data on channel center) at 100 W ERP. Listen first; you share it with government users.',
+  },
+  {
+    band: '40 meters',
+    range: '7.000 – 7.300 MHz',
+    answer:
+      'The 40 meter band runs around the clock — regional by day, worldwide by night. Technicians hold 7.025–7.125 MHz for CW and data; General and up take CW, data and phone through 7.3 MHz.',
+  },
+  {
+    band: '30 meters',
+    range: '10.100 – 10.150 MHz',
+    answer:
+      'The 30 meter band is a narrow CW, RTTY and data slice for General and up — no voice, 200 W cap. Quiet and efficient, it is a favorite for FT8 and low-power DX.',
+  },
+  {
+    band: '20 meters',
+    range: '14.000 – 14.350 MHz',
+    answer:
+      'The 20 meter band is the worldwide HF workhorse — open day and night. Technicians hold 14.025–14.150 MHz for CW and data; General and up take phone in the upper half.',
+  },
+  {
+    band: '17 meters',
+    range: '18.068 – 18.168 MHz',
+    answer:
+      'The 17 meter band is a WARC band — all modes for General and up, closed to Technician. Sunspot-friendly and less crowded than 20 meters.',
+  },
+  {
+    band: '15 meters',
+    range: '21.000 – 21.450 MHz',
+    answer:
+      'The 15 meter band is the daytime DX band. Technicians hold 21.025–21.200 MHz for CW and data; General and up take phone above 21.2 MHz.',
+  },
+  {
+    band: '12 meters',
+    range: '24.890 – 24.990 MHz',
+    answer:
+      'The 12 meter band is the other WARC slice — a 100 kHz window for General and up, all modes, that opens wide when the sunspot cycle peaks.',
+  },
+  {
+    band: '10 meters',
+    range: '28.000 – 29.700 MHz',
+    answer:
+      'The 10 meter band is the Technician gateway to HF: 28.000–28.500 MHz at 200 W, including SSB voice on 28.300–28.500. When 10 opens, that window reaches the world — General and up get the full band.',
+  },
+  {
+    band: '6 meters',
+    range: '50.000 – 54.000 MHz',
+    answer:
+      'The 6 meter band is the "magic band" — every class, every mode. Most days it acts local; in summer sporadic-E openings it turns into a DX highway.',
+  },
+  {
+    band: '2 meters',
+    range: '144.000 – 148.000 MHz',
+    answer:
+      'The 2 meter band is where most hams live day to day — repeaters, simplex and nets, every class, all modes. The 146.520 MHz calling frequency is the default first stop.',
+  },
+  {
+    band: '1.25 meters',
+    range: '222.000 – 225.000 MHz',
+    answer:
+      'The 1.25 meter band sits between 2 m and 70 cm — every class, all modes, popular for repeaters and weak-signal work where gear is scarcer.',
+  },
+  {
+    band: '70 centimeters',
+    range: '420.000 – 450.000 MHz',
+    answer:
+      'The 70 centimeter band is the wide UHF workhorse — every class, all modes, packed with repeaters (inputs +5.0 MHz above outputs) plus ATV and weak-signal corners.',
+  },
+  {
+    band: '33 centimeters',
+    range: '902.000 – 928.000 MHz',
+    answer:
+      'The 33 centimeter band is open to every class — experimental UHF territory shared with ISM devices.',
+  },
+  {
+    band: '23 centimeters',
+    range: '1240.000 – 1300.000 MHz',
+    answer:
+      'The 23 centimeter band tops the amateur allocation — every class, all modes, popular for ATV, satellites and microwave experimenting.',
+  },
+]
+
+/* ---------- 页尾 FAQ（JSON-LD 单源：faqJsonLd 直接取本数据，不手抄） ----------
+ * href/hrefLabel 仅渲染态补充内链（指向 /study/* 指南页），不进 JSON-LD 文本。
+ */
+export interface BandFaq {
+  q: string
+  a: string
+  href?: string
+  hrefLabel?: string
+}
+
+export const BAND_FAQS: BandFaq[] = [
+  {
+    q: 'Which ham band is best?',
+    a: 'There is no single best band. 2 meters is best for local repeaters and everyday chat, 20 meters is the workhorse for worldwide HF, and 10 meters turns into a DX band whenever the sun cooperates. Most hams settle on two or three favorites — the band deep dives below cover each one.',
+  },
+  {
+    q: 'What frequencies can a Technician use?',
+    a: 'Technicians get every band from 6 meters up — 6 m, 2 m, 1.25 m, 70 cm, 33 cm and 23 cm, all modes — plus 28.000–28.500 MHz on 10 m including SSB voice, CW and data windows on 80, 40, 20 and 15 meters, and the five 60 m channels at 100 W ERP.',
+  },
+  {
+    q: 'What is the difference between the band plan and my license privileges?',
+    a: 'Your license privileges are law: the FCC Part 97 allocations that say which frequencies each class may transmit on. The band plan is a voluntary map of customs inside those allocations — where modes and activities traditionally live. You must stay inside your privileges; the band plan keeps the bands orderly.',
+  },
+  {
+    q: 'Which band should a new ham start on?',
+    a: '2 meters. A handheld on the 146.520 MHz national calling frequency reaches local repeaters and simplex from day one — no HF antenna farm required.',
+  },
+  {
+    q: 'Do higher license classes unlock every band?',
+    a: 'General unlocks the HF phone bands — most of 80, 40, 20, 15, 17, 12 and 30 meters. Extra adds the top CW slivers, including most of 160 meters and the lowest band edges. Every class already holds 6 m and everything above it.',
+  },
+  {
+    q: 'Do I need a license to transmit on these ham radio bands?',
+    a: 'Yes — transmitting on any US amateur band requires a license. The Technician exam is the entry point, and each higher class opens more of the chart above.',
+    href: '/study/ham-radio-license-test/',
+    hrefLabel: 'Related: ham radio license test guide',
+  },
+  {
+    q: 'How do I get access to more of the chart?',
+    a: 'Pass the next license level. Technician unlocks everything from 6 m up plus the HF CW windows, General opens the HF phone bands, and Extra clears the rest — most operators start with Technician and upgrade.',
+    href: '/study/how-to-get-a-ham-radio-license/',
+    hrefLabel: 'Related: how to get a ham radio license',
+  },
+]
