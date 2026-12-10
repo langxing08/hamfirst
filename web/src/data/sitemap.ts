@@ -72,6 +72,7 @@ export const SITEMAP_GROUPS: SitemapGroup[] = [
     title: 'Learn',
     items: [
       { href: '/study/how-to-get-a-ham-radio-license/', label: 'How to get a ham radio license' },
+      { href: '/study/ham-radio-license-test/', label: 'Ham radio license test' },
       { href: '/study/ham-radio-license-cost/', label: 'License cost breakdown' },
       { href: '/study/ham-radio-exam-day/', label: 'Exam day: what to expect' },
       { href: '/study/technician-vs-general-license/', label: 'Technician vs. General' },
