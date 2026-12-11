@@ -170,6 +170,10 @@ export function MorseHub() {
             Convert text ⇄ Morse instantly{' '}
             <span className="tool-foot-link__label">Morse Code Translator →</span>
           </Link>
+          <Link to="/study/ham-radio-hobby/" className="tool-foot-link">
+            Brand new to radio? Start at the very beginning{' '}
+            <span className="tool-foot-link__label">Ham Radio Hobby Guide →</span>
+          </Link>
         </footer>
 
         <div className="hub-bottom-bar">
