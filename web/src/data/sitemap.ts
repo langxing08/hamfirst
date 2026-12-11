@@ -56,6 +56,7 @@ export const SITEMAP_GROUPS: SitemapGroup[] = [
       { href: '/morse-code/trainer/', label: 'CW trainer' },
       { href: '/morse-code/chart/', label: 'Morse code chart' },
       { href: '/morse-code/translator/', label: 'Morse code translator' },
+      { href: '/morse-code/radio/', label: 'Morse code radio' },
       { href: '/morse-code/abbreviations/', label: 'CW abbreviations & Q-codes' },
       { href: '/morse-code/alphabet/', label: 'Morse alphabet' },
       { href: '/phonetic-alphabet/', label: 'Phonetic alphabet' },
