@@ -41,9 +41,19 @@ const BAND_LINKS = [
     body: 'The exam that lights up this chart — process, fees for all three levels, and how to study.',
   },
   {
+    href: '/study/ham-radio-hobby/',
+    title: 'The Ham Radio Hobby',
+    body: 'Brand new to amateur radio? What it is, what hams do on the air, and how to start — in plain English.',
+  },
+  {
     href: '/study/how-to-get-a-ham-radio-license/',
     title: 'How to Get a Ham Radio License',
     body: 'Seven steps from FRN to first call sign — the plain-English starting point.',
+  },
+  {
+    href: '/morse-code/trainer/',
+    title: 'CW Trainer',
+    body: 'Random groups and timed sessions at your target WPM — build copy speed for the HF CW windows.',
   },
   {
     href: '/ham-radio/frequencies/2-meter/',

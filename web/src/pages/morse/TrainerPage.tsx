@@ -5,12 +5,40 @@ import { ChipGroup, SectionHead, TierBadge } from '../../components/ui/Tools'
 import { useImeInput } from '../../lib/ime'
 import { cw, MORSE } from '../../lib/cw'
 import { trackToolEvent } from '../../lib/analytics'
-import { useSEO } from '../../seo'
+import { faqJsonLd, useSEO } from '../../seo'
+import { JsonLd } from '../../components/JsonLd'
 
 type DrillMode = 'LETTERS' | 'WORDS' | 'QSO' | 'CUSTOM'
 
 const WORDS = ['CQ', 'DE', 'TNX', '73', 'RIG', 'WX', 'OM', 'YL']
 const QSO_PHRASES = ['CQ CQ CQ DE', 'QTH', 'RST 599', 'TU 73', 'SK']
+
+/**
+ * FAQ 单源（Trainer 页重对准 morse code practice）：可见 FAQ 区块与 FAQPage
+ * JSON-LD 共用此数组（经 seo.ts faqJsonLd() 派生），不手抄两份文案。
+ */
+const FAQS: { q: string; a: string }[] = [
+  {
+    q: 'How do I learn Morse code?',
+    a: 'Learn every character as a sound, not as dots and dashes on a chart. Drill the full alphabet in short daily sessions with a listen-and-answer trainer, then add words, QSO phrases and on-air copy as your reflexes build. The Learn Morse Code track lays out the whole path from first dit to solid copy.',
+  },
+  {
+    q: 'What is the best way to practice Morse code?',
+    a: 'Listen-and-answer drills: play a character at full speed, pick or write what you heard, and check yourself instantly — exactly how this trainer runs. Copying by ear from day one builds real receiving speed far faster than re-reading a code chart, and mixing letters with words and QSO phrases keeps practice honest.',
+  },
+  {
+    q: 'How long does it take to learn Morse code?',
+    a: 'With about 15 minutes of daily morse code practice, most learners recognize every letter within a few weeks and copy plain-language words within a few months. Steady short sessions beat long cramming, and speed keeps climbing for years after that.',
+  },
+  {
+    q: 'What WPM should I start morse code practice at?',
+    a: 'Around 12–15 WPM character speed with Farnsworth spacing on. Each letter plays at full speed so you learn its true sound, while the stretched pauses leave you time to think. Drop the pause as your reflexes catch up, then raise the character speed.',
+  },
+  {
+    q: 'Is this morse code trainer free?',
+    a: 'Yes. Single letters, words, QSO phrases and custom strings all run free on this page, including the speed and Farnsworth controls — no account or download needed to start your first drill.',
+  },
+]
 
 /** 相近码混淆项组：正确答案 + 3 个近码 */
 const CONFUSABLES: Record<string, string[]> = {
@@ -50,7 +78,12 @@ interface HistoryRow {
 }
 
 export function TrainerPage() {
-  useSEO('/morse-code/trainer/')
+  // 重对准「morse code practice」：覆盖 SEO_ROUTES 默认 title/description（本页文案唯一出处）
+  useSEO('/morse-code/trainer/', {
+    title: 'Morse Code Practice — Free Online CW Trainer | HamFirst',
+    description:
+      'Morse code practice that builds real copy speed — hear a character, pick what you heard, know instantly. Free online trainer with Farnsworth spacing, 5–25 WPM.',
+  })
   const [mode, setMode] = useState<DrillMode>('LETTERS')
   const [wpm, setWpm] = useState(12)
   const [farnsworth, setFarnsworth] = useState(true)
@@ -118,9 +151,11 @@ export function TrainerPage() {
       <div className="page page--tool">
         <header className="tool-hero">
           <p className="eyebrow-tag mono">MORSE CODE</p>
-          <h1 className="tool-h1">Morse Code Trainer</h1>
+          <h1 className="tool-h1">Morse Code Practice</h1>
           <p className="tool-sub">
-            Hear a character, pick what you heard, know instantly. Your first drill starts right here.
+            The best free morse code practice is a listen-and-answer trainer: hear a character, pick what
+            you heard, know instantly. This page is that trainer — free online drills for single letters,
+            words and QSO phrases, 5–25 WPM with Farnsworth spacing. Your first drill starts right here.
           </p>
         </header>
 
@@ -283,8 +318,24 @@ export function TrainerPage() {
           </div>
         </div>
 
+        <SectionHead title="MORSE CODE PRACTICE FAQ" />
+        <div className="card">
+          <div className="card__pad">
+            {FAQS.map((f) => (
+              <div key={f.q}>
+                <h3 className="drill-q">{f.q}</h3>
+                <p className="farns-note">{f.a}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <JsonLd id="trainer-faq" data={faqJsonLd([{ items: FAQS }])} />
+
         <SectionHead title="KEEP GOING" />
         <footer className="tool-foot-links">
+          <Link to="/morse-code/learn/" className="tool-foot-link">
+            New to the characters? <span className="tool-foot-link__label">Learn Morse Code Step by Step →</span>
+          </Link>
           <Link to="/morse-code/chart/" className="tool-foot-link">
             Need the chart beside you? <span className="tool-foot-link__label">Open the Morse Code Chart →</span>
           </Link>

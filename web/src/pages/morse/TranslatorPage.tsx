@@ -628,6 +628,10 @@ export function TranslatorPage() {
             From tools to a callsign{' '}
             <span className="tool-foot-link__label">How to Get a Ham Radio License →</span>
           </Link>
+          <Link to="/study/ham-radio-hobby/" className="tool-foot-link">
+            Curious what the hobby is? Start at the beginning{' '}
+            <span className="tool-foot-link__label">Ham Radio Hobby Guide →</span>
+          </Link>
         </footer>
       </div>
     </Layout>

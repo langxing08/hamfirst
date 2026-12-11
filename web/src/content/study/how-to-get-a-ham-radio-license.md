@@ -8,7 +8,7 @@ description: "Every step from zero to licensed ham operator: picking a license l
 
 Getting a ham radio license in the United States is cheaper and faster than most people expect. You do not need to learn Morse code (that requirement died in 2007), you do not need an engineering background, and the whole process — first study session to FCC call sign — routinely takes people two to six weeks. The hard part is not the exam. It is figuring out the steps, because three different systems are involved: the FCC's registration system, volunteer exam teams, and the question pool itself.
 
-This page walks through all of it in order, with the cost and time commitment at every step.
+This page walks through all of it in order, with the cost and time commitment at every step. Completely new to the hobby and still deciding whether it is for you? The [ham radio hobby guide](/study/ham-radio-hobby/) covers what amateur radio is, what it costs, and what your first weeks on the air look like.
 
 ## The whole path at a glance
 
