@@ -64,7 +64,7 @@ if (process.env.PRERENDER_SSR_ONLY) {
 // 构建期 localStorage 桩：让「首访空态」与浏览器一致，也避免 Node ≥22 内置 localStorage 的实验性告警。
 // 页面里的读取都包了 try/catch，桩只是把行为钉死为空存储。
 const store = new Map()
-globalThis.localStorage = {
+const localStorageStub = {
   getItem: (k) => (store.has(k) ? store.get(k) : null),
   setItem: (k, v) => void store.set(k, String(v)),
   removeItem: (k) => void store.delete(k),
@@ -73,6 +73,24 @@ globalThis.localStorage = {
   get length() {
     return store.size
   },
+}
+// Node ≥22 起 webstorage 内置：globalThis.localStorage 可能是只有 getter 的访问器，
+// .mjs（严格模式）下直接赋值会抛 TypeError，让本步骤 exit 1、npm run build 整体失败
+// （tsc/vite 均已过、prerender 退出 1 的 change_build_failed 即此类崩溃）。
+// 于是先试普通赋值；抛错改用 defineProperty 覆盖；仍不行就保留环境自带实现——
+// 页面对存储的读取都包了 try/catch，「首访=空存储」口径不受影响，只是装桩不再炸构建。
+try {
+  globalThis.localStorage = localStorageStub
+} catch {
+  try {
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: localStorageStub,
+      configurable: true,
+      writable: true,
+    })
+  } catch {
+    /* 保留环境自带 localStorage：SSR 语义不变 */
+  }
 }
 
 const { renderRoute, renderHeadTags } = await import(pathToFileURL(join(ssrOut, 'entry.js')).href)

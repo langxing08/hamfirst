@@ -2,6 +2,24 @@ import { useEffect } from 'react'
 import siteConfig from '../../lib/site-config.json'
 
 /**
+ * 设置文件的类型兜底：web/tsconfig.json（锁定配置，不在本卡范围）未开 resolveJsonModule，
+ * 这里用环境声明兜住仓内唯一一条 JSON 导入的形状。真实 JSON 文件可解析时 TS 仍按文件
+ * 解析优先、本声明不生效；仅当按设置解析不到时兜底——纯类型层，零运行时影响。
+ */
+declare module '*.json' {
+  const value: {
+    analyticsTags: {
+      ga4?: string
+      clarity?: string
+      cloudflare?: string
+      gtm?: string
+      plausible?: { src?: string; domain?: string }
+    }
+  }
+  export default value
+}
+
+/**
  * AnalyticsTags · 站点测量标签装载器（2026-12 增长线，契约 step 1）
  * ------------------------------------------------------------
  * 职责唯一：把站点自己的设置文件（web/src/lib/site-config.json 的 analyticsTags）
@@ -36,7 +54,7 @@ function resolveProductionBuild(env: EnvBag | undefined): boolean {
   return env?.PROD === true && env?.MODE !== 'preview'
 }
 
-const PRODUCTION_BUILD = resolveProductionBuild((import.meta as unknown as { env?: EnvBag }).env)
+const PRODUCTION_BUILD = resolveProductionBuild((import.meta.env ?? {}) as EnvBag)
 
 export function AnalyticsTags() {
   useEffect(() => {
