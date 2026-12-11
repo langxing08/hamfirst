@@ -325,6 +325,12 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
   },
   // —— /study/* 内容页（R12.4；H1/正文以 content/study frontmatter 为真源，
   //    此处 title/description 是 ≤60/≤160 的 SEO 收口版，超长者由 frontmatter 压缩而来）——
+  '/study/ham-radio-hobby/': {
+    title: "Ham Radio Hobby: A Beginner's Guide (2026) | HamFirst",
+    description:
+      "New to the ham radio hobby? Amateur radio is licensed two-way radio — chat locally, reach the world on HF, bounce signals off satellites. Here's how to start.",
+    crumbs: [HOME, CR_STUDY, { name: 'Ham Radio Hobby', path: '/study/ham-radio-hobby/' }],
+  },
   '/study/how-to-get-a-ham-radio-license/': {
     title: 'How to Get a Ham Radio License: 7 Steps (2026) | HamFirst',
     description:
