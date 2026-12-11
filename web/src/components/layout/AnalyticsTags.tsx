@@ -1,22 +1,18 @@
 import { useEffect } from 'react'
-import siteConfig from '../../lib/site-config.json'
+// 设置文件装入方式：web/tsconfig.json（锁定配置，不在本卡范围）未开 resolveJsonModule，
+// 而 *.json 的环境声明只能放 .d.ts —— .tsx 模块文件里 declare module 通配符会被当作
+// 非法模块增补（上一版在此报 TS2664，tsc --noEmit 即挂）。故改按 Vite 的 ?raw 后缀导入：
+// 构建期内联为字符串（类型由 vite/client 的 *?raw 声明提供），运行时 JSON.parse——
+// id 唯一真源仍是 web/src/lib/site-config.json，本组件零硬编码、不为 id 读环境变量。
+import siteConfigRaw from '../../lib/site-config.json?raw'
 
-/**
- * 设置文件的类型兜底：web/tsconfig.json（锁定配置，不在本卡范围）未开 resolveJsonModule，
- * 这里用环境声明兜住仓内唯一一条 JSON 导入的形状。真实 JSON 文件可解析时 TS 仍按文件
- * 解析优先、本声明不生效；仅当按设置解析不到时兜底——纯类型层，零运行时影响。
- */
-declare module '*.json' {
-  const value: {
-    analyticsTags: {
-      ga4?: string
-      clarity?: string
-      cloudflare?: string
-      gtm?: string
-      plausible?: { src?: string; domain?: string }
-    }
-  }
-  export default value
+/** 设置文件形状（本地类型，随 JSON 真源同步维护） */
+interface SiteConfigTags {
+  ga4?: string
+  clarity?: string
+  cloudflare?: string
+  gtm?: string
+  plausible?: { src?: string; domain?: string }
 }
 
 /**
@@ -64,7 +60,8 @@ export function AnalyticsTags() {
       if (w.__hfAnalyticsTagsLoaded) return // SPA 路由重挂 Layout：一次页面加载只装载一次
       w.__hfAnalyticsTagsLoaded = true
 
-      const tags = siteConfig.analyticsTags
+      const config = JSON.parse(siteConfigRaw) as { analyticsTags?: SiteConfigTags }
+      const tags: SiteConfigTags = config.analyticsTags ?? {}
       const head = document.head
 
       const appendScript = (src: string, attrs: Record<string, string> = {}): void => {
