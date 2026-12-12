@@ -206,6 +206,12 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
       'Every letter and number in Morse code with dit-dah patterns, sized for quick scans between practice runs.',
     crumbs: [HOME, CR_MORSE, { name: 'Alphabet', path: '/morse-code/alphabet/' }],
   },
+  '/morse-code/radio/': {
+    title: 'Morse Code Radio — CW on the Ham Bands | HamFirst',
+    description:
+      'Morse code radio explained — how CW is sent and copied by ear, which ham bands carry it, and how beginners start, with free ear training built in.',
+    crumbs: [HOME, CR_MORSE, { name: 'Radio', path: '/morse-code/radio/' }],
+  },
   // —— 其他工具 ——
   '/phonetic-alphabet/': {
     title: 'NATO Phonetic Alphabet for Ham Radio | HamFirst',

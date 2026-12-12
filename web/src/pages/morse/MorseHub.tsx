@@ -20,6 +20,13 @@ const LEARN = [
     body: 'A plain-English path from dits and dahs to your first contact.',
     cta: 'Read the guide',
   },
+  {
+    href: '/morse-code/radio/',
+    eyebrow: 'RADIO',
+    title: 'Morse Code Radio',
+    body: 'How Morse is sent and received on the air — which bands carry CW, and how to make your first radio contact.',
+    cta: 'Open the guide',
+  },
 ]
 
 const REFERENCE = [
