@@ -23,6 +23,7 @@ import { TranslatorPage } from './pages/morse/TranslatorPage'
 import { AbbreviationsPage } from './pages/morse/AbbreviationsPage'
 import { AlphabetIndexPage } from './pages/morse/AlphabetIndexPage'
 import { LearnPage } from './pages/morse/LearnPage'
+import { RadioPage } from './pages/morse/RadioPage'
 import { PhoneticAlphabetPage } from './pages/PhoneticAlphabetPage'
 import { PropagationPage } from './pages/PropagationPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -84,6 +85,7 @@ export const routes: RouteObject[] = [
   { path: '/morse-code/translator/', element: <TranslatorPage /> },
   { path: '/morse-code/abbreviations/', element: <AbbreviationsPage /> },
   { path: '/morse-code/alphabet/', element: <AlphabetIndexPage /> },
+  { path: '/morse-code/radio/', element: <RadioPage /> },
   // —— 其他工具 ——
   { path: '/phonetic-alphabet/', element: <PhoneticAlphabetPage /> },
   { path: '/propagation/', element: <PropagationPage /> },
