@@ -12,7 +12,7 @@ This guide answers the three questions every newcomer has, in order: what a ham 
 
 ## What is a ham radio, exactly?
 
-"Ham radio" is the nickname for **amateur radio**, a radio service regulated in the US by the FCC under Part 97. The word "amateur" means non-commercial: no business use, no broadcasting to an audience — just person-to-person communication, experimentation, and public service. A ham radio itself is any transmitter-receiver built or approved for those amateur bands, from a $50 handheld the size of a walkie-talkie to a basement full ofhf gear.
+"Ham radio" is the nickname for **amateur radio**, a radio service regulated in the US by the FCC under Part 97. The word "amateur" means non-commercial: no business use, no broadcasting to an audience — just person-to-person communication, experimentation, and public service. A ham radio itself is any transmitter-receiver built or approved for those amateur bands, from a $50 handheld the size of a walkie-talkie to a basement full of HF gear.
 
 Three things separate a ham radio from every other radio you own:
 
