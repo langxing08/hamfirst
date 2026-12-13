@@ -159,7 +159,7 @@ export function TrainerPage() {
           </p>
         </header>
 
-        <div className="trainer-grid">
+        <div className="trainer-grid" id="trainer">
           <div className="trainer-main">
             <div className="card card--topbar">
               <div className="card__pad">
@@ -317,6 +317,99 @@ export function TrainerPage() {
             </div>
           </div>
         </div>
+
+        <SectionHead title="HOW TO PRACTICE MORSE CODE" />
+        <section className="card">
+          <div className="card__pad">
+            <h2>How to fit morse code practice into 15 minutes a day</h2>
+            <p className="farns-note">
+              A daily 15-minute block beats an occasional hour. Split it: five minutes reviewing characters you
+              already know at full speed, five minutes on the one or two new characters you&rsquo;re adding, and
+              five minutes copying words or QSO phrases. Run the whole block in the trainer on this page with
+              Farnsworth spacing on, and protect the streak — the consolidation happens between sessions, not
+              during them.
+            </p>
+          </div>
+        </section>
+        <section className="card">
+          <div className="card__pad">
+            <h2>Character speed and Farnsworth spacing: how to pair them</h2>
+            <p className="farns-note">
+              Set character speed to 12–15 WPM and leave Farnsworth spacing on. Every letter then plays at its
+              true rhythm while the stretched pauses leave you time to think. Once your accuracy climbs past
+              90%, shrink the pause first; raise the character speed only after normal spacing feels
+              comfortable. The WPM slider and Farnsworth switch beside the drill control exactly these two
+              numbers.
+            </p>
+          </div>
+        </section>
+        <section className="card">
+          <div className="card__pad">
+            <h2>The order that works: single characters, then words, then QSO phrases</h2>
+            <p className="farns-note">
+              Drill in three stages. First, single characters in confusable clusters — H/S/U/V, B/D, K/M — until
+              each is an instant reflex. Second, short words like CQ, TNX and RIG, where letters run together
+              and you learn to hear shapes instead of spellings. Third, QSO phrases — &ldquo;CQ CQ CQ DE&rdquo;,
+              RST 599, TU 73 — the actual building blocks of a contact. Switch between the SINGLE LETTERS, WORDS
+              and QSO PHRASES modes at the top of this page as you advance.
+            </p>
+          </div>
+        </section>
+        <section className="card">
+          <div className="card__pad">
+            <h2>Head copy: morse code listening practice without pen and paper</h2>
+            <p className="farns-note">
+              Resist writing. Copying by hand caps your speed at whatever you can scribble and keeps you
+              translating letter by letter. Head copy — hearing a character or word and knowing it instantly,
+              no pencil — is the skill that scales. The listen-and-answer drills here are morse code listening
+              practice in exactly that form: hear it, pick what you heard, get instant feedback, and nothing
+              ever leaves your head.
+            </p>
+          </div>
+        </section>
+        <section className="card">
+          <div className="card__pad">
+            <h2>Stuck? Common mistakes and how to fix them</h2>
+            <p className="farns-note">
+              Four habits stall most learners: counting dots and dashes instead of hearing the rhythm (drill at
+              full character speed until each sound is one shape); peeking at the chart mid-drill (hide it);
+              adding new letters before the old ones are at 90% (stay one extra week); and practicing
+              slowed-down characters (use Farnsworth spacing instead). Hit a plateau for days? That&rsquo;s
+              normal — keep the daily morse practice going and accuracy jumps on its own.
+            </p>
+          </div>
+        </section>
+        <section className="card">
+          <div className="card__pad">
+            <h2>How good is good enough for on-air and the exam?</h2>
+            <p className="farns-note">
+              Give yourself a morse code practice test: run a five-minute session of mixed words and QSO phrases
+              at your target speed. If you&rsquo;re above 90% correct and the misses are near-misses rather than
+              blanks, you&rsquo;re ready to copy real signals on the air. US license exams have no Morse
+              requirement anymore — but the skill is what makes CW contacts fun, so most operators keep an
+              occasional practice test as a benchmark long after licensing.
+            </p>
+          </div>
+        </section>
+        <section className="card">
+          <div className="card__pad">
+            <h2>Set this week&rsquo;s goal with the trainer on this page</h2>
+            <p className="farns-note">
+              Pick one measurable goal for the week — 15 minutes of morse code practice online every day, five
+              sessions at 15 WPM character speed, or your first full QSO phrase copied without a miss. The
+              trainer is right at the top of this page: single characters, words and QSO phrases by ear, with
+              the WPM and Farnsworth controls beside your session score. Practice small, watch the numbers, and
+              raise the target only when the current one feels easy.
+            </p>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => document.getElementById('trainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              ↑ Open the trainer — start this week&rsquo;s drill
+            </button>
+          </div>
+        </section>
 
         <SectionHead title="MORSE CODE PRACTICE FAQ" />
         <div className="card">
