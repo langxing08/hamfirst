@@ -12,6 +12,11 @@
  * - 渲染器为受控子集（h2/h3/段落/有序无序列表/表格/加粗/斜体/内部链接），
  *   源文本全部先 HTML 转义，占位符经 ⟦…⟧ 标记二次注入，无注入面。
  */
+/**
+ * 新增文章登记：在本目录放入 ./*.md（frontmatter 的 slug 字段即路由）即完成登记，
+ * 下方 import.meta.glob 自动装载并进 STUDY_DOCS，无需逐条手写清单。
+ * 例：what-is-a-ham-radio.md → /study/what-is-a-ham-radio/。
+ */
 export interface StudyFaqItem {
   q: string
   a: string
