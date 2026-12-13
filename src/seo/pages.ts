@@ -83,14 +83,33 @@ async function spaShell(request: Request, env: Env, status: 200 | 404): Promise<
 }
 
 /**
- * 经 ASSETS 绑定取回的响应不再套 public/_headers（仅资产层直出生效）→ 在此补齐 _headers /* 的两条安全头，契约不变。
+ * 生产 CSP（Change「统计标签补装到正式站」）：此前站点页面无 Content-Security-Policy（只带
+ * nosniff/HSTS/X-Robots-Tag）。仅放行五家统计标签（GA4/Clarity/GTM/Cloudflare/Plausible，
+ * id 真源 = web/src/lib/site-config.json 的 analyticsTags）及其上报端点；不设 default-src 等
+ * 收紧指令——图片/样式/字体/iframe/表单行为一律不变，整页跳转（OAuth 登录等）不受 CSP 约束。
+ *   script-src  'self'（站点自身打包脚本）+ 'unsafe-inline'（预渲染 head 内联照旧）
+ *               + googletagmanager.com（GA4 gtag.js / GTM gtm.js）、clarity.ms、
+ *                 static.cloudflareinsights.com（beacon）、plausible.shipsolo.io（script.js）
+ *   connect-src 'self'（同源 /api/*）+ region1.google-analytics.com、*.clarity.ms、
+ *                 cloudflareinsights.com、plausible.shipsolo.io/api/event
+ * 除上述 vendor 端点外本策略不含其他 URL。
+ */
+const PAGE_CSP = [
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms https://static.cloudflareinsights.com https://plausible.shipsolo.io",
+  "connect-src 'self' https://region1.google-analytics.com https://*.clarity.ms https://cloudflareinsights.com https://plausible.shipsolo.io/api/event"
+].join("; ");
+
+/**
+ * 经 ASSETS 绑定取回的响应不再套 public/_headers（仅资产层直出生效）→ 在此补齐 _headers /* 的安全头（nosniff / HSTS / 生产 CSP），契约不变。
  * noindex 仅 404 壳需要（R17.1）；200 壳/预渲染页的头与资产层直出保持一致。
+ * CSP 覆盖经本函数出站的全部页面响应：预渲染 200 / SPA 壳 200 / 404 壳 / 斜杠规范化 307；301（www→apex、旧路由）为纯跳转，不带 CSP。
  */
 function withAssetHeaders(res: Response, status: number, robots: string | null): Response {
   const headers = new Headers(res.headers);
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   if (robots) headers.set("X-Robots-Tag", robots);
+  headers.set("Content-Security-Policy", PAGE_CSP);
   return new Response(res.body, { status, headers });
 }
 
