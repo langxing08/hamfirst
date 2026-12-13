@@ -337,6 +337,12 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
       "New to the ham radio hobby? Amateur radio is licensed two-way radio — chat locally, reach the world on HF, bounce signals off satellites. Here's how to start.",
     crumbs: [HOME, CR_STUDY, { name: 'Ham Radio Hobby', path: '/study/ham-radio-hobby/' }],
   },
+  '/study/what-is-a-ham-radio/': {
+    title: "What Is a Ham Radio? The Beginner's Answer | HamFirst",
+    description:
+      'What a ham radio actually is, what licensed operators do with it, and whether the license is worth it — the plain-English answer to what is a ham radio.',
+    crumbs: [HOME, CR_STUDY, { name: 'What Is a Ham Radio?', path: '/study/what-is-a-ham-radio/' }],
+  },
   '/study/how-to-get-a-ham-radio-license/': {
     title: 'How to Get a Ham Radio License: 7 Steps (2026) | HamFirst',
     description:
