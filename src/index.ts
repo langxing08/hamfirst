@@ -12,7 +12,7 @@ import { handleCheckout, handleMockCheckoutPage, handleMockCheckoutConfirm, hand
 import { handleCancel } from "./billing/cancel";
 import { handlePayPalWebhook, handleRefundQuote } from "./billing/paypal";
 import { handleWaffoWebhook } from "./billing/waffo-pancake";
-import { handleSiteEvent } from "./events";
+import { handleSiteEvent, handleSiteSettings } from "./events";
 import { handleWaitlist } from "./waitlist";
 import { handleTools } from "./api/tools";
 import { handlePropagation } from "./api/propagation";
@@ -73,6 +73,12 @@ export default {
 
       // --- 站点事件（Events 契约）：浏览器遥测落 D1 shipsite_events；匿名端点由校验+频控兜住（见 src/events.ts） ---
       if (path === "/api/_site/events") return await handleSiteEvent(request, env);
+
+      // --- 站点设置（Change「统计装到正式站：clarity」）：GET /api/_site/settings 仅暴露 analyticsTags（公开只读，无会话/无 CSRF；实现见 src/events.ts） ---
+      if (path === "/api/_site/settings") {
+        if (request.method === "GET") return await handleSiteSettings(request, env);
+        return methodNotAllowed(["GET"]);
+      }
 
       // --- 工具簇（R8.4：calc/bands/morse/phonetics/abbreviations/propagation，全公开） ---
       if (path === "/api/propagation") return await handlePropagation(request, env);
