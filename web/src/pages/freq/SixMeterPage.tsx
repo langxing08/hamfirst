@@ -173,7 +173,7 @@ export function SixMeterPage() {
           <div className="card__pad">
             <p>
               Band privilege questions are on the Technician exam — and passing it is what makes the whole 50 – 54
-              MHz band yours. Drill the <Link to="/practice-exam/technician/">Technician practice questions</Link>{' '
+              MHz band yours. Drill the <Link to="/practice-exam/technician/">Technician practice questions</Link>{' '}
               — free to start, no sign-up needed.
             </p>
           </div>
