@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
-import { ChipGroup, SectionHead, GateFlow } from '../../components/ui/Tools'
+import { ChipGroup, SectionHead } from '../../components/ui/Tools'
 import {
   ARRL_BAND_TABLE,
   BAND_ANSWERS,
@@ -33,27 +33,80 @@ function widthPct(row: BandPlanRow, lo: number, hi: number): number {
   return ((hi - lo) / total) * 100
 }
 
-/* ---------- 深读内链：新指南页 + 各频段子页 + translator + technician exam ---------- */
+/* ---------- ② 各执照等级可用波段对照（口径与 ARRL_BAND_TABLE 一致） ---------- */
+const LICENSE_CLASS_TABLE = [
+  {
+    cls: 'Technician',
+    gets:
+      'All modes on 6 m, 2 m, 1.25 m, 70 cm, 33 cm and 23 cm — plus 28.000–28.500 MHz on 10 m including SSB voice, CW and data windows on 80, 40, 20 and 15 m, and the five 60 m channels at 100 W ERP.',
+    next: 'Pass General to open the HF phone bands.',
+  },
+  {
+    cls: 'General',
+    gets:
+      'Everything Technician holds, plus the HF phone bands — most of 80/75, 40, 20, 15, 17 and 12 m, the full 10 m, 30 m CW/RTTY/data, and most of 160 m.',
+    next: 'Pass Extra to clear the remaining slivers.',
+  },
+  {
+    cls: 'Extra',
+    gets:
+      'The full chart — every US amateur band and every segment, including 160 m and the lowest CW edges on the HF bands.',
+    next: 'You are at the top of the chart.',
+  },
+]
+
+/* ---------- ③ HF/VHF/UHF 三段怎么选 ---------- */
+const HF_VHF_UHF = [
+  {
+    seg: 'HF — 160 m to 10 m (1.8–29.7 MHz)',
+    text:
+      'Choose HF when you want to reach past the horizon: the ionosphere bends these signals back to Earth, so one radio can work another continent. The trade-offs are bigger antennas, more noise — and most HF phone needs General or Extra.',
+  },
+  {
+    seg: 'VHF — 6 m and 2 m (50–148 MHz)',
+    text:
+      'Choose VHF for everyday local and regional operating: repeaters, simplex and nets with small, cheap antennas and quiet channels. 6 m adds surprise long-haul openings when sporadic-E hits.',
+  },
+  {
+    seg: 'UHF — 1.25 m to 23 cm (222–1300 MHz)',
+    text:
+      'Choose UHF for short-range reliability: better penetration into buildings, dense repeater networks, satellites, ATV and experimenting — with the smallest antennas of all.',
+  },
+]
+
+/* ---------- ④ 各波段传播特点一句话（16 段全列） ---------- */
+const PROPAGATION_LINES = [
+  { band: '160 m', line: 'Night-only ground wave and short skip — best in winter, dead in daylight.' },
+  { band: '80/75 m', line: 'Regional by day, continental at night — summer thunderstorm static is the price.' },
+  { band: '60 m', line: 'Short F-layer skip for regional reach — five shared channels, listen first.' },
+  { band: '40 m', line: 'Runs around the clock: regional by day, worldwide after dark.' },
+  { band: '30 m', line: 'A quiet, narrow CW and data slice that stays open day and night.' },
+  { band: '20 m', line: 'The worldwide workhorse — open day and night through most of the solar cycle.' },
+  { band: '17 m', line: 'Like 20 m but sunspot-hungry — great DX whenever the cycle cooperates.' },
+  { band: '15 m', line: 'The daytime DX band — strong by day, usually silent at night.' },
+  { band: '12 m', line: 'A slim window that opens wide at solar-cycle peaks.' },
+  { band: '10 m', line: 'Sporadic-E in summer, F2 at solar maximum — otherwise a local daytime band.' },
+  { band: '6 m', line: 'The magic band: local most days, a DX highway during summer sporadic-E openings.' },
+  { band: '2 m', line: 'Line of sight plus repeaters — tropo, aurora and meteor scatter add the surprises.' },
+  { band: '1.25 m', line: 'Same line-of-sight character as 2 m with far less congestion.' },
+  { band: '70 cm', line: 'Short-range workhorse for repeaters, satellites and portable — walls barely slow it.' },
+  { band: '33 cm', line: 'Very short-range UHF shared with ISM gadgets — experimental territory.' },
+  { band: '23 cm', line: 'Line of sight, satellites and moonbounce — the top of the amateur allocation.' },
+]
+
+/* ---------- ⑤ 波段与频率有什么区别 ---------- */
+const BAND_VS_FREQUENCY = [
+  'A frequency is one exact spot on the dial — 14.074 MHz, say. A band is the whole named slice around it: 20 meters runs 14.000–14.350 MHz, and 14.074 lives inside it.',
+  'The meter names are wavelengths: wavelength in meters ≈ 300 ÷ frequency in MHz, so 14 MHz works out to roughly 20 meters. The nickname stuck; FCC rules only care about the frequency range.',
+  'Licenses attach to bands and segments, not to single frequencies — “Technicians hold 28.000–28.500 MHz” is a band statement. Band plans then divide each band into voluntary mode segments, which is exactly what the chart above shows.',
+]
+
+/* ---------- ⑦ 查完波段 CTA：分波段频率深查页 + 三级模考入口 ---------- */
 const BAND_LINKS = [
   {
-    href: '/study/ham-radio-license-test/',
-    title: 'Ham Radio License Test Guide',
-    body: 'The exam that lights up this chart — process, fees for all three levels, and how to study.',
-  },
-  {
-    href: '/study/ham-radio-hobby/',
-    title: 'The Ham Radio Hobby',
-    body: 'Brand new to amateur radio? What it is, what hams do on the air, and how to start — in plain English.',
-  },
-  {
-    href: '/study/how-to-get-a-ham-radio-license/',
-    title: 'How to Get a Ham Radio License',
-    body: 'Seven steps from FRN to first call sign — the plain-English starting point.',
-  },
-  {
-    href: '/morse-code/trainer/',
-    title: 'CW Trainer',
-    body: 'Random groups and timed sessions at your target WPM — build copy speed for the HF CW windows.',
+    href: '/ham-radio/frequencies/',
+    title: 'Frequencies Hub',
+    body: 'Type a frequency to see what is allowed there — or start from your mode and license.',
   },
   {
     href: '/ham-radio/frequencies/2-meter/',
@@ -81,14 +134,47 @@ const BAND_LINKS = [
     body: 'Five channelized USB channels at 100 W ERP — tune by channel.',
   },
   {
+    href: '/study/ham-radio-license-test/',
+    title: 'Ham Radio License Test Guide',
+    body: 'The exam that lights up this chart — process, fees for all three levels, and how to study.',
+  },
+  {
+    href: '/study/ham-radio-hobby/',
+    title: 'The Ham Radio Hobby',
+    body: 'Brand new to amateur radio? What it is, what hams do on the air, and how to start — in plain English.',
+  },
+  {
+    href: '/study/how-to-get-a-ham-radio-license/',
+    title: 'How to Get a Ham Radio License',
+    body: 'Seven steps from FRN to first call sign — the plain-English starting point.',
+  },
+  {
+    href: '/morse-code/trainer/',
+    title: 'CW Trainer',
+    body: 'Random groups and timed sessions at your target WPM — build copy speed for the HF CW windows.',
+  },
+  {
     href: '/morse-code/translator/',
     title: 'Morse Code Translator',
     body: 'Turn the HF CW windows into practice — text to Morse and back, with playback.',
   },
+]
+
+const EXAM_CARDS = [
   {
     href: '/practice-exam/technician/',
     title: 'Technician Practice Exam',
-    body: 'Band privileges are on the test — know them cold before exam day.',
+    body: '35 questions, 26 to pass — pass it and the whole 6 m-and-up half of the chart is yours.',
+  },
+  {
+    href: '/practice-exam/general/',
+    title: 'General Practice Exam',
+    body: 'Same FCC format, HF phone privileges on the line — 35 questions, 26 to pass.',
+  },
+  {
+    href: '/practice-exam/extra/',
+    title: 'Extra Practice Exam',
+    body: '50 questions, 37 to pass — the last step to every segment on the chart.',
   },
 ]
 
@@ -179,7 +265,7 @@ export function BandPlanPage() {
           </div>
         </div>
 
-        {/* ARRL 频段全表：波段范围 + license class 权限要点（数据真源 band-plan.ts） */}
+        {/* ① 全部业余波段范围与用途一览表：波段范围 + license class 权限要点（数据真源 band-plan.ts） */}
         <SectionHead title="THE FULL ARRL BAND TABLE — EVERY US AMATEUR BAND" />
         <div className="card card--topbar">
           <div className="card__pad">
@@ -213,7 +299,7 @@ export function BandPlanPage() {
           </div>
         </div>
 
-        {/* 各频段直答段落：一段一答，与上表同口径（数据真源 band-plan.ts BAND_ANSWERS） */}
+        {/* 一表一段：每个频段的用途直答（数据真源 band-plan.ts BAND_ANSWERS） */}
         <SectionHead title="HAM RADIO BANDS, ONE BY ONE" />
         <div className="card card--topbar">
           <div className="card__pad">
@@ -231,32 +317,71 @@ export function BandPlanPage() {
           </div>
         </div>
 
-        <div className="bp-print-row">
-          <GateFlow
-            label="Print this chart"
-            tier="BASIC"
-            eyebrow="PRINTABLE CHART"
-            title="Print takes Basic"
-            sentence="Basic prints the full band plan as a clean wall chart PDF — every segment, both feet and meters, US Letter and A4."
-            cta="Upgrade to Basic"
-            signin="Have Basic already? Sign in"
-          />
+        {/* ② 各执照等级可用波段对照 */}
+        <SectionHead title="LICENSE CLASS BY LICENSE CLASS — WHO CAN USE WHAT" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            <table className="spec-table">
+              <thead>
+                <tr>
+                  <th>LICENSE CLASS</th>
+                  <th>WHAT YOU GET</th>
+                  <th>NEXT STEP</th>
+                </tr>
+              </thead>
+              <tbody>
+                {LICENSE_CLASS_TABLE.map((r) => (
+                  <tr key={r.cls}>
+                    <td className="mono">{r.cls}</td>
+                    <td>{r.gets}</td>
+                    <td>{r.next}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="table-note mono">
+              Privileges summarized from FCC Part 97 — the chart above shows how the segments line up by class.
+            </p>
+          </div>
         </div>
 
-        {/* 深读内链：新指南页 + 各频段子页 + translator + technician exam */}
-        <SectionHead title="BAND DEEP DIVES & NEXT STEPS" />
-        <div className="deepdive-grid">
-          {BAND_LINKS.map((n) => (
-            <Link key={n.href} to={n.href} className="card deepdive-card card--topbar">
-              <div className="card__pad">
-                <h2 className="deepdive-card__title">{n.title}</h2>
-                <p className="deepdive-card__body">{n.body}</p>
-                <span className="deepdive-card__cta mono">Go →</span>
+        {/* ③ HF/VHF/UHF 三段怎么选 */}
+        <SectionHead title="HF, VHF OR UHF — HOW TO CHOOSE" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            {HF_VHF_UHF.map((s) => (
+              <div key={s.seg} className="bp-band-answer">
+                <h3 className="mono">{s.seg}</h3>
+                <p>{s.text}</p>
               </div>
-            </Link>
-          ))}
+            ))}
+          </div>
         </div>
 
+        {/* ④ 各波段传播特点一句话 */}
+        <SectionHead title="PROPAGATION AT A GLANCE — ONE LINE PER BAND" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            {PROPAGATION_LINES.map((p) => (
+              <div key={p.band} className="bp-band-answer">
+                <h3 className="mono">{p.band}</h3>
+                <p>{p.line}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ⑤ 波段与频率有什么区别 */}
+        <SectionHead title="BAND VS FREQUENCY — WHAT IS THE DIFFERENCE" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            {BAND_VS_FREQUENCY.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+        </div>
+
+        {/* ⑥ 常见问题 FAQ */}
         <SectionHead title="BAND PLAN FAQ" />
         <div className="bp-faq-grid">
           {BAND_FAQS.map((f) => (
@@ -275,6 +400,37 @@ export function BandPlanPage() {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd([{ items: BAND_FAQS }])) }}
         />
+
+        {/* ⑦ 查完波段 CTA：分波段频率深查页 + 三级模考入口（访客直接开练） */}
+        <SectionHead title="FOUND YOUR BAND? GO OPERATE IT" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            <p>
+              No account needed. Open the deep dive for the band you just found, then sit the practice exam for your
+              level and start drilling right away.
+            </p>
+          </div>
+        </div>
+        <div className="deepdive-grid">
+          {BAND_LINKS.map((n) => (
+            <Link key={n.href} to={n.href} className="card deepdive-card card--topbar">
+              <div className="card__pad">
+                <h2 className="deepdive-card__title">{n.title}</h2>
+                <p className="deepdive-card__body">{n.body}</p>
+                <span className="deepdive-card__cta mono">Go →</span>
+              </div>
+            </Link>
+          ))}
+          {EXAM_CARDS.map((e) => (
+            <Link key={e.href} to={e.href} className="card deepdive-card card--topbar">
+              <div className="card__pad">
+                <h2 className="deepdive-card__title">{e.title}</h2>
+                <p className="deepdive-card__body">{e.body}</p>
+                <span className="deepdive-card__cta mono">Start the exam →</span>
+              </div>
+            </Link>
+          ))}
+        </div>
 
         <SectionHead title="KEEP GOING" />
         <footer className="tool-foot-links">
