@@ -261,6 +261,10 @@ export function BandPlanPage() {
               {BAND_PLAN_NOTES.map((n) => (
                 <li key={n}>{n}</li>
               ))}
+              <li>
+                Deep dive: the <Link to="/ham-radio/frequencies/60-meter/">60 meter band</Link> — five
+                channels, 100 W ERP, USB only.
+              </li>
             </ul>
           </div>
         </div>
