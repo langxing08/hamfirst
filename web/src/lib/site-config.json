@@ -8,5 +8,12 @@
       "src": "https://plausible.shipsolo.io/js/script.js",
       "domain": "hamfirst.com"
     }
-  }
+  },
+  "routes": [
+    {
+      "path": "/morse-code/alphabet/",
+      "title": "Morse Code Alphabet: Letters, Numbers & Chart | HamFirst",
+      "description": "The Morse code alphabet on one chart: every letter and number with its dots and dashes, grouped so you can find and memorize each pattern fast."
+    }
+  ]
 }
