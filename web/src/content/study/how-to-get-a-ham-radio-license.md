@@ -34,7 +34,7 @@ The FCC issues three amateur license classes, and you have to earn them in order
 
 You cannot skip levels. But here is the detail that saves people weeks: **you can take more than one exam at the same session.** Pass the Technician exam in the morning slot, and most Volunteer Examiner teams will hand you the General exam next at no extra session fee (per VEC policy — confirm with your session). Aggressive candidates have walked in with nothing and left with all three licenses.
 
-If you are torn between starting at Technician or going straight for General, read {URL_TECH_VS_GENERAL} — the short version: start with Technician.
+If you are torn between starting at Technician or going straight for General, read {URL_TECH_VS_GENERAL} — the short version: start with Technician. If you want a taste of the rules side before you commit, the [T1 FCC rules guide](/study/technician/t1-rules/) covers the biggest subelement on the Technician exam.
 
 ## Step 2: Get your FRN
 
@@ -46,7 +46,7 @@ Getting one is free and takes about 20 minutes:
 2. Register as an individual. You will need your legal name and a US mailing address.
 3. Write down the 10-digit FRN it assigns you. Bring it to your exam.
 
-You register once and keep the FRN forever — renewals, upgrades, and license changes all hang off it. Do this before exam day; some sessions will turn you away without an FRN, and applying on-site is stressful.
+You register once and keep the FRN forever — renewals, upgrades, and license changes all hang off it. Do this before exam day; some sessions will turn you away without an FRN, and applying on-site is stressful. Our [exam day checklist](/study/ham-radio-exam-day/) walks through what to bring and how scoring works.
 
 ## Step 3: Study the question pool — the part that actually decides your timeline
 
