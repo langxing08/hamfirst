@@ -211,7 +211,8 @@ export function BandPlanPage() {
             windows and a 10 m voice slice — the full table below spells out each class. Working toward the ticket?
             The <Link to="/study/ham-radio-license-test/">ham radio license test guide</Link> covers all three exams.
             New to Morse? Try the <Link to="/morse-code/translator/">Morse code translator</Link> on the HF CW
-            windows.
+            windows — and the <Link to="/morse-code/radio/">morse code radio</Link> guide explains
+            how CW is sent and copied on the air.
           </p>
         </section>
 
