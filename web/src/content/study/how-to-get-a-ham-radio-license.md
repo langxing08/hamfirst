@@ -34,7 +34,7 @@ The FCC issues three amateur license classes, and you have to earn them in order
 
 You cannot skip levels. But here is the detail that saves people weeks: **you can take more than one exam at the same session.** Pass the Technician exam in the morning slot, and most Volunteer Examiner teams will hand you the General exam next at no extra session fee (per VEC policy — confirm with your session). Aggressive candidates have walked in with nothing and left with all three licenses.
 
-If you are torn between starting at Technician or going straight for General, read {URL_TECH_VS_GENERAL} — the short version: start with Technician. If you want a taste of the rules side before you commit, the [T1 FCC rules guide](/study/technician/t1-rules/) covers the biggest subelement on the Technician exam.
+If you are torn between starting at Technician or going straight for General, read our [technician vs general](/study/technician-vs-general-license/) comparison — the short version: start with Technician. If you want a taste of the rules side before you commit, the [T1 FCC rules guide](/study/technician/t1-rules/) covers the biggest subelement on the Technician exam.
 
 ## Step 2: Get your FRN
 

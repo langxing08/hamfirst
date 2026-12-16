@@ -19,7 +19,9 @@ export function HomePage() {
           Convert any text to dits and dahs in the{' '}
           <Link to="/morse-code/translator/">Morse code translator</Link>, and see exactly where
           your license lets you transmit on the{' '}
-          <Link to="/ham-radio/band-plan/">ham radio band plan</Link>.
+          <Link to="/ham-radio/band-plan/">ham radio band plan</Link>. Still choosing a first
+          license? The <Link to="/study/technician-vs-general-license/">technician vs general</Link>{' '}
+          comparison covers which to start with.
         </p>
       </section>
     </Layout>
