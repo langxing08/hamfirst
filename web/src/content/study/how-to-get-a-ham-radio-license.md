@@ -1,7 +1,7 @@
 ---
-title: "How to Get a Ham Radio License: The Complete 7-Step Path (2026)"
+title: "How to Get a Ham Radio License: 3 Steps + Free Practice (2026)"
 slug: "/study/how-to-get-a-ham-radio-license/"
-description: "Every step from zero to licensed ham operator: picking a license level, getting your FRN, studying, finding an exam session, passing, and getting your call sign — with real costs and timelines."
+description: "Get your ham radio license in three steps: pick your exam level, study the question pool, pass the FCC exam. Free technician, general and extra practice tests."
 ---
 
 # How to Get a Ham Radio License: The Complete 7-Step Path

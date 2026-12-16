@@ -344,9 +344,9 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
     crumbs: [HOME, CR_STUDY, { name: 'What Is a Ham Radio?', path: '/study/what-is-a-ham-radio/' }],
   },
   '/study/how-to-get-a-ham-radio-license/': {
-    title: 'How to Get a Ham Radio License: 7 Steps (2026) | HamFirst',
+    title: 'How to Get a Ham Radio License: 3 Steps + Free Practice (2026)',
     description:
-      'Every step from zero to licensed ham: picking a level, getting your FRN, studying, finding an exam session, passing, and getting your call sign.',
+      'Get your ham radio license in three steps: pick your exam level, study the question pool, pass the FCC exam. Free technician, general and extra practice tests.',
     crumbs: [HOME, CR_STUDY],
   },
   '/study/ham-radio-license-test/': {
