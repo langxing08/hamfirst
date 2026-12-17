@@ -5,30 +5,26 @@ import { ChipGroup, SectionHead, GateFlow } from '../../components/ui/Tools'
 import { useImeInput } from '../../lib/ime'
 import {
   LICENSES,
-  MODES,
   YOUR_BANDS_TECH,
   determine,
-  locate,
   type License,
-  type Mode,
 } from '../../data/ham-bands'
+import { TOOL_MODES, lookupFrequency, planFor, type ToolMode } from '../../data/freq-lookup'
 import { DEEP_DIVES, WALLET_PREVIEW, WALLET_GATE } from '../../data/band-plan'
 import { useSEO } from '../../seo'
 
 export function FrequenciesHub() {
   useSEO('/ham-radio/frequencies/')
-  // —— CAN I OPERATE HERE ——
-  const check = useImeInput({ clean: (v) => v.replace(/[^\d.]/g, '') })
-  const [checked, setChecked] = useState(false)
-  const result = useMemo(
-    () => (checked ? determine(Number(check.value)) : null),
-    [checked, check.value],
-  )
-
-  // —— WHERE SHOULD I OPERATE ——
+  // —— FREQUENCY LOOKUP（首屏查询器：输入频率 或 执照+模式，即时判定）——
+  const freq = useImeInput({ clean: (v) => v.replace(/[^\d.]/g, '') })
+  const parsed = Number.parseFloat(freq.value)
+  const mhz = Number.isFinite(parsed) && parsed > 0 ? parsed : null
+  const det = useMemo(() => (mhz !== null ? determine(mhz) : null), [mhz])
+  const hit = useMemo(() => (mhz !== null ? lookupFrequency(mhz) : null), [mhz])
+  const freqInfo = det && det.kind === 'ok' && det.info ? det.info : null
   const [license, setLicense] = useState<License>('TECHNICIAN')
-  const [mode, setMode] = useState<Mode>('FT8')
-  const loc = locate(license, mode)
+  const [toolMode, setToolMode] = useState<ToolMode>('VOICE')
+  const plan = useMemo(() => planFor(license, toolMode), [license, toolMode])
 
   // —— GO DEEPER ——
   const [walletLicense, setWalletLicense] = useState<License>('TECHNICIAN')
@@ -46,61 +42,62 @@ export function FrequenciesHub() {
           </p>
         </header>
 
-        {/* ============ CAN I OPERATE HERE ============ */}
-        <SectionHead title="CAN I OPERATE HERE?" />
+        {/* ============ FREQUENCY LOOKUP（首屏查询器，本站自建，无门控） ============ */}
+        <SectionHead title="FREQUENCY LOOKUP" />
         <div className="card card--topbar">
           <div className="card__pad">
+            <p className="chips-label mono">TYPE A FREQUENCY (MHZ)</p>
             <div className="freq-check-row">
               <input
                 className="input input--mono freq-check-input"
                 inputMode="decimal"
                 autoComplete="off"
-                placeholder="Try 146.940"
+                placeholder="Try 14.074"
                 aria-label="Frequency in MHz"
-                value={check.value}
-                {...check.imeProps}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') setChecked(true)
-                }}
+                value={freq.value}
+                {...freq.imeProps}
               />
-              <button type="button" className="btn btn--primary" onClick={() => setChecked(true)}>
-                Check
-              </button>
             </div>
-            {result && result.kind === 'ok' && result.info ? (
+            {mhz !== null && hit ? (
               <div className="freq-result">
                 <div className="freq-result__head">
-                  <span className="freq-result__mhz mono">{result.mhz.toFixed(3)} MHz</span>
-                  <span className="freq-result__where mono">{result.info.segment}</span>
+                  <span className="freq-result__mhz mono">{mhz.toFixed(3)} MHz</span>
+                  <span className="freq-result__where mono">
+                    {hit.band} — {freqInfo ? freqInfo.segment : hit.bandRange}
+                  </span>
                 </div>
                 <dl className="freq-result__grid">
                   <div>
+                    <dt className="mono">BAND</dt>
+                    <dd>{hit.band}</dd>
+                  </div>
+                  <div>
                     <dt className="mono">LICENSE</dt>
-                    <dd>{result.info.license}</dd>
+                    <dd>{freqInfo ? freqInfo.license : hit.license}</dd>
                   </div>
                   <div>
                     <dt className="mono">MODES</dt>
-                    <dd>{result.info.modes}</dd>
+                    <dd>{freqInfo ? freqInfo.modes : hit.modes}</dd>
                   </div>
                   <div>
                     <dt className="mono">POWER</dt>
-                    <dd>{result.info.power}</dd>
+                    <dd>{freqInfo ? freqInfo.power : '—'}</dd>
                   </div>
                 </dl>
-                <p className="freq-result__note">{result.info.note}</p>
+                {freqInfo ? <p className="freq-result__note">{freqInfo.note}</p> : null}
               </div>
             ) : null}
-            {result && result.kind === 'error' ? (
+            {mhz !== null && !hit && det?.kind === 'error' ? (
               <div className="freq-result freq-result--err">
                 <div className="freq-result__head">
-                  <span className="freq-result__mhz mono">{result.mhz.toFixed(3)} MHz</span>
+                  <span className="freq-result__mhz mono">{mhz.toFixed(3)} MHz</span>
                   <span className="freq-result__where mono">NOT IN AN AMATEUR BAND</span>
                 </div>
                 <p className="freq-result__note">
                   That frequency sits outside the US amateur allocations. Nearest places you can operate:
                 </p>
                 <ul className="freq-result__near mono">
-                  {result.nearest?.map((n) => (
+                  {(det.nearest ?? []).map((n) => (
                     <li key={n.band}>
                       {n.band} — {n.range}
                     </li>
@@ -108,13 +105,8 @@ export function FrequenciesHub() {
                 </ul>
               </div>
             ) : null}
-          </div>
-        </div>
 
-        {/* ============ WHERE SHOULD I OPERATE ============ */}
-        <SectionHead title="WHERE SHOULD I OPERATE?" />
-        <div className="card card--topbar">
-          <div className="card__pad">
+            <p className="chips-label mono">OR PICK LICENSE AND MODE</p>
             <p className="chips-label mono">LICENSE</p>
             <ChipGroup
               ariaLabel="License"
@@ -125,43 +117,32 @@ export function FrequenciesHub() {
             <p className="chips-label mono">MODE</p>
             <ChipGroup
               ariaLabel="Mode"
-              options={MODES.map((m) => ({ key: m, label: m }))}
-              value={mode}
-              onChange={setMode}
+              options={TOOL_MODES.map((m) => ({ key: m, label: m }))}
+              value={toolMode}
+              onChange={setToolMode}
             />
             <div className="locator-result">
-              <div className="locator-result__power mono">{loc.power}</div>
+              <div className="locator-result__power mono">{plan.power}</div>
               <div className="locator-result__cols">
                 <div>
                   <p className="locator-col__k mono">YOUR SEGMENTS</p>
-                  {loc.segments.map((s) => (
-                    <p key={s.mhz} className="locator-col__row">
-                      <span className="mono">{s.mhz}</span> — {s.where}
+                  {plan.segments.map((s) => (
+                    <p key={`${s.band} ${s.range}`} className="locator-col__row">
+                      <span className="mono">{s.band}</span> — {s.range} · {s.modes}
                     </p>
                   ))}
                 </div>
                 <div>
                   <p className="locator-col__k mono">TRY THESE</p>
-                  {loc.actionFreqs.map((a) => (
+                  {plan.tryThese.map((a) => (
                     <p key={a.mhz} className="locator-col__row">
                       <span className="mono">{a.mhz}</span> — {a.what}
                     </p>
                   ))}
                 </div>
               </div>
-              <div className="locator-result__actions">
-                <GateFlow
-                  label="Save as preset"
-                  tier="BASIC"
-                  eyebrow="SAVED PRESETS"
-                  title="Presets take Basic"
-                  sentence="Save license and mode once — your starting frequency follows you across devices."
-                  cta="Upgrade to Basic"
-                  signin="Have Basic already? Sign in"
-                />
-              </div>
-              <p className="signin-hint mono">Remember your license level across devices — Sign in</p>
             </div>
+            <p className="input-hint">Bands and modes update as you type or switch — the full table is below.</p>
           </div>
         </div>
 
