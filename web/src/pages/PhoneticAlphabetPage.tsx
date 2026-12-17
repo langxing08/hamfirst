@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Layout } from '../components/layout/Layout'
-import { SectionHead, GateFlow } from '../components/ui/Tools'
+import { SectionHead } from '../components/ui/Tools'
 import { useImeInput } from '../lib/ime'
 import { cw, MORSE } from '../lib/cw'
 import { NATO_LETTERS, NATO_DIGITS, NATO_SCENARIOS, PHONETIC_FOOTNOTE } from '../data/nato'
@@ -20,7 +20,6 @@ export function PhoneticAlphabetPage() {
   const [speed, setSpeed] = useState<PlaySpeed>('NORMAL')
   const [playing, setPlaying] = useState(false)
   const [activeIdx, setActiveIdx] = useState(-1)
-  const [savedOpen] = useState(false)
   const handle = useRef<{ stop(): void } | null>(null)
 
   useEffect(() => () => handle.current?.stop(), [])
@@ -66,39 +65,23 @@ export function PhoneticAlphabetPage() {
 
         <div className="card card--topbar">
           <div className="card__pad speller-pad">
-            <div className="speller-top">
-              <div className="speller-input">
-                <p className="cq-demo__label mono">
-                  CALLSIGN SPELLER <span className="cq-demo__meta">REAL-TIME TRANSLATION</span>
-                </p>
-                <label className="calc-input-label mono" htmlFor="cs-input">
-                  YOUR CALLSIGN
-                </label>
-                <input
-                  id="cs-input"
-                  className="input input--mono"
-                  autoComplete="off"
-                  placeholder="W1ABC"
-                  value={cs.value}
-                  {...cs.imeProps}
-                />
-                <p className="input-hint mono">Converts as you type.</p>
-                <p className="speller-demo mono">Try W1ABC - Whiskey One Alfa Bravo Charlie</p>
-              </div>
-              <div className="speller-saved">
-                {!savedOpen ? (
-                  <GateFlow
-                    label="Save your frequent callsigns"
-                    tier="BASIC"
-                    eyebrow="SAVED CALLSIGNS"
-                    title="Saved callsigns take Basic"
-                    sentence="Basic keeps the callsigns you spell most - one tap loads them into the speller."
-                    cta="See Basic"
-                    signin="Have Basic already? Sign in"
-                  />
-                ) : null}
-                <p className="mono speller-slots">0 SLOTS ACTIVE</p>
-              </div>
+            <div className="speller-input">
+              <p className="cq-demo__label mono">
+                CALLSIGN SPELLER <span className="cq-demo__meta">REAL-TIME TRANSLATION</span>
+              </p>
+              <label className="calc-input-label mono" htmlFor="cs-input">
+                YOUR CALLSIGN
+              </label>
+              <input
+                id="cs-input"
+                className="input input--mono"
+                autoComplete="off"
+                placeholder="W1ABC"
+                value={cs.value}
+                {...cs.imeProps}
+              />
+              <p className="input-hint mono">Converts as you type.</p>
+              <p className="speller-demo mono">Try W1ABC - Whiskey One Alfa Bravo Charlie</p>
             </div>
 
             {chars.length ? (
