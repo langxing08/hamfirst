@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
-import { MonoTabs, SectionHead } from '../../components/ui/Tools'
+import { MonoTabs } from '../../components/ui/Tools'
 import { useImeInput } from '../../lib/ime'
 import { cw, textToMorse, morseToText, MORSE, CHAR_LIST } from '../../lib/cw'
 import { CW_ABBREVIATIONS, PROSIGNS } from '../../data/morse-ref'
@@ -60,26 +60,26 @@ interface Faq {
 
 const FAQS: Faq[] = [
   {
-    q: 'What is a Morse code translator?',
-    a: 'A Morse code translator converts plain text into Morse code — each letter and digit becomes its dot-and-dash pattern — and turns Morse code back into readable text. This page does both at once: type English in the TEXT TO MORSE tab to see and hear it, or paste dots and dashes in the MORSE TO TEXT tab to read the message.',
+    q: 'What is a morse code translator?',
+    a: 'A morse code translator converts plain text into Morse code — each letter and digit becomes its dot-and-dash pattern — and turns Morse code back into readable text. This page is that translator: type English in the TEXT TO MORSE tab to see and hear it, or paste dots and dashes in the MORSE TO TEXT tab to read the message.',
   },
   {
     q: 'How do I convert English text to Morse code?',
-    a: 'Type or paste your message in the TEXT TO MORSE tab. Every letter, digit and basic punctuation mark converts instantly as you type, with word breaks shown as a slash. Press Play to hear it at your chosen speed, or Copy to grab the code.',
+    a: 'Type or paste your message in the TEXT TO MORSE tab and the morse code translator converts every letter, digit and basic punctuation mark instantly as you type, with word breaks shown as a slash. Press Play to hear it at your chosen speed, or Copy to grab the code.',
     to: '/morse-code/chart/',
     toLabel: 'See every pattern on the printable chart',
   },
   {
     q: 'How do I translate Morse code back to English?',
-    a: 'Switch to the MORSE TO TEXT tab and paste the dots and dashes — separate letters with a space and words with a slash (/). The English text appears instantly, and the built-in screen key lets you tap new code in by hand: a short tap sends a dot, a long hold sends a dash.',
+    a: 'Switch to the MORSE TO TEXT tab and paste the dots and dashes — separate letters with a space and words with a slash (/). The translator turns them back into English instantly, and the built-in screen key lets you tap new code in by hand: a short tap sends a dot, a long hold sends a dash.',
   },
   {
-    q: 'Which characters does the translator recognize?',
+    q: 'Which characters does the morse code translator recognize?',
     a: `The 26 letters, the digits 0–9 and the punctuation marks . , ? / =. Anything else is skipped, so a stray symbol never breaks the translation. SOS and SK are ordinary letters here — what makes them special on the air is that operators send each as one unbroken symbol; type SOS and press Play to hear the ${MORSE.S} ${MORSE.O} ${MORSE.S} run with no gap between letters.`,
   },
   {
     q: 'Is this morse code translator free?',
-    a: 'Yes — both translation directions, audio playback from 5 to 25 WPM, the click-to-hear character table, copying and the share link all work free, with no account needed.',
+    a: 'Yes — this morse code translator is free: both translation directions, audio playback from 5 to 25 WPM, the click-to-hear character table, copying and the share link all work with no account needed.',
   },
   {
     q: 'How do I copy or share a translation?',
@@ -89,7 +89,7 @@ const FAQS: Faq[] = [
     q: 'Where do I learn the alphabet itself?',
     a: 'That is what the alphabet page is for: every letter and digit with its pattern, the confusable pairs and the digit rhythms laid out for learning. This page is for translating a message, not studying the characters.',
     to: '/morse-code/alphabet/',
-    toLabel: 'Open the Morse code alphabet page',
+    toLabel: 'Browse the alphabet, one character at a time',
   },
 ]
 
@@ -238,19 +238,6 @@ export function TranslatorPage() {
           </p>
         </header>
 
-        <section className="card card--topbar">
-          <div className="card__pad">
-            <p className="chart-group mono">QUICK ANSWER</p>
-            <p>
-              A <b>morse code translator</b> converts plain English into Morse code — every letter and digit
-              becomes its dot-and-dash pattern — and turns Morse back into readable text. This free translator
-              works both ways as you type: play the result at 12 WPM, click any letter in the chart to hear
-              its pattern on its own, and copy the code or share it as a link. Paste dots and dashes in the
-              other tab to read a message as English.
-            </p>
-          </div>
-        </section>
-
         <div className="chart-controls">
           <MonoTabs
             ariaLabel="Translator direction"
@@ -265,7 +252,7 @@ export function TranslatorPage() {
 
         {tab === 'T2M' ? (
           <>
-            <div className="trans-grid">
+            <div className="calc-grid">
               <div className="card card--topbar">
                 <div className="card__pad">
                   <label className="calc-input-label mono" htmlFor="trans-text">
@@ -291,7 +278,7 @@ export function TranslatorPage() {
           </>
         ) : (
           <>
-            <div className="trans-grid">
+            <div className="calc-grid">
               <div className="card card--topbar">
                 <div className="card__pad">
                   <label className="calc-input-label mono" htmlFor="trans-morse">
@@ -381,35 +368,58 @@ export function TranslatorPage() {
           </div>
         </div>
 
-        <SectionHead title="HOW MORSE CODE TIMING WORKS" />
+        <section className="card card--topbar">
+          <div className="card__pad">
+            <p className="chart-group mono">QUICK ANSWER</p>
+            <p>
+              A <b>morse code translator</b> converts text to Morse code and Morse code back to text in both
+              directions as you type. This one plays your message at 12 WPM — with Farnsworth spacing if you
+              want extra time between letters — lets you click any character in the chart to hear its
+              dot-and-dash pattern on its own, and copies the result or shares it as a link in one tap. Free,
+              no account.
+            </p>
+          </div>
+        </section>
+
+        <div className="sec-head">
+          <h2 id="translator-overview" className="sec-head__title">
+            Morse code translator: from text to dots and dashes
+          </h2>
+          <span className="sec-head__rule" aria-hidden="true" />
+        </div>
         <div className="card card--topbar">
           <div className="card__pad">
             <p>
-              Morse timing is all ratios of one unit — the length of a dot. A dash is 3 units, the gap inside
-              a letter is 1 unit, the gap between letters is 3 units, and the gap between words is 7 units —
-              which written Morse shows as a slash (/).
+              A morse code translator turns plain English into Morse code — every letter and digit becomes
+              its own dot-and-dash pattern — and turns dots and dashes back into readable English. This page
+              does both directions at once: the TEXT TO MORSE tab encodes what you type, and the MORSE TO
+              TEXT tab decodes any code you paste, marking anything it cannot recognize so typos are easy to
+              spot.
             </p>
             <p>
-              Take HELLO: the translator renders it as{' '}
-              <span className="mono">{textToMorse('HELLO')}</span>. H is four dots, E is a single dot — the
-              shortest letter in the alphabet — L is dit-dah-dit-dit, twice over, and O is three dashes.
-              Press Play with Farnsworth spacing on: every letter keeps its full-speed rhythm while the gaps
-              between letters stretch, and that stretched gap is what your ear eventually uses to hear where
-              one letter ends and the next begins.
+              Everything runs free in the browser, no account: the conversion is instant, playback is one
+              button, and the result is one Copy or Share link away. Below the converter: which characters
+              the tool recognizes, how dot-and-dash timing works (with HELLO as the worked example), how to
+              read Morse back into English, and the questions people ask most.
             </p>
           </div>
         </div>
 
-        <SectionHead title="WHAT THE TRANSLATOR RECOGNIZES" />
+        <div className="sec-head">
+          <h2 id="translator-characters" className="sec-head__title">
+            What the translator converts — letters, digits, punctuation
+          </h2>
+          <span className="sec-head__rule" aria-hidden="true" />
+        </div>
         <div className="card card--topbar">
           <div className="card__pad">
             <p>
-              The translator accepts the 26 letters, the digits 0–9 and the punctuation marks period,
-              comma, question mark, slash and equals (=, the BT break when sent alone). Anything else in
-              your text is skipped, so a stray symbol never breaks the conversion. SOS and SK need no
-              special handling — they are ordinary letters here; what makes them distinctive on the air is
-              rhythm, because operators send each as one unbroken symbol. Type SOS above and press Play to
-              hear the three-dots, three-dashes run with no gap between letters.
+              The morse code translator accepts the 26 letters, the digits 0–9 and the punctuation marks
+              period, comma, question mark, slash and equals (=, the BT break when sent alone). Anything
+              else in your text is skipped, so a stray symbol never breaks the conversion. SOS and SK are
+              ordinary letters here — what makes them distinctive on the air is rhythm, because operators
+              send each as one unbroken symbol. Type SOS above and press Play to hear the three-dots,
+              three-dashes run with no gap between letters.
             </p>
             <p>
               Every pattern below is exactly what this translator uses under the hood — click any character
@@ -440,21 +450,54 @@ export function TranslatorPage() {
               Dot = 1 unit · dash = 3 units · letters separated by a space · words by a slash
             </p>
             <p className="table-note">
-              Need it on paper? <Link to="/morse-code/chart/">Open the printable chart</Link> — same patterns,
-              sized for the shack wall.
+              Need it on paper?{' '}
+              <Link to="/morse-code/chart/">Every pattern the morse code translator uses</Link> is on the
+              printable chart — sized for the shack wall.
             </p>
           </div>
         </div>
 
-        <SectionHead title="WHY PHRASES ARE SENT RUN TOGETHER" />
+        <div className="sec-head">
+          <h2 id="translator-rhythm" className="sec-head__title">
+            The rhythm of a message: dots, dashes and gaps
+          </h2>
+          <span className="sec-head__rule" aria-hidden="true" />
+        </div>
         <div className="card card--topbar">
           <div className="card__pad">
             <p>
-              The shorthand hams actually send. High-frequency phrases like CQ, 73, QTH and RST 599 go out
-              as tight, run-together strings — the letter gaps shrink — because both sides already know what
-              is coming and every saved unit is time off the contact. The MORSE column below is the
-              by-the-book letter spacing this translator produces; press ▶ to hear it at {wpm} WPM and
-              notice how a phrase you have heard before snaps into place even at plain spacing.
+              Morse timing is all ratios of one unit — the length of a dot. A dash is 3 units, the gap
+              between the dots and dashes inside one letter is 1 unit, the gap between letters is 3 units,
+              and the gap between words is 7 units — which written Morse shows as a slash (/).
+            </p>
+            <p>
+              Take HELLO: the translator renders it as{' '}
+              <span className="mono">{textToMorse('HELLO')}</span>. H is four dots, E is a single dot — the
+              shortest letter in the alphabet — L is dit-dah-dit-dit, twice over, and O is three dashes.
+              Press Play with Farnsworth spacing on: every letter keeps its full-speed rhythm while the gaps
+              between letters stretch, and that stretched gap is what your ear eventually uses to hear where
+              one letter ends and the next begins.
+            </p>
+          </div>
+        </div>
+
+        <div className="sec-head">
+          <h2 id="translator-playback" className="sec-head__title">
+            Play it back: 12 WPM, Farnsworth spacing and per-letter audio
+          </h2>
+          <span className="sec-head__rule" aria-hidden="true" />
+        </div>
+        <div className="card card--topbar">
+          <div className="card__pad">
+            <p>
+              Playback is where a translation becomes Morse you can send. The speed slider above the tool
+              sits at 12 WPM — the standard comfortable pace — and the Farnsworth switch stretches the gaps
+              between letters while every character keeps its full-speed rhythm; per-letter audio is one tap
+              away on any ▶ button in the chart or this table. Real on-air traffic is full of shorthand: CQ,
+              73, QTH and RST 599 go out as tight, run-together strings because both sides already know what
+              is coming, and every saved unit is time off the contact. Translate any phrase above, then
+              press ▶ here to hear it at your current speed ({wpm} WPM) and notice how a phrase you have
+              heard before snaps into place even at plain spacing.
             </p>
             <table className="spec-table">
               <thead>
@@ -498,31 +541,100 @@ export function TranslatorPage() {
           </div>
         </div>
 
-        <SectionHead title="FROM READING TO HEARING: THREE STEPS" />
+        <div className="sec-head">
+          <h2 id="translator-reading-back" className="sec-head__title">
+            Reading Morse back into English: slashes, spacing and word breaks
+          </h2>
+          <span className="sec-head__rule" aria-hidden="true" />
+        </div>
         <div className="card card--topbar">
           <div className="card__pad">
             <p>
-              Reading dots and dashes on screen is step one; understanding with your eyes closed is the
-              actual skill. Three passes get you there:
+              Reading Morse back into English runs the same converter in reverse: paste dots and dashes into
+              the MORSE TO TEXT tab, separating letters with a single space and words with a slash (/) — the
+              slash is how written Morse marks the seven-unit word break. The English appears instantly, and
+              any pattern the translator does not recognize shows as # so a typo is easy to spot.
             </p>
-            <ul>
-              <li>
-                <b>Read and play.</b> Translate a phrase, press Play, and follow the dots and dashes with
-                your eyes while you hear them.
-              </li>
-              <li>
-                <b>Listen to your own text.</b> Same phrase, eyes off the output — 12 WPM with Farnsworth
-                spacing keeps every letter at full speed while the gaps do the teaching.
-              </li>
-              <li>
-                <b>Hear and pick.</b> The drill below hides a phrase and plays it; your only job is to say
-                what you heard.
-              </li>
-            </ul>
+            <p>
+              No code to paste? Tap the built-in screen key in that tab: a short tap sends a dot, a long hold
+              sends a dash, and each group you key is appended to the input and translated as you go.
+            </p>
+          </div>
+        </div>
+
+        <div className="sec-head">
+          <h2 id="translator-faq" className="sec-head__title">
+            Morse code translator FAQ
+          </h2>
+          <span className="sec-head__rule" aria-hidden="true" />
+        </div>
+        <div className="card card--topbar">
+          <div className="card__pad">
+            {FAQS.map((f, i) => (
+              <div key={f.q}>
+                <h3 id={`translator-faq-${i + 1}`}>{f.q}</h3>
+                <p>
+                  {f.a}
+                  {f.to && f.toLabel ? (
+                    <>
+                      {' '}
+                      <Link to={f.to}>{f.toLabel}</Link>.
+                    </>
+                  ) : null}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }} />
+
+        <div className="sec-head">
+          <h2 id="translator-first-contact" className="sec-head__title">
+            From first translation to first contact
+          </h2>
+          <span className="sec-head__rule" aria-hidden="true" />
+        </div>
+        <div className="card card--topbar">
+          <div className="card__pad">
+            <p>
+              Morse hasn&apos;t been tested since 2007 — the license exam is written multiple-choice, built
+              from the published NCVEC question pools. Translating here is a head start on the CW segments
+              of the bands; the exam itself is three steps: pick your level, study the pool, pass. Warm up
+              with free practice questions — no account needed.
+            </p>
+            <div className="trans-actions">
+              <Link to="/practice-exam/technician/" className="btn btn--primary btn--sm">
+                Technician practice exam
+              </Link>
+              <Link to="/practice-exam/general/" className="btn btn--outline btn--sm">
+                General practice exam
+              </Link>
+              <Link to="/practice-exam/extra/" className="btn btn--outline btn--sm">
+                Extra practice exam
+              </Link>
+            </div>
+            <p className="gate-note mono">FREE PRACTICE QUESTIONS · NO ACCOUNT NEEDED</p>
+          </div>
+        </div>
+
+        <div className="sec-head">
+          <h2 id="translator-trainer" className="sec-head__title">
+            Try the morse code trainer next
+          </h2>
+          <span className="sec-head__rule" aria-hidden="true" />
+        </div>
+        <div className="card card--topbar">
+          <div className="card__pad">
+            <p>
+              The morse code translator shows you the code and plays it; the morse code trainer teaches your
+              ear to copy it without looking at the screen. Try the drill below — one hidden phrase plays and
+              your only job is to say what you heard — then keep going with Koch-method pacing, from single
+              letters to whole QSO phrases.
+            </p>
             <p>One hidden phrase per round — listen, then pick what you heard.</p>
             {!earAnswer ? (
               <div className="trainer-idle">
-                <p>Every phrase from the table above is fair game.</p>
+                <p>Every phrase from the shorthand table is fair game.</p>
                 <button type="button" className="btn btn--primary btn--sm" onClick={nextEar}>
                   Start ear practice
                 </button>
@@ -582,64 +694,17 @@ export function TranslatorPage() {
                   </div>
                 ) : null}
                 <p className="table-note">
-                  Want the structured version? The <Link to="/morse-code/trainer/">CW Trainer</Link> runs the
-                  same drill character by character with Koch-method pacing.
+                  Want the structured version? The <Link to="/morse-code/trainer/">morse code trainer</Link>{' '}
+                  runs the same drill character by character with Koch-method pacing.
                 </p>
               </>
             )}
           </div>
         </div>
-
-        <SectionHead title="TRANSLATOR FAQ" />
-        <div className="card card--topbar">
-          <div className="card__pad">
-            {FAQS.map((f) => (
-              <div key={f.q}>
-                <h3>{f.q}</h3>
-                <p>
-                  {f.a}
-                  {f.to && f.toLabel ? (
-                    <>
-                      {' '}
-                      <Link to={f.to}>{f.toLabel}</Link>.
-                    </>
-                  ) : null}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }} />
-
-        <SectionHead title="NEXT: FREE PRACTICE EXAM" />
-        <div className="card card--topbar">
-          <div className="card__pad">
-            <h2>Free practice questions — start with your first exam</h2>
-            <p>
-              Morse hasn&apos;t been tested since 2007 — the license exam is written multiple-choice, built
-              from the published NCVEC question pools. Translating here is a head start on the CW segments
-              of the bands; the exam itself is three steps: pick your level, study the pool, pass. Warm up
-              with free practice questions — no account needed.
-            </p>
-            <div className="trans-actions">
-              <Link to="/practice-exam/technician/" className="btn btn--primary btn--sm">
-                Technician practice exam
-              </Link>
-              <Link to="/practice-exam/general/" className="btn btn--outline btn--sm">
-                General practice exam
-              </Link>
-              <Link to="/practice-exam/extra/" className="btn btn--outline btn--sm">
-                Extra practice exam
-              </Link>
-            </div>
-            <p className="gate-note mono">FREE PRACTICE QUESTIONS · NO ACCOUNT NEEDED</p>
-          </div>
-        </div>
-
-        <SectionHead title="KEEP GOING" />
         <footer className="tool-foot-links">
           <Link to="/morse-code/trainer/" className="tool-foot-link">
-            Practice this in the Trainer <span className="tool-foot-link__label">CW Trainer →</span>
+            Practice by ear in the morse code trainer{' '}
+            <span className="tool-foot-link__label">Morse code trainer →</span>
           </Link>
           <Link to="/morse-code/learn/" className="tool-foot-link">
             The method that works <span className="tool-foot-link__label">How to Learn Morse Code →</span>
