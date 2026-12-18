@@ -1,15 +1,18 @@
 /**
- * /morse-code/translator/ 指南页文案单源（strat-2026-12-16-08f80400 重写）
+ * /morse-code/translator/ 指南页文案单源（strat-2026-12-18-08f80400 重排）
  * ---------------------------------------------------------------
- * 目标关键词：morse code translator（月搜约 90000，KD 60）。
- * 页面定位：翻译页专属内容——不与字母页争小节标题，学习类问题让给
- * /morse-code/alphabet/；FAQ 只留翻译问题；页面不出现价格/付费墙/升级话术
+ * 目标关键词：morse code translator（月搜约 90000）。
+ * 页面定位：翻译页专属内容——小标题固定 8 条、严格按增长单给定顺序排列，
+ * 已去重与练习页（trainer）/字母表页（alphabet）重复的小节标题；
+ * 首段先给答案；FAQ 与内链锚文本自然补足完整短语 "morse code translator" 覆盖；
+ * trainer 内链锚文本统一为 "morse code trainer"；alphabet/chart/learn 相关内链
+ * 用不与小标题重复的自然措辞。页面不出现价格/付费墙/升级话术
  * （价格只由站点 plan contract 渲染）。
- * 本文件只交付文案与结构（含内链路径），不渲染；由 frontend 任务消费。
  * 内链路径与站内现有路由对齐：/morse-code/trainer/、/morse-code/alphabet/、
- * /study/how-to-get-a-ham-radio-license/、/ham-radio/band-plan/、
- * /practice-exam/technician/ 等。
- * 纪律：FAQ 问答对同源供可见 FAQ 与 FAQPage JSON-LD，不抄两份文案。
+ * /morse-code/chart/、/morse-code/abbreviations/、
+ * /study/how-to-get-a-ham-radio-license/、/practice-exam/technician/ 等。
+ * 纪律：本文件只交付文案与结构（含内链路径），不渲染；页面交互件
+ * （对照表/短语表/听音练习）由 TranslatorPage 自持。
  */
 
 export interface MorseTranslatorFaq {
@@ -26,29 +29,14 @@ export interface MorseTranslatorFaq {
 export interface MorseTranslatorSection {
   /** 小节锚点 id（页面内跳转用） */
   id: string
-  /** 小节标题 */
+  /** 小节标题（8 条按给定顺序，勿重排/增删） */
   heading: string
   /** 小节正文段落 */
   paragraphs: string[]
-  /** 可选条目列表（对照表注解、步骤等） */
+  /** 可选条目列表（字符表注解等） */
   bullets?: string[]
   /** 可选末尾内链 */
   link?: { to: string; label: string }
-}
-
-export interface MorseTranslatorCta {
-  /** 转化区块小标题 */
-  heading: string
-  /** 引导段落：翻译器 → 免费练习题 */
-  body: string
-  /** 免费档说明 */
-  freeTier: string
-  /** 备用说明（本页纪律：不含任何付费/定价话术） */
-  paidTier: string
-  /** 免费按钮文案与目标（免费练习题） */
-  freeAction: { label: string; to: string }
-  /** 备用按钮文案与目标（本页纪律：指向站内考证指南，非定价页） */
-  paidAction: { label: string; to: string }
 }
 
 export const MORSE_TRANSLATOR = {
@@ -65,112 +53,111 @@ export const MORSE_TRANSLATOR = {
   /** 页面 H1（含目标关键词） */
   h1: 'Morse Code Translator',
 
-  /** H1 下副标题：直通站内互译工具能力（即时转换 / 12 WPM 试听 / 点击发音表 / 复制与分享） */
+  /** H1 下唯一一条短提示（工具页允许 H1 后一条短提示） */
   subheading:
     'Text ⇄ Morse instant conversion — play your translation at 12 WPM, click any letter to hear its pattern, then copy the code or share it as a link. Free, no account.',
 
-  /** 页首 Quick Answer 段（含目标关键词与工具能力） */
+  /** 首段答案（渲染在工具下方）：先答这个工具是什么、能做什么 */
   quickAnswer:
-    'A morse code translator turns plain English into Morse code — each letter and digit becomes its dot-and-dash pattern — and turns Morse back into readable text. This page works both ways as you type: play the result at 12 WPM, click any character in the chart to hear its pattern on its own, and copy the code or share it as a link. Below the converter: how dot-and-dash timing works (with HELLO as the worked example), exactly which characters the translator recognizes, why common phrases like 73 and CQ are sent run together, a three-step path from reading Morse to hearing it, and answers to the questions people ask most.',
+    'A morse code translator converts text to Morse code and Morse code back to text in both directions as you type. This one plays your message at 12 WPM — with Farnsworth spacing if you want extra time between letters — lets you click any character in the chart to hear its dot-and-dash pattern on its own, and copies the result or shares it as a link in one tap. Free, no account.',
 
-  /** 双向转换器使用说明（互译工具首屏保留：输入框、播放、复制） */
-  usage: {
-    heading: 'How to use this Morse code translator',
-    textToMorse: {
-      heading: 'English to Morse code',
-      steps: [
-        'Choose the TEXT TO MORSE tab.',
-        'Type or paste your message — every letter, digit and basic punctuation mark converts instantly as you type.',
-        'Word breaks are shown as a slash (/), so the code is ready to send by hand or key.',
-        'Press Play to hear the message at your chosen speed, or Copy to grab the code.',
+  /** 小节（严格 8 条、按给定顺序排列） */
+  sections: [
+    {
+      id: 'translator-overview',
+      heading: 'Morse code translator: from text to dots and dashes',
+      paragraphs: [
+        'A morse code translator turns plain English into Morse code — every letter and digit becomes its own dot-and-dash pattern — and turns dots and dashes back into readable English. This page does both directions at once: the TEXT TO MORSE tab encodes what you type, and the MORSE TO TEXT tab decodes any code you paste, marking anything it cannot recognize so typos are easy to spot.',
+        'Everything runs free in the browser, no account: the conversion is instant, playback is one button, and the result is one Copy or Share link away. Below the converter: which characters the tool recognizes, how dot-and-dash timing works (with HELLO as the worked example), how to read Morse back into English, and the questions people ask most.',
       ],
     },
-    morseToText: {
-      heading: 'Morse code to English',
-      steps: [
-        'Choose the MORSE TO TEXT tab.',
-        'Paste the dots and dashes — separate letters with a single space and words with a slash (/).',
-        'The English text appears instantly; unknown patterns show as # so you can spot typos.',
-        'No dots and dashes to paste? Tap the built-in screen key: a short tap sends a dot, a long hold sends a dash.',
+    {
+      id: 'translator-characters',
+      heading: 'What the translator converts — letters, digits, punctuation',
+      paragraphs: [
+        'The translator accepts the 26 letters, the digits 0–9 and the punctuation marks period, comma, question mark, slash and equals (=, the BT break when sent alone). Anything else in your text is skipped, so a stray symbol never breaks the conversion — and every pattern in the chart is exactly what the morse code translator uses under the hood. Click any character to hear it on its own.',
+      ],
+      bullets: [
+        'Letters: A through Z, one pattern each. The most common English letters (E, T, A) have the shortest patterns — that is why they come first in the chart.',
+        'Digits 0–9: all five marks long. 1 through 5 walk from one dot to five dots mixed with dashes; 6 through 0 mirror them.',
+        'Punctuation and special sends: period (·-·-·-), comma (--··--), question mark (··--··), slash (-··-) and equals (-...-, the BT break when sent alone). SOS and SK are ordinary letters to the translator — what makes them distinctive on the air is that operators send each as one unbroken symbol.',
+      ],
+      link: {
+        to: '/morse-code/chart/',
+        label: 'Every pattern the morse code translator uses, on the printable chart',
+      },
+    },
+    {
+      id: 'translator-rhythm',
+      heading: 'The rhythm of a message: dots, dashes and gaps',
+      paragraphs: [
+        'Morse timing is all ratios of one unit — the length of a dot. A dash is 3 units, the gap between the dots and dashes inside one letter is 1 unit, the gap between letters is 3 units, and the gap between words is 7 units — which written Morse shows as a slash (/).',
+        'Take HELLO: the translator renders it as .... . .-.. .-.. ---. H is four dots, E is a single dot — the shortest letter in the alphabet — L is dit-dah-dit-dit, twice over, and O is three dashes. Press Play with Farnsworth spacing on: every letter keeps its full-speed rhythm while the gaps between letters stretch, and that stretched gap is what your ear eventually uses to hear where one letter ends and the next begins.',
       ],
     },
-  },
+    {
+      id: 'translator-playback',
+      heading: 'Play it back: 12 WPM, Farnsworth spacing and per-letter audio',
+      paragraphs: [
+        'Press Play under the converter to hear your translation out loud. The speed slider sits at 12 WPM — the standard comfortable pace — and the Farnsworth switch stretches the gaps between letters while every character keeps its full-speed rhythm. Per-letter audio is one click away: press ▶ on any character in the chart to hear just that pattern.',
+        'Real on-air traffic is full of shorthand. High-frequency phrases like CQ, 73, QTH and RST 599 go out as tight, run-together strings — the letter gaps shrink — because both sides already know what is coming, and every saved unit is time off the contact. Translate any of them above, then press ▶ in the table to hear it at your current speed.',
+      ],
+      link: { to: '/morse-code/abbreviations/', label: 'The full shorthand — abbreviations and Q-codes' },
+    },
+    {
+      id: 'translator-reading-back',
+      heading: 'Reading Morse back into English: slashes, spacing and word breaks',
+      paragraphs: [
+        'Reading Morse back into English runs the same converter in reverse: paste dots and dashes into the MORSE TO TEXT tab, separating letters with a single space and words with a slash (/) — the slash is how written Morse marks the seven-unit word break. The English appears instantly, and any pattern the translator does not recognize shows as # so a typo is easy to spot.',
+        'No code to paste? Tap the built-in screen key in that tab: a short tap sends a dot, a long hold sends a dash, and each group you key is appended to the input and translated as you go.',
+      ],
+    },
+    {
+      id: 'translator-faq',
+      heading: 'Morse code translator FAQ',
+      paragraphs: [],
+    },
+    {
+      id: 'translator-first-contact',
+      heading: 'From first translation to first contact',
+      paragraphs: [
+        'Translating Morse is step one of the fun — the licensed part is a written multiple-choice exam, not a Morse test. There has been no Morse requirement on US amateur exams since 2007: you pick your level, study the published question pool, and pass — and the CW you can already send and hear is what makes the bands fun afterwards.',
+        'Start with free practice questions drawn from the official Technician pool — unlimited tries, no account, no timer pressure: just see how close you already are.',
+      ],
+    },
+    {
+      id: 'translator-trainer',
+      heading: 'Try the morse code trainer next',
+      paragraphs: [
+        'The morse code translator shows you the code and plays it; the morse code trainer teaches your ear to copy it without looking. Try the drill below — one hidden phrase plays and your only job is to say what you heard — then keep going in the trainer with Koch-method pacing, from single letters to QSO phrases.',
+      ],
+      link: { to: '/morse-code/trainer/', label: 'Open the morse code trainer' },
+    },
+  ],
 
-  /** 点划怎么计时：拿 HELLO 的翻译结果举例 */
-  timing: {
-    heading: 'How Morse code timing works',
-    paragraphs: [
-      'Morse timing is all ratios of one unit — the length of a dot. A dash is 3 units, the gap between the dots and dashes inside one letter is 1 unit, the gap between letters is 3 units, and the gap between words is 7 units — which written Morse shows as a slash (/).',
-      'Take HELLO: the translator renders it as .... . .-.. .-.. ---. H is four dots, E is a single dot — the shortest letter in the alphabet — L is dit-dah-dit-dit, twice over, and O is three dashes. Press Play with Farnsworth spacing on: every letter keeps its full-speed rhythm while the gaps between letters stretch, and that stretched gap is what your ear eventually uses to hear where one letter ends and the next begins.',
-    ],
-  },
-
-  /** 翻译器认哪些字符（表体由 frontend 取 morse-ref / chart 数据渲染，此处交付注解文案） */
-  chart: {
-    heading: 'What characters the translator recognizes',
-    intro:
-      'The translator accepts the 26 letters, the digits 0–9 and the punctuation marks period, comma, question mark, slash and equals. Anything else in your text is skipped, so a stray symbol never breaks the conversion — and every pattern below is exactly what the translator uses under the hood. Click any character to hear it on its own.',
-    lettersNote:
-      'Letters: A through Z, one pattern each. The most common English letters (E, T, A) have the shortest patterns — that is why they come first in the chart.',
-    numbersNote:
-      'Digits 0–9: all five marks long. 1 through 5 walk from one dot to five dots mixed with dashes; 6 through 0 mirror them.',
-    punctuationNote:
-      'Punctuation and special sends: period (·-·-·-), comma (--··--), question mark (··--··), slash (-··-) and equals (-...-, the BT break when sent alone). SOS and SK are ordinary letters to the translator — what makes them distinctive on the air is that operators send each as one unbroken symbol.',
-    link: { to: '/morse-code/chart/', label: 'See the full printable Morse code chart' },
-  },
-
-  /** 常用语为什么连发：73、CQ、QTH、RST 599 */
-  phrases: {
-    heading: 'Common Morse code phrases — and why they are sent run together',
-    intro:
-      'Ham operators compress whole sentences into short abbreviations so contacts stay fast. High-frequency phrases like CQ, 73, QTH and RST 599 go out as tight, run-together strings — the letter gaps shrink — because both sides already know what is coming, and every saved unit is time off the contact. Try translating them here, then press Play.',
-    items: [
-      { phrase: 'CQ', meaning: 'Calling any station — the standard opening call.' },
-      { phrase: 'DE', meaning: 'This is … — used before your callsign.' },
-      { phrase: 'QTH', meaning: 'My location is … — add ? to ask for theirs.' },
-      { phrase: 'RST 599', meaning: 'A perfect signal report: readability, strength, tone.' },
-      { phrase: 'TNX 73', meaning: 'Thanks and best regards — how contacts close.' },
-      { phrase: 'SK', meaning: 'End of contact — the very last thing you send.' },
-    ],
-    note:
-      'A Q signal with a question mark asks the question; without it, it answers. QTH? asks where you are — QTH answers.',
-    link: { to: '/morse-code/trainer/', label: 'Drill these by ear in the Morse code trainer' },
-  },
-
-  /** 从看着读到闭眼听：三步 */
-  listening: {
-    heading: 'From reading to hearing Morse code: three steps',
-    paragraphs: [
-      'Step 1 — read and play: translate a phrase, press Play, and follow the dots and dashes with your eyes while you hear them.',
-      'Step 2 — listen to your own text: same phrase, eyes off the output. Around 12 WPM with Farnsworth spacing keeps every letter at full speed while the gaps between letters do the teaching.',
-      'Step 3 — hear and pick: one hidden phrase plays and your only job is to say what you heard. The CW Trainer runs this same drill character by character with Koch-method pacing.',
-    ],
-    link: { to: '/morse-code/trainer/', label: 'Open the Morse code trainer for guided listening drills' },
-  },
-
-  /** FAQ：只留翻译问题；学习问题让给 /morse-code/alphabet/（问答对同源供可见 FAQ 与 FAQPage JSON-LD） */
+  /** FAQ：问答对同源供可见 FAQ 与 FAQPage JSON-LD；问答自然覆盖 "morse code translator" */
   faqs: [
     {
-      q: 'What is a Morse code translator?',
-      a: 'A Morse code translator converts plain text into Morse code — each letter and digit becomes its dot-and-dash pattern — and turns Morse code back into readable text. This page does both at once: type English in the TEXT TO MORSE tab to see and hear it, or paste dots and dashes in the MORSE TO TEXT tab to read the message.',
+      q: 'What is a morse code translator?',
+      a: 'A morse code translator converts plain text into Morse code — each letter and digit becomes its dot-and-dash pattern — and turns Morse code back into readable text. This page is that translator: type English in the TEXT TO MORSE tab to see and hear it, or paste dots and dashes in the MORSE TO TEXT tab to read the message.',
     },
     {
       q: 'How do I convert English text to Morse code?',
-      a: 'Type or paste your message in the TEXT TO MORSE tab. Every letter, digit and basic punctuation mark converts instantly as you type, with word breaks shown as a slash. Press Play to hear it at your chosen speed, or Copy to grab the code.',
+      a: 'Type or paste your message in the TEXT TO MORSE tab and the morse code translator converts every letter, digit and basic punctuation mark instantly as you type, with word breaks shown as a slash. Press Play to hear it at your chosen speed, or Copy to grab the code.',
       to: '/morse-code/chart/',
       toLabel: 'See every pattern on the printable chart',
     },
     {
       q: 'How do I translate Morse code back to English?',
-      a: 'Switch to the MORSE TO TEXT tab and paste the dots and dashes — separate letters with a space and words with a slash (/). The English text appears instantly, and the built-in screen key lets you tap new code in by hand: a short tap sends a dot, a long hold sends a dash.',
+      a: 'Switch to the MORSE TO TEXT tab and paste the dots and dashes — separate letters with a space and words with a slash (/). The translator turns them back into English instantly, and the built-in screen key lets you tap new code in by hand: a short tap sends a dot, a long hold sends a dash.',
     },
     {
-      q: 'Which characters does the translator recognize?',
+      q: 'Which characters does the morse code translator recognize?',
       a: 'The 26 letters, the digits 0–9 and the punctuation marks . , ? / =. Anything else is skipped, so a stray symbol never breaks the translation. SOS and SK are ordinary letters here — what makes them special on the air is that operators send each as one unbroken symbol; type SOS and press Play to hear the ... ... ... run with no gap between letters.',
     },
     {
       q: 'Is this morse code translator free?',
-      a: 'Yes — both translation directions, audio playback from 5 to 25 WPM, the click-to-hear character table, copying and the share link all work free, with no account needed.',
+      a: 'Yes — this morse code translator is free: both translation directions, audio playback from 5 to 25 WPM, the click-to-hear character table, copying and the share link all work with no account needed.',
     },
     {
       q: 'How do I copy or share a translation?',
@@ -180,31 +167,22 @@ export const MORSE_TRANSLATOR = {
       q: 'Where do I learn the alphabet itself?',
       a: 'That is what the alphabet page is for: every letter and digit with its pattern, the confusable pairs and the digit rhythms laid out for learning. This page is for translating a message, not studying the characters.',
       to: '/morse-code/alphabet/',
-      toLabel: 'Open the Morse code alphabet page',
+      toLabel: 'Browse the alphabet, one character at a time',
     },
   ],
 
-  /** 转化区块（页面底部：翻译器 → 免费模拟题开始考证；无价格/付费墙/升级话术） */
-  cta: {
-    heading: 'From translator to license: take a free practice exam',
-    body:
-      'Translating Morse is step one of the fun — the licensed part is a written multiple-choice exam, not a Morse test. Start with free practice questions drawn from the official Technician question pool. No account, no timer pressure: just see how close you already are.',
-    freeTier:
-      'FREE: practice questions for Technician, General and Extra — unlimited tries, no account needed.',
-    paidTier:
-      'Every license class has a free practice exam: Technician, General and Extra — all three pools are open to practice without an account.',
-    freeAction: { label: 'Start the free Technician practice exam', to: '/practice-exam/technician/' },
-    paidAction: { label: 'Read the getting-licensed guide', to: '/study/how-to-get-a-ham-radio-license/' },
-  },
-
-  /** 相关旧页内链（KEEP GOING 页脚区，新页内链回相关页） */
+  /** 相关页内链（页脚区；trainer 锚文本=morse code trainer，其余自然措辞、不与小标题重复） */
   relatedLinks: [
-    { to: '/morse-code/trainer/', label: 'Morse Code Trainer', note: 'Hear a character, pick what you heard.' },
+    { to: '/morse-code/trainer/', label: 'Morse code trainer', note: 'Hear a character, pick what you heard.' },
+    { to: '/morse-code/learn/', label: 'How to Learn Morse Code', note: 'The method that works, step by step.' },
     { to: '/morse-code/alphabet/', label: 'Morse Code Alphabet', note: 'Learn each character on its own page.' },
     { to: '/ham-radio/band-plan/', label: 'US Ham Radio Band Plan', note: 'Where CW lives on the bands.' },
-    { to: '/study/how-to-get-a-ham-radio-license/', label: 'How to Get a Ham Radio License', note: 'The complete getting-licensed path.' },
     { to: '/morse-code/chart/', label: 'Morse Code Chart', note: 'Every pattern on a printable page.' },
-    { to: '/practice-exam/technician/', label: 'Technician Practice Exam', note: 'Free practice questions from the official pool.' },
+    {
+      to: '/practice-exam/technician/',
+      label: 'Technician Practice Exam',
+      note: 'Free practice questions from the official pool.',
+    },
   ],
 } as const
 
