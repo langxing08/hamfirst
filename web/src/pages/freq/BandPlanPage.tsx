@@ -194,12 +194,20 @@ export function BandPlanPage() {
           <p className="eyebrow-tag mono">FREQUENCIES — BAND PLAN</p>
           <h1 className="tool-h1">Ham Radio Bands — The Complete US Band Plan</h1>
           <p className="tool-sub">
-            Ham radio bands are the 16 slices of spectrum the FCC allocates to US amateurs, from 160 meters to 23
-            centimeters. The full chart is below — pick your license class to light up what&rsquo;s yours.
+            Ham radio bands — the amateur radio bands — are the 16 slices of spectrum the FCC allocates to US
+            amateurs, from 160 meters to 23 centimeters. The full chart below is printable — pick your license class
+            to light up what&rsquo;s yours.
+          </p>
+          <p className="tool-sub">
+            Jump straight to the numbers: the <Link to="/ham-radio/frequencies/2-meter/">2 meter band</Link> and{' '}
+            <Link to="/ham-radio/frequencies/70-centimeter/">70 cm band</Link> frequency pages — or size an antenna
+            for any band with the <Link to="/calculators/dipole/">dipole calculator</Link> and{' '}
+            <Link to="/calculators/quarter-wave-vertical/">quarter-wave vertical calculator</Link>.
           </p>
         </header>
 
-        {/* 直接回答段：ham radio bands 完整频段速览（首屏直答） */}
+        {/* ① Answer first: US amateur bands at a glance（首屏直答，数据真源 band-plan.ts） */}
+        <SectionHead title="ANSWER FIRST: US AMATEUR BANDS AT A GLANCE" />
         <section className="bp-quick-answer">
           <h2>What are the ham radio bands?</h2>
           <p>
@@ -216,6 +224,130 @@ export function BandPlanPage() {
           </p>
         </section>
 
+        {/* 速览表：全部业余波段范围与各等级权限要点（数据真源 band-plan.ts ARRL_BAND_TABLE） */}
+        <div className="card card--topbar">
+          <div className="card__pad">
+            <table className="spec-table">
+              <thead>
+                <tr>
+                  <th>BAND</th>
+                  <th>RANGE (MHZ)</th>
+                  <th>TECHNICIAN</th>
+                  <th>GENERAL</th>
+                  <th>EXTRA</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ARRL_BAND_TABLE.map((r) => (
+                  <tr key={r.band}>
+                    <td className="mono">{r.band}</td>
+                    <td className="mono">{r.range}</td>
+                    <td>{r.tech}</td>
+                    <td>{r.general}</td>
+                    <td>{r.extra}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="table-note mono">
+              Simplified from the FCC Part 97 allocations and the ARRL band plan — full allocations include more
+              detail. HF segments list where each class&apos;s phone and CW/data room sits; power caps are Technician
+              200 W PEP on HF, 60 m 100 W ERP, and 1,500 W PEP otherwise.
+            </p>
+          </div>
+        </div>
+
+        {/* 一表一段：每个频段的用途直答（数据真源 band-plan.ts BAND_ANSWERS） */}
+        <div className="card card--topbar">
+          <div className="card__pad">
+            {BAND_ANSWERS.map((b) => (
+              <div key={b.band} className="bp-band-answer">
+                <h3 className="mono">
+                  {b.band} — {b.range}
+                </h3>
+                <p>{b.answer}</p>
+              </div>
+            ))}
+            <p className="table-note mono">
+              Privileges summarized from FCC Part 97 — the ARRL band plan layers voluntary customs on top.
+            </p>
+          </div>
+        </div>
+
+        {/* ② What each band is good for: HF for DX, VHF/UHF for local */}
+        <SectionHead title="WHAT EACH BAND IS GOOD FOR: HF FOR DX, VHF/UHF FOR LOCAL" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            <p>
+              The HF, VHF and UHF bands divide the work three ways: the HF bands cross oceans, the VHF and UHF bands
+              cover your hometown and the county.
+            </p>
+            {HF_VHF_UHF.map((s) => (
+              <div key={s.seg} className="bp-band-answer">
+                <h3 className="mono">{s.seg}</h3>
+                <p>{s.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ③ Which bands your license class allows（band privileges by license class） */}
+        <SectionHead title="WHICH BANDS YOUR LICENSE CLASS ALLOWS" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            <p>
+              Band privileges by license class, in one table — find your class and read across to see what you may
+              operate today, and what the next level adds.
+            </p>
+            <table className="spec-table">
+              <thead>
+                <tr>
+                  <th>LICENSE CLASS</th>
+                  <th>WHAT YOU GET</th>
+                  <th>NEXT STEP</th>
+                </tr>
+              </thead>
+              <tbody>
+                {LICENSE_CLASS_TABLE.map((r) => (
+                  <tr key={r.cls}>
+                    <td className="mono">{r.cls}</td>
+                    <td>{r.gets}</td>
+                    <td>{r.next}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="table-note mono">
+              Privileges summarized from FCC Part 97 — the chart below shows how the segments line up by class.
+            </p>
+          </div>
+        </div>
+
+        {/* ④ Bands vs frequencies: how they are named */}
+        <SectionHead title="BANDS VS FREQUENCIES: HOW THEY ARE NAMED" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            {BAND_VS_FREQUENCY.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+        </div>
+
+        {/* ⑤ When each band opens (propagation) */}
+        <SectionHead title="WHEN EACH BAND OPENS (PROPAGATION)" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            {PROPAGATION_LINES.map((p) => (
+              <div key={p.band} className="bp-band-answer">
+                <h3 className="mono">{p.band}</h3>
+                <p>{p.line}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ⑥ Printable band plan：图表 + 执照过滤 + 打印 */}
+        <SectionHead title="PRINTABLE BAND PLAN" />
         <div className="bp-controls">
           <ChipGroup
             ariaLabel="License filter"
@@ -266,123 +398,19 @@ export function BandPlanPage() {
           </div>
         </div>
 
-        {/* ① 全部业余波段范围与用途一览表：波段范围 + license class 权限要点（数据真源 band-plan.ts） */}
-        <SectionHead title="THE FULL ARRL BAND TABLE — EVERY US AMATEUR BAND" />
         <div className="card card--topbar">
           <div className="card__pad">
-            <table className="spec-table">
-              <thead>
-                <tr>
-                  <th>BAND</th>
-                  <th>RANGE (MHZ)</th>
-                  <th>TECHNICIAN</th>
-                  <th>GENERAL</th>
-                  <th>EXTRA</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ARRL_BAND_TABLE.map((r) => (
-                  <tr key={r.band}>
-                    <td className="mono">{r.band}</td>
-                    <td className="mono">{r.range}</td>
-                    <td>{r.tech}</td>
-                    <td>{r.general}</td>
-                    <td>{r.extra}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="table-note mono">
-              Simplified from the FCC Part 97 allocations and the ARRL band plan — full allocations include more
-              detail. HF segments list where each class&apos;s phone and CW/data room sits; power caps are Technician
-              200 W PEP on HF, 60 m 100 W ERP, and 1,500 W PEP otherwise.
+            <p>
+              Want a paper copy? Print this page for the chart, the glance table and the propagation notes — pick
+              your license class above first, so the printout highlights your own privileges.
             </p>
+            <button type="button" className="btn btn--outline btn--sm" onClick={() => window.print()}>
+              Print the band plan →
+            </button>
           </div>
         </div>
 
-        {/* 一表一段：每个频段的用途直答（数据真源 band-plan.ts BAND_ANSWERS） */}
-        <SectionHead title="HAM RADIO BANDS, ONE BY ONE" />
-        <div className="card card--topbar">
-          <div className="card__pad">
-            {BAND_ANSWERS.map((b) => (
-              <div key={b.band} className="bp-band-answer">
-                <h3 className="mono">
-                  {b.band} — {b.range}
-                </h3>
-                <p>{b.answer}</p>
-              </div>
-            ))}
-            <p className="table-note mono">
-              Privileges summarized from FCC Part 97 — the ARRL band plan layers voluntary customs on top.
-            </p>
-          </div>
-        </div>
-
-        {/* ② 各执照等级可用波段对照 */}
-        <SectionHead title="LICENSE CLASS BY LICENSE CLASS — WHO CAN USE WHAT" />
-        <div className="card card--topbar">
-          <div className="card__pad">
-            <table className="spec-table">
-              <thead>
-                <tr>
-                  <th>LICENSE CLASS</th>
-                  <th>WHAT YOU GET</th>
-                  <th>NEXT STEP</th>
-                </tr>
-              </thead>
-              <tbody>
-                {LICENSE_CLASS_TABLE.map((r) => (
-                  <tr key={r.cls}>
-                    <td className="mono">{r.cls}</td>
-                    <td>{r.gets}</td>
-                    <td>{r.next}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="table-note mono">
-              Privileges summarized from FCC Part 97 — the chart above shows how the segments line up by class.
-            </p>
-          </div>
-        </div>
-
-        {/* ③ HF/VHF/UHF 三段怎么选 */}
-        <SectionHead title="HF, VHF OR UHF — HOW TO CHOOSE" />
-        <div className="card card--topbar">
-          <div className="card__pad">
-            {HF_VHF_UHF.map((s) => (
-              <div key={s.seg} className="bp-band-answer">
-                <h3 className="mono">{s.seg}</h3>
-                <p>{s.text}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* ④ 各波段传播特点一句话 */}
-        <SectionHead title="PROPAGATION AT A GLANCE — ONE LINE PER BAND" />
-        <div className="card card--topbar">
-          <div className="card__pad">
-            {PROPAGATION_LINES.map((p) => (
-              <div key={p.band} className="bp-band-answer">
-                <h3 className="mono">{p.band}</h3>
-                <p>{p.line}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* ⑤ 波段与频率有什么区别 */}
-        <SectionHead title="BAND VS FREQUENCY — WHAT IS THE DIFFERENCE" />
-        <div className="card card--topbar">
-          <div className="card__pad">
-            {BAND_VS_FREQUENCY.map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-          </div>
-        </div>
-
-        {/* ⑥ 常见问题 FAQ */}
+        {/* ⑦ 常见问题 FAQ */}
         <SectionHead title="BAND PLAN FAQ" />
         <div className="bp-faq-grid">
           {BAND_FAQS.map((f) => (
@@ -402,7 +430,7 @@ export function BandPlanPage() {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd([{ items: BAND_FAQS }])) }}
         />
 
-        {/* ⑦ 查完波段 CTA：分波段频率深查页 + 三级模考入口（访客直接开练） */}
+        {/* 查完波段 CTA：分波段频率深查页 + 三级模考入口（访客直接开练） */}
         <SectionHead title="FOUND YOUR BAND? GO OPERATE IT" />
         <div className="card card--topbar">
           <div className="card__pad">
