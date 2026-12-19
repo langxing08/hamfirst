@@ -17,6 +17,13 @@ const CHANNEL_RULES = [
   'Amateurs share these channels on a secondary basis — listen first.',
 ]
 
+const USAGE_NOTES = [
+  'Voice is the main use — upper sideband (USB) only, dialed to the suppressed-carrier frequency in the table above.',
+  'Typical traffic is interstate and regional: everyday chat, scheduled nets, and emergency coordination when HF skip conditions shift.',
+  'CW and digital modes transmit on the channel center — 1.5 kHz above the USB dial reading.',
+  'Secondary share: wait for a clear channel, keep power at or under 100 W ERP, and yield to government users.',
+]
+
 const NEXT = [
   {
     href: '/ham-radio/frequencies/10-meter/',
@@ -86,6 +93,23 @@ export function SixtyMeterPage() {
             <p className="table-note mono">
               The dial column is the suppressed-carrier frequency your transceiver shows in USB mode. CW and
               digital modes transmit on the channel center, 1.5 kHz above it.
+            </p>
+          </div>
+        </div>
+
+        <SectionHead title="HOW THE 60 M CHANNELS GET USED" />
+        <div className="card card--topbar">
+          <div className="card__pad">
+            <ul className="offset-rules">
+              {USAGE_NOTES.map((r) => (
+                <li key={r} className="offset-rules__one">
+                  {r}
+                </li>
+              ))}
+            </ul>
+            <p className="table-note mono">
+              Power cap for the whole band: 100 W ERP against a half-wave dipole — all five channels, all license
+              classes.
             </p>
           </div>
         </div>
