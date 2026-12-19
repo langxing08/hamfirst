@@ -6,9 +6,7 @@ description: "What the ham radio hobby actually is, what it costs, and the exact
 
 # Ham Radio Hobby: A Beginner's Guide to Getting Started
 
-The ham radio hobby (officially, **amateur radio**) is a licensed radio service where ordinary people transmit and receive on designated frequencies for fun, experimentation, and public service — no internet or cell network involved. To start as a complete beginner: pass the 35-question Technician exam (no Morse code required, about $50 in total fees), buy a handheld radio for $50–200, and make your first contact through a local repeater, usually within two to six weeks of picking up study material.
-
-That is the whole picture in two sentences. The rest of this guide unpacks what the hobby actually involves, what you need a license for, what it realistically costs, the first steps in order, and the misconceptions that stop most beginners before they begin.
+The short version: it's a licensed two-way radio hobby you can join for roughly $100–250 all-in — this guide explains what it actually is, what it costs, and exactly how to start.
 
 ## What is the ham radio hobby?
 
@@ -93,3 +91,7 @@ If you enjoy technical hobbies, radio propagation, self-reliance skills, or a co
 
 **Do kids need adult supervision to get licensed?**
 No minimum age exists and no supervision is required to hold a license — children as young as 7–8 have earned Technician licenses. The practical limits are study stamina and exam-session logistics, both of which local clubs routinely help with.
+
+## Ready to see for yourself?
+
+The fastest way to find out whether this hobby is for you is to try the real thing before spending a dollar: our free [Technician practice exam](/practice-exam/technician/) drills the actual question pool in your browser, with instant feedback and no sign-up. If the questions feel passable — and most beginners find they are after a week of practice — you are already on the path to your call sign.
