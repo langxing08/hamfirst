@@ -54,7 +54,7 @@ This is the sequence that works for nearly everyone:
 1. **Listen before you study, if you can.** Buy a cheap handheld or use a WebSDR receiver online and listen to a local repeater for an evening. Hearing real conversations makes everything that follows make sense.
 2. **Start studying for the Technician exam.** The entire question pool is public — about 400 questions, of which your exam draws 35. The fastest method for most people is drilling questions with instant feedback; our free [Technician practice exam](/practice-exam/technician/) does exactly that and tracks your weak subelements.
 3. **Get your FRN** from the FCC CORES system (free, 20 minutes) before exam day.
-4. **Book an exam session** — search ARRL's exam finder by ZIP code, or ask a local radio club. Many sessions accept walk-ins.
+4. **Book an exam session** — search ARRL's exam finder by ZIP code, or ask a local radio club. Many sessions accept walk-ins. The [exam day guide](/study/ham-radio-exam-day/) covers exactly what to bring and how scoring works.
 5. **Pass, pay the FCC $35, wait 7–10 days** for your call sign to appear in the ULS database.
 6. **Program your handheld for a local repeater and make your first contact.** Club members or the repeater's listing page will tell you the frequency and tone settings; then just say your call sign and "listening."
 7. **Find out what you can actually use.** Your Technician privileges live on specific sub-bands of VHF, UHF, and a few HF segments. The [ham radio band plan](/ham-radio/band-plan/) maps every amateur band with the Technician boundaries marked, so you always know where you are allowed to transmit.
