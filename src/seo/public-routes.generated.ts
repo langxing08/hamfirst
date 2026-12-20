@@ -122,7 +122,7 @@ export const PUBLIC_ROUTE_LASTMOD: Readonly<Record<string, string>> = {
   "/study/ham-radio-antenna-guide/": "2026-12-19",
   "/study/ham-radio-hobby/": "2026-12-19",
   "/study/what-is-a-ham-radio/": "2026-12-13",
-  "/study/how-to-get-a-ham-radio-license/": "2026-11-24",
+  "/study/how-to-get-a-ham-radio-license/": "2026-12-20",
   "/study/ham-radio-license-test/": "2026-12-10",
   "/study/ham-radio-license-cost/": "2026-11-05",
   "/study/ham-radio-exam-day/": "2026-11-05",
