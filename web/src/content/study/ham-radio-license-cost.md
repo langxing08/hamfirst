@@ -26,7 +26,7 @@ Since April 19, 2022, the FCC charges a **$35 application fee** for a new amateu
 - **Upgrades are exempt.** When you later pass General or Extra, there is no $35 fee — only the session fee. License renewals and vanity call sign requests do carry the fee.
 - If you are under 18 and tested under ARRL VEC, the ARRL Youth Licensing Grant Program reimburses the $35 after your license issues. [FACT-CHECK: program terms current]
 
-So the floor is real: **$15 + $35 = $50** in mandatory fees, total, for your first license. Still comparing the tests themselves before you budget? The [Ham Radio License Test guide](/study/ham-radio-license-test/) lays out all three exam levels — question counts, pass scores, and fees — side by side.
+So the floor is real: **$15 + $35 = $50** in mandatory fees, total, for your first license. Still comparing the tests themselves before you budget? The [Ham Radio License Test guide](/study/ham-radio-license-test/) lays out all three exam levels — question counts, pass scores, and fees — side by side. Once your session is booked, the [ham radio exam day checklist](/study/ham-radio-exam-day/) tells you exactly what to bring and how the session runs.
 
 ## Study materials: $0–30 (optional)
 

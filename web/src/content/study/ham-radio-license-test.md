@@ -58,7 +58,7 @@ Pair the drilling with the chapter guides if you want to understand the material
 
 ## Test day in one paragraph
 
-Bring two forms of ID (one with a photo), your FRN, and $15 in cash or check. The test is untimed in practice, graded on the spot, and a fail costs only another session fee to retake a different version — often the same day. {URL_EXAM_DAY} covers the full checklist. One strategic tip: if you are close to ready on the next level, tell the VE team — passing earns you a free attempt at the next element at most sessions.
+Bring two forms of ID (one with a photo), your FRN, and $15 in cash or check. The test is untimed in practice, graded on the spot, and a fail costs only another session fee to retake a different version — often the same day. {URL_EXAM_DAY} covers the full checklist — what to bring, how the session runs, and how scoring works. One strategic tip: if you are close to ready on the next level, tell the VE team — passing earns you a free attempt at the next element at most sessions.
 
 ## Where your privileges live once you pass
 
