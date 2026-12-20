@@ -60,8 +60,9 @@ export function PrivacyPage() {
           <strong>Waitlist.</strong> If you join a waitlist, we store your email and which page you left it on.
         </p>
         <p className="doc-p">
-          <strong>Payments.</strong> Plan, amount, date, status and a transaction ID. Never your card or bank
-          details.
+          <strong>Payments.</strong> Plan, amount, date, status and a transaction ID — and, if you check out without
+          signing in, the email address you type in at checkout (that's how we attach the plan to you). Never your
+          card or bank details.
         </p>
         <p className="doc-p">
           <strong>Messages.</strong> Anything you send to support@hamfirst.com.
