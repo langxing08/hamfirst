@@ -1,7 +1,7 @@
 ---
 title: "How to Get a Ham Radio License: 3 Steps + Free Practice (2026)"
 slug: "/study/how-to-get-a-ham-radio-license/"
-description: "Get your ham radio license in three steps: pick your exam level, study the question pool, pass the FCC exam. Free technician, general and extra practice tests."
+description: "Get a ham radio license in 2026: free FRN, 35-question Technician exam (26 to pass) via a VEC, $35 FCC fee — license issued in 24–48 hours."
 ---
 
 # How to Get a Ham Radio License: The Complete 7-Step Path
@@ -9,6 +9,33 @@ description: "Get your ham radio license in three steps: pick your exam level, s
 Getting a ham radio license in the United States is cheaper and faster than most people expect. You do not need to learn Morse code (that requirement died in 2007), you do not need an engineering background, and the whole process — first study session to FCC call sign — routinely takes people two to six weeks. The hard part is not the exam. It is figuring out the steps, because three different systems are involved: the FCC's registration system, volunteer exam teams, and the question pool itself.
 
 This page walks through all of it in order, with the cost and time commitment at every step. Completely new to the hobby and still deciding whether it is for you? The [ham radio hobby guide](/study/ham-radio-hobby/) covers what amateur radio is, what it costs, and what your first weeks on the air look like.
+
+## The short answer: how to get a ham radio license
+
+Four facts answer the question, and none of them takes more than an afternoon of actual work:
+
+1. **Register an FRN with the FCC — free, and it replaces your SSN.** The 10-digit FCC Registration Number comes from the FCC CORES system in about 20 minutes, goes on all your exam paperwork, and means you never hand a Social Security Number to a volunteer examiner team or the FCC.
+2. **Pass the Technician exam: 35 multiple-choice questions, and 26 correct answers (74%) passes.** Every question is drawn verbatim from the published question pool — nothing on exam day is a surprise.
+3. **Take the exam through a Volunteer Examiner Coordinator (VEC), such as ARRL VEC.** Volunteer examiner teams run sessions in libraries, club rooms, hamfests, and online; ARRL VEC is the largest and charges a $15 session fee (other VECs run $5–15, and a few clubs are free).
+4. **Pay the FCC's fees and get licensed fast.** After you pass, the FCC emails a payment link for its **$35 application fee**, and once you pay, your license and call sign typically go active in the FCC database within 24–48 hours.
+
+### Example timeline: Ana, zero to call sign in 15 days
+
+- **Day 1 (Monday):** Registers her FRN at FCC CORES on a lunch break — 15 minutes, $0, no SSN required.
+- **Days 2–11:** Drills the Technician pool 30 minutes a night with instant-feedback practice. First full attempts score in the 60s; by day 10 she is consistently above 85%.
+- **Day 13 (Saturday):** Sits a local ARRL VEC session and answers 31 of 35 correctly — a pass, graded on the spot. The VEs file her application with the FCC.
+- **Day 14 (Sunday):** Pays the $35 FCC application fee from the emailed link, well inside the 10-day window.
+- **Day 15 (Monday afternoon):** Her call sign shows "Active" in the FCC ULS — about 30 hours after payment. Total spent: $50.
+
+### Example: Marcus, 16 — the fee floor in action
+
+Marcus registers a free FRN on Tuesday, borrows a club study guide, and passes his session the following Saturday with 34 of 35. Because he is under 18 and testing under ARRL VEC, his session fee is $5 instead of $15, and ARRL's Youth Licensing Grant Program reimburses the $35 FCC fee after his license issues. His total out-of-pocket for a Technician license: **$5**.
+
+### Example: Devon — two licenses, one $35 fee
+
+Devon finishes his Technician drilling on a Thursday and walks into a Saturday session. He passes Technician with 33 of 35, tells the VE team he is ready for more, and is handed the General exam on the spot — no extra session fee under most VEC policies. He pays the $35 FCC fee once for the new license; the General upgrade application is exempt. Two license levels for $50 and one Saturday morning.
+
+The rest of this page walks through each step in order — what to click, what to bring, and where people usually stall.
 
 ## The whole path at a glance
 
@@ -18,11 +45,11 @@ This page walks through all of it in order, with the cost and time commitment at
 | 2 | Register for an FRN in FCC CORES | 20 minutes | $0 |
 | 3 | Study the question pool | 10–30 hours over 1–4 weeks | $0 (with {URL_SIMULATOR_TECH}) |
 | 4 | Find a local (or online) exam session | 30 minutes | $0 |
-| 5 | Take the 35-question exam | 1–2 hours including check-in | ~$15 session fee |
-| 6 | Pay the FCC $35 application fee, get your call sign | 7–10 days of waiting | $35 |
+| 5 | Take the 35-question exam | 1–2 hours including check-in | $5–15 session fee |
+| 6 | Pay the FCC $35 application fee, get your call sign | 24–48 hours after payment | $35 |
 | 7 | Get on the air, then upgrade when ready | Ongoing | $0–$35 per upgrade exam session |
 
-Total out-of-pocket for the license itself: about **$50**. A first handheld radio adds roughly $50–200 if you do not already own one. That is the entire hobby entry cost, and we break it down further on {URL_LICENSE_COST}.
+Total out-of-pocket for the license itself: about **$40–50** (a $5–15 session fee depending on the VEC, plus the $35 FCC application fee). A first handheld radio adds roughly $50–200 if you do not already own one. That is the entire hobby entry cost, and we break it down further on {URL_LICENSE_COST}.
 
 ## Step 1: Decide your starting level
 
@@ -83,7 +110,7 @@ If you fail: most sessions let you retake a different version the same day for a
 After the VE team files your paperwork with the VEC, the FCC processes your application. Two things happen:
 
 1. **You receive an email from the FCC with a payment link for the $35 application fee** (effective April 19, 2022, per FCC DA-22-307). You pay the FCC directly online — never at the exam session — and you have 10 calendar days from the application file number being issued. Miss the window and the application is dismissed.
-2. **Your call sign appears in the FCC ULS database**, typically within 7–10 days of payment. Search the ULS (Wireless License Search, apps.fcc.gov) by your FRN. The day your call sign shows "Active," you are legally allowed to transmit.
+2. **Your call sign appears in the FCC ULS database**, typically within 24–48 hours of payment (often the same day). Search the ULS (Wireless License Search, apps.fcc.gov) by your FRN. The day your call sign shows "Active," you are legally allowed to transmit.
 
 One cost exception worth knowing: candidates under 18 testing under ARRL VEC pay a reduced $5 session fee, and ARRL's Youth Licensing Grant Program reimburses the $35 FCC fee entirely. [FACT-CHECK: program terms current]
 
@@ -102,7 +129,7 @@ The full upgrade picture — including what General actually gets you — is on 
 ## Frequently Asked Questions
 
 **How long does it take to get a ham radio license?**
-Most people go from zero to call sign in 2–6 weeks: 1–4 weeks of studying, an exam session, then 7–10 business days of FCC processing after you pay the fee. Committed candidates using question-pool drills have compressed the study phase into a weekend.
+Most people go from zero to call sign in 2–6 weeks: 1–4 weeks of studying, an exam session, then FCC processing that issues the license within 24–48 hours of paying the $35 fee — Ana's timeline above compresses the whole path into 15 days. Committed candidates using question-pool drills have compressed the study phase into a weekend.
 
 **Do I need to learn Morse code to get a ham license?**
 No. The FCC dropped the Morse requirement for all license classes in 2007. You will learn a little code theory for the exam (Q-signals, procedural signals), but you never have to copy a single dit by ear.
@@ -111,7 +138,7 @@ No. The FCC dropped the Morse requirement for all license classes in 2007. You w
 No minimum age exists in the rules. Kids as young as 7–8 have earned Technician licenses, and ARRL's youth program even covers the FCC fee for candidates under 18 (under ARRL VEC).
 
 **What does it cost total to get licensed?**
-About $50 in mandatory fees: ~$15 exam session fee paid at the session, plus the $35 FCC application fee paid online afterward. Study materials can be free — our {URL_SIMULATOR_TECH} costs nothing. Full breakdown with competitor course prices: {URL_LICENSE_COST}.
+About $40–50 in mandatory fees: a $5–15 exam session fee paid at the session (ARRL VEC charges $15; under-18 candidates pay $5), plus the $35 FCC application fee paid online afterward. Study materials can be free — our {URL_SIMULATOR_TECH} costs nothing. Full breakdown with competitor course prices: {URL_LICENSE_COST}.
 
 **Can I take the exam online instead of in person?**
 Yes. Several VECs offer fully remote sessions with video proctoring, at similar cost. Search for "remote ham radio exam session." In-person sessions remain the default most people use, and some remote options require additional verification steps — check the specific VEC's requirements before registering.
