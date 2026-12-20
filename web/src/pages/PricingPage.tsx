@@ -1,16 +1,15 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState } from 'react'
 import { Layout } from '../components/layout/Layout'
-import { SignInGateCard } from '../components/ui/SignInGate'
 import {
   PLAN_CARDS,
   PRICING_HEAD,
   CYCLE_TOGGLE,
   MOST_POPULAR,
   PRICING_BILLING_COPY,
+  payCheckoutUrl,
   type Cycle,
+  type Tier,
 } from '../data/pricing'
-import { fetchSessionState, type SessionState } from '../lib/session'
 import { useSEO } from '../seo'
 
 /**
@@ -20,31 +19,15 @@ import { useSEO } from '../seo'
  * 计费披露（t_a6b69881 · Waffo 店铺审核，修订上述「卡内无计费小字」）：付费卡大价下常驻另一周期价格（or $4.9/month），
  * CTA 下一行「Billed monthly or yearly. Renews automatically… Cancel anytime.」；
  * 两者都进预渲染 HTML——无 JS 时月付年付价格与续订/取消说明都读得到（切换交互不变）。
- * 未登录点 Choose Basic/Pro → Sign in 引导卡（徽标前置，禁暗门）；
- * 已登录 → 付款页 /checkout/?tier=..&cycle=..
+ * 结账直达（结账链路 Change，替代原「Sign in 引导卡 / 付款页中转」）：Choose Basic / Choose Pro
+ * 主 CTA 与「or $…」副行都是纯 <a>，直达 GET /api/pay/checkout?plan=…（后端 302 跳 Waffo 托管收银台）：
+ * 年付主价 → yearly SKU（basic-annual / pro-annual），副行 → monthly SKU（basic / pro）。
+ * 未登录后端 302 Google 登录（next 回跳本端点，登录后自动继续本次购买），或 ?email= 购买邮箱兜底，
+ * 绝不静默弹回；无 JS 时链接同样可发起。
  */
 export function PricingPage() {
   useSEO('/pricing/')
   const [cycle, setCycle] = useState<Cycle>('yearly')
-  const [session, setSession] = useState<SessionState>({ kind: 'loading' })
-  const [gate, setGate] = useState<null | { tier: 'basic' | 'pro' }>(null)
-  const navigate = useNavigate()
-
-  useEffect(() => {
-    let alive = true
-    fetchSessionState().then((s) => alive && setSession(s))
-    return () => {
-      alive = false
-    }
-  }, [])
-
-  const onChoose = (tier: 'basic' | 'pro') => {
-    if (session.kind === 'user') {
-      navigate(`/checkout/?tier=${tier}&cycle=${cycle}`)
-    } else {
-      setGate({ tier })
-    }
-  }
 
   return (
     <Layout>
@@ -79,36 +62,19 @@ export function PricingPage() {
 
         <div className="pricing-grid">
           {PLAN_CARDS.map((p) => (
-            <PlanCard key={p.key} plan={p} cycle={cycle} onChoose={onChoose} />
+            <PlanCard key={p.key} plan={p} cycle={cycle} />
           ))}
         </div>
-
-        {gate ? (
-          <SignInGateCard
-            eyebrow={gate.tier === 'pro' ? 'CHOOSE PRO' : 'CHOOSE BASIC'}
-            title={gate.tier === 'pro' ? 'Pro starts at checkout' : 'Basic starts at checkout'}
-            sentence="One Google sign-in and checkout continues — no other account steps."
-            tier={gate.tier === 'pro' ? 'PRO' : 'BASIC'}
-            onClose={() => setGate(null)}
-          />
-        ) : null}
       </div>
     </Layout>
   )
 }
 
-function PlanCard({
-  plan,
-  cycle,
-  onChoose,
-}: {
-  plan: (typeof PLAN_CARDS)[number]
-  cycle: Cycle
-  onChoose: (tier: 'basic' | 'pro') => void
-}) {
+function PlanCard({ plan, cycle }: { plan: (typeof PLAN_CARDS)[number]; cycle: Cycle }) {
   const price = plan.prices[cycle]
   // 另一周期价格：两行都在 HTML 里，无 JS 也读得到月付与年付
-  const altPrice = plan.prices[cycle === 'yearly' ? 'monthly' : 'yearly']
+  const altCycle: Cycle = cycle === 'yearly' ? 'monthly' : 'yearly'
+  const altPrice = plan.prices[altCycle]
   const isPro = plan.key === 'pro'
   const isFree = plan.key === 'free'
   // 卡底小字：Free = 原微文案；付费档 = 计费/续订/取消说明
@@ -122,11 +88,14 @@ function PlanCard({
         <span className="pricing-card__value">{price.value}</span>
         {price.unit ? <span className="pricing-card__unit mono">{price.unit}</span> : null}
       </p>
-      {/* 三卡都渲染这一行（Free 留空占位）→ 分隔线与权益清单三卡对齐 */}
+      {/* 三卡都渲染这一行（Free 留空占位）→ 分隔线与权益清单三卡对齐；
+          付费档副行可点，直达另一周期 SKU（Annual 默认 → or $4.9/month 直达 monthly） */}
       <p className="pricing-card__alt">
-        {isFree
-          ? null
-          : `${PRICING_BILLING_COPY.altLead} ${altPrice.value}${altPrice.unit}`}
+        {isFree ? null : (
+          <a className="pricing-card__alt-link" href={payCheckoutUrl(plan.key as Tier, altCycle)}>
+            {`${PRICING_BILLING_COPY.altLead} ${altPrice.value}${altPrice.unit}`}
+          </a>
+        )}
       </p>
       <p className="pricing-card__tagline">{plan.tagline}</p>
       <hr className="pricing-card__rule" />
@@ -144,13 +113,14 @@ function PlanCard({
             {plan.cta}
           </a>
         ) : (
-          <button
-            type="button"
+          /* 主 CTA 直达当前周期 SKU（Annual 默认 → basic-annual / pro-annual）；
+             302 由后端裁决：Waffo 收银台 / Google 登录 next 回跳 / 购买邮箱兜底 */
+          <a
             className={`btn pricing-card__cta ${isPro ? 'btn--primary' : 'btn--dark'}`}
-            onClick={() => onChoose(plan.key as 'basic' | 'pro')}
+            href={payCheckoutUrl(plan.key as Tier, cycle)}
           >
             {plan.cta}
-          </button>
+          </a>
         )}
         {footnote ? <p className="pricing-card__footnote">{footnote}</p> : null}
       </div>

@@ -127,6 +127,27 @@ export const PRICING_BILLING_COPY = {
   note: 'Billed monthly or yearly. Renews automatically until you turn it off. Cancel anytime.',
 } as const
 
+/* ---------- 结账直达（结账链路 Change，任务卡口径新增——不动上方锁定串） ----------
+ * Choose Basic / Choose Pro 主 CTA 与「or $…」副行直达 GET /api/pay/checkout?plan=…
+ * （后端 302 跳 Waffo 托管收银台；successUrl 恒为 https://hamfirst.com/api/pay/return）。
+ * plan 键名与后端 src/api/pay.ts PAY_PLANS 逐字一致（basic / basic-annual / pro / pro-annual）；
+ * 价格不动：/api/pay/status 的 price 与本页 PLAN_CARDS 同源（$4.9/$49/$9.9/$99），
+ * 页面标价 = 结账实收，分文不差。年付主价 → -annual（yearly SKU），副行 → 月付键（monthly SKU）。 */
+
+/** /api/pay/checkout?plan=… 的四档键（键名即 /pricing CTA 契约） */
+export type PayPlanKey = 'basic' | 'basic-annual' | 'pro' | 'pro-annual'
+
+/** tier × cycle → plan 键唯一映射（与后端 PAY_PLANS 一一对应） */
+export const PAY_PLAN_KEYS: Record<Tier, Record<Cycle, PayPlanKey>> = {
+  basic: { monthly: 'basic', yearly: 'basic-annual' },
+  pro: { monthly: 'pro', yearly: 'pro-annual' },
+}
+
+/** 结账直达 URL：主 CTA 传当前周期、副行传另一周期（Annual 默认 → 主价 yearly、副行 monthly） */
+export function payCheckoutUrl(tier: Tier, cycle: Cycle): string {
+  return `/api/pay/checkout?plan=${PAY_PLAN_KEYS[tier][cycle]}`
+}
+
 /** 付款页披露（PRD §3.5/§9：退款锁定串；手续费率不对外披露，实际费率以后端 PayPal 账号为准） */
 export const CHECKOUT_COPY = {
   refundLine: '7-day refund, processing fee applies.',

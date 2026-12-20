@@ -162,6 +162,15 @@
   line-height: 1.45;
   color: var(--color-muted);
 }
+/* 另一周期价格行可点（结账链路 Change）：直达另一周期 SKU；
+   链接态色 token 与 .checkout-more a 同口径，hover 下划线提升可点性（零硬编码色值） */
+.pricing-card__alt-link {
+  color: var(--color-primary-text);
+}
+.pricing-card__alt-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .pricing-card__tagline {
   margin: 0 0 1.75rem;
   font-size: 0.875rem;
