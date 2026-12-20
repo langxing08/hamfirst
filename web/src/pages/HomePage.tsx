@@ -21,7 +21,9 @@ export function HomePage() {
           your license lets you transmit on the{' '}
           <Link to="/ham-radio/band-plan/">ham radio band plan</Link>. Still choosing a first
           license? The <Link to="/study/technician-vs-general-license/">technician vs general</Link>{' '}
-          comparison covers which to start with.
+          comparison covers which to start with. Booked your exam session? The{' '}
+          <Link to="/study/ham-radio-exam-day/">exam day guide</Link> covers what to bring and how
+          the session runs.
         </p>
       </section>
     </Layout>
