@@ -2,6 +2,8 @@
  * /legal/terms/ — R19.1 换用墨笔定稿 v2：
  *   真源 = /root/.hermes/mo/ham/mobi-ham-legal-terms-v2.md 的「## A. 页面正文」（15 节，逐字）。
  *   v2 相对 v1：§1 句尾、§7 整节（取消口径 D-2，老板 2026-11-26 终裁）、§10 第 1 段末句。
+ *   pay-KYB：§11 按 Waffo 生产审核模板改为「TERM AND TERMINATION」（合同期限 + 用户终止 + 平台终止 +
+ *   终止后效果与存续条款），原「SUSPENDING OR CLOSING ACCOUNTS」内容并入；小节数保持 15（tests/legal.test.ts ④ 守卫）。
  * 结构沿用信任簇 DocPage/DocSection：`### n. 标题` = 小节 label，段落 = doc-p，列表项 = doc-list。
  * 本文件不改条款措辞。A 区里对站内页面的指代（Disclaimers / Pricing / Privacy / 「第 n 节」）挂成链接。
  * 版本行与 §7 末段的日期取自 data/legal.ts（单一常量，部署日由墨帅填）。
@@ -168,12 +170,31 @@ export function TermsPage() {
         </p>
       </DocSection>
 
-      <DocSection label="11. SUSPENDING OR CLOSING ACCOUNTS" id="terms-11">
+      {/* §11 —— Waffo 生产审核模板必查项「Term and termination」。
+          原「SUSPENDING OR CLOSING ACCOUNTS」并入本节：合同期限、用户主动终止、平台终止、终止后效果与存续条款。
+          id=terms-11 与 §4 的站内锚点、#terms-8 的两处引用保持不变（tests/legal.test.ts ⑤ 计数守卫）。 */}
+      <DocSection label="11. TERM AND TERMINATION" id="terms-11">
+        <p className="doc-p">
+          These terms take effect when you first use HamFirst and stay in force for as long as you have an account
+          or an active subscription. A paid plan runs for the period you paid for and renews until cancelled
+          (<a href="#terms-7">section 7</a>).
+        </p>
+        <p className="doc-p">
+          You can end this agreement at any time: cancel your subscription from your account page or by email (as
+          described in <a href="#terms-7">section 7</a>), and ask us to delete your account and data at any time
+          (as described in <a href="#terms-10">section 10</a>).
+        </p>
         <p className="doc-p">
           We may suspend or close your account if you break these terms (<a href="#terms-4">section 4</a>), if a
           payment is reversed or can't be collected, or if the law requires it. Where practical, we tell you
           first. If we close it without cause on your side, you get the refund in <a href="#terms-8">section 8</a>{' '}
           and the 90-day export window.
+        </p>
+        <p className="doc-p">
+          When your subscription or account ends, what happens to your data follows sections 7 and 10 of our{' '}
+          <Link to="/legal/privacy/">Privacy Policy</Link>: after a cancelled plan ends, exports stay open for 90
+          days. Sections covering amounts already paid (refunds), liability and governing law survive the end of
+          this agreement.
         </p>
       </DocSection>
 
