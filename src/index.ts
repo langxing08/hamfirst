@@ -12,6 +12,7 @@ import { handleCheckout, handleMockCheckoutPage, handleMockCheckoutConfirm, hand
 import { handleCancel } from "./billing/cancel";
 import { handlePayPalWebhook, handleRefundQuote } from "./billing/paypal";
 import { handleWaffoWebhook } from "./billing/waffo-pancake";
+import { handlePayStatus, handlePayCheckout, handlePayReturn, handlePayPortal } from "./api/pay";
 import { handleSiteEvent, handleSiteSettings } from "./events";
 import { handleWaitlist } from "./waitlist";
 import { handleTools } from "./api/tools";
@@ -142,6 +143,12 @@ export default {
         if (!csrfOk(request)) return err(403, "CSRF_REJECTED");
         return await handleDevBillingEvent(request, env);
       }
+
+      // --- /api/pay/*（结账直达链路：/pricing 四档 CTA → Waffo 托管收银台 302；status/回跳/管理入口。实现见 src/api/pay.ts） ---
+      if (path === "/api/pay/status") return await handlePayStatus(request, env); // 公开只读（同 /api/billing/methods）
+      if (path === "/api/pay/checkout") return await handlePayCheckout(request, env); // GET 直达；登录/购买邮箱兜底在实现内
+      if (path === "/api/pay/return") return await handlePayReturn(request, env); // successUrl 常量落点；权益走验签 webhook
+      if (path === "/api/pay/portal") return await handlePayPortal(request, env); // 订阅管理入口（未登录 401+登录 cta）
 
       // --- 日志工作台（R8.7：entries CRUD/统计/ADIF 双向/同步中心骨架/语音额度） ---
       if (path === "/api/logbook/entries") {
