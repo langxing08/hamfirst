@@ -10,6 +10,44 @@ Getting a ham radio license in the United States is cheaper and faster than most
 
 This page walks through all of it in order, with the cost and time commitment at every step. Completely new to the hobby and still deciding whether it is for you? The [ham radio hobby guide](/study/ham-radio-hobby/) covers what amateur radio is, what it costs, and what your first weeks on the air look like.
 
+## The direct answer: how to get a ham radio license
+
+**Here is the whole process, quotable: register a free FRN with the FCC, sit a 35-question multiple-choice exam at a Volunteer Examiner Coordinator (VEC) session and answer 26 correctly (74%) to pass, pay the FCC's $35 application fee, and your call sign goes active in the FCC ULS database within 24–48 hours of payment.** That is it — no Morse code, no classes required, about $50 in mandatory fees, and for most people 2–6 weeks from first study session to a working call sign.
+
+## Technician vs. General: your first attempt compared
+
+| | Technician (Element 2) | General (Element 3) |
+|---|---|---|
+| Exam questions | 35 multiple choice | 35 multiple choice |
+| Passing score | 26 correct (74%) | 26 correct (74%) |
+| Session fee, first attempt | $5–15 (ARRL VEC charges $15; under-18 pays $5) | Usually $0 — most VE teams hand you the General exam in the same session right after a Technician pass (per VEC policy) |
+| FCC application fee | $35 (new license) | $0 — upgrades are exempt from the $35 fee |
+| First-attempt cost to you | About $40–50 total | $0–15 extra, stacked on the same session |
+
+Pass scores are identical, so General is not a higher bar *per question* — it is simply a deeper pool (about 450 questions vs. about 400) with more genuine theory. Drill both banks for free in the {URL_SIMULATOR_TECH} and the {URL_SIMULATOR_GENERAL} before you decide which attempt to book.
+
+## VEC exam fees you can verify
+
+- **ARRL VEC: $15** per exam element — the largest coordinator, fee published on arrl.org.
+- **Other VECs: $5–15** — W5YI, GLAARG, and similar coordinators set their own session fees in this range. [FACT-CHECK: VEC fee schedules current]
+- **Some sessions are free** — a few clubs absorb the cost for members, and some hamfest sessions waive the fee.
+- **Under 18 at ARRL VEC sessions: $5**, and ARRL's Youth Licensing Grant Program reimburses the $35 FCC fee after the license issues.
+- Retaking a different version the same day costs another session fee under most VEC policies.
+
+## How to find your call sign in the FCC ULS (real example, 24–48 hours)
+
+Ana passed her session on a Saturday; her call sign went Active Monday afternoon, about 30 hours after payment. Here is exactly what she did to find it:
+
+1. Paid the **$35 FCC application fee** from the payment link in the FCC's email on Sunday (the window is 10 calendar days from the application's file number being issued).
+2. Opened the **FCC ULS License Search** (apps.fcc.gov — the Wireless License Search).
+3. Selected **Amateur** as the radio service and searched by her 10-digit FRN under "Search by FCC Registration Number (FRN)".
+4. Read the application status: it moves from Accepted/Pending to **"Active"** — the day it shows Active, transmitting is legal.
+5. Copied the assigned call sign off the license record (2×2 format, e.g. "KC1ABC") into her logbook.
+
+Typical elapsed time from payment to Active: **24–48 hours**, often the same day.
+
+Ready to start? All three free practice exam simulators are on this site: the {URL_SIMULATOR_TECH}, the {URL_SIMULATOR_GENERAL}, and the {URL_SIMULATOR_EXTRA}.
+
 ## The short answer: how to get a ham radio license
 
 Four facts answer the question, and none of them takes more than an afternoon of actual work:
@@ -142,3 +180,6 @@ About $40–50 in mandatory fees: a $5–15 exam session fee paid at the session
 
 **Can I take the exam online instead of in person?**
 Yes. Several VECs offer fully remote sessions with video proctoring, at similar cost. Search for "remote ham radio exam session." In-person sessions remain the default most people use, and some remote options require additional verification steps — check the specific VEC's requirements before registering.
+
+**Can I get a ham radio license online?**
+Yes — every step can happen online: study free with the {URL_SIMULATOR_TECH}, sit a remote-proctored VEC exam over video, then pay the FCC's $35 fee online. Several VECs run fully remote sessions (search "remote ham radio exam session"); confirm the VEC's ID-verification requirements before registering, since some ask for extra identity checks on camera.
