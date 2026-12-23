@@ -135,7 +135,7 @@ Three ways to find a session:
 2. **Local radio clubs.** Search for your city name plus "amateur radio club" — clubs like PARC, VARC, or your county's ARES group almost always know the next session within driving distance, because they are usually the ones running it.
 3. **Fully online sessions.** Several VECs now run remote-proctored exams via video. Useful if the nearest in-person session is two hours away.
 
-Register or email ahead whenever the session asks for it. Walk-ins are usually accepted, but pre-registered candidates get seats first, and some sessions are capacity-limited.
+Register or email ahead whenever the session asks for it. Walk-ins are usually accepted, but pre-registered candidates get seats first, and some sessions are capacity-limited. For the full session-hunting playbook — VEC databases, clubs and hamfests, and remote online exams — see [where to get a ham radio test](/study/ham-radio-testing-near-me/).
 
 ## Step 5: Pass the exam
 

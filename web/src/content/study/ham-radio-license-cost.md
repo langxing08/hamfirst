@@ -12,7 +12,7 @@ The straight answer: **you can get a Technician license for about $50**, and the
 
 ### 1. Exam session fee: ~$15 (set by the VE team)
 
-Amateur exams are administered by Volunteer Examiner teams working under a Volunteer Examiner Coordinator (VEC), per 47 CFR §97.507–§97.509. The VEC — not the FCC — sets the session fee to cover venue and paperwork costs. The largest coordinator, ARRL VEC, charges **$15**; other VECs set their own fees, typically $15 or less, and a few clubs run free sessions.
+Amateur exams are administered by Volunteer Examiner teams working under a Volunteer Examiner Coordinator (VEC), per 47 CFR §97.507–§97.509. The VEC — not the FCC — sets the session fee to cover venue and paperwork costs. The largest coordinator, ARRL VEC, charges **$15**; other VECs set their own fees, typically $15 or less, and a few clubs run free sessions. Hunting for a session near you? The [where to get a ham radio test](/study/ham-radio-testing-near-me/) guide covers VEC exam searches, club and hamfest sessions, and remote online exams.
 
 - Paid at the session, usually **cash or check** — many teams cannot take cards.
 - It covers one exam element, and under most VEC policies a passed exam earns you a free attempt at the next element in the same session.
