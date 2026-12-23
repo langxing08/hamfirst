@@ -3,7 +3,9 @@ import { useEffect } from 'react'
 // 而 *.json 的环境声明只能放 .d.ts —— .tsx 模块文件里 declare module 通配符会被当作
 // 非法模块增补（上一版在此报 TS2664，tsc --noEmit 即挂）。故改按 Vite 的 ?raw 后缀导入：
 // 构建期内联为字符串（类型由 vite/client 的 *?raw 声明提供），运行时 JSON.parse——
-// id 唯一真源仍是 web/src/lib/site-config.json，本组件零硬编码、不为 id 读环境变量。
+// id 首选真源仍是 web/src/lib/site-config.json，不为 id 读环境变量；GA4/Clarity 另带
+// 生产回退 id（本 Change「统计装到正式站：ga4、clarity」）：仅当 analyticsTags 设置
+// 不可用（缺键/解析失败）时兜底装载，设置可用时绝不使用。
 import siteConfigRaw from '../../lib/site-config.json?raw'
 
 /** 设置文件形状（本地类型，随 JSON 真源同步维护） */
@@ -22,8 +24,9 @@ interface SiteConfigTags {
  * 在生产构建时按 vendor 逐个装载进 document.head；组件恒渲染 null，UI 零变化。
  * 纪律：
  *   1. 仅生产构建装载（等效 NEXT_PUBLIC_BUILD_ENV=production），预览/开发绝不注入；
- *   2. 所有测量 id 与 Plausible src 一律读自设置文件，不硬编码、不为 id 读环境变量
- *      （Shipsite 保持 analyticsTags 最新，后续换 id 无需改代码）；
+ *   2. 所有测量 id 与 Plausible src 首选读自设置文件，不为 id 读环境变量
+ *      （Shipsite 保持 analyticsTags 最新，后续换 id 无需改代码）；例外仅 GA4/Clarity
+ *      的生产回退 id：analyticsTags 设置不可用（缺键/解析失败）时兜底装载；
  *   3. vendor 引导（gtag / clarity 队列 / gtm.start）用普通代码写，绝不拼 script 文本；
  *   4. 每个 key 仅在其存在时装载；本文件出现的地址仅为各 vendor 官方端点。
  * Layout 随路由切换重挂载，用 window 标记保证一次页面加载只装载一次；
@@ -60,8 +63,22 @@ export function AnalyticsTags() {
       if (w.__hfAnalyticsTagsLoaded) return // SPA 路由重挂 Layout：一次页面加载只装载一次
       w.__hfAnalyticsTagsLoaded = true
 
-      const config = JSON.parse(siteConfigRaw) as { analyticsTags?: SiteConfigTags }
-      const tags: SiteConfigTags = config.analyticsTags ?? {}
+      // 设置解析容错：解析失败视同 analyticsTags 不可用，不致中断整段装载；
+      // 此时 GA4/Clarity 走生产回退 id（本段仅生产构建可达），GTM/Cloudflare/Plausible
+      // 不做兜底、维持既有纪律。
+      let config: { analyticsTags?: SiteConfigTags }
+      try {
+        config = JSON.parse(siteConfigRaw) as { analyticsTags?: SiteConfigTags }
+      } catch {
+        config = {}
+      }
+      // GA4/Clarity 生产回退 id：设置对应键缺失时兜底（?? 保留显式空串=刻意停用），
+      // 设置可用时以设置为准，其余 id 一律仍读设置。
+      const tags: SiteConfigTags = {
+        ...config.analyticsTags,
+        ga4: config.analyticsTags?.ga4 ?? 'G-231ETDLFQK',
+        clarity: config.analyticsTags?.clarity ?? 'zm55qsc1et',
+      }
       const head = document.head
 
       const appendScript = (src: string, attrs: Record<string, string> = {}): void => {
