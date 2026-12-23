@@ -61,6 +61,12 @@ export default {
     // --- R17.1：www → apex 301（全路径含 /api/*，query 保留；CF 规则接口 token 无权限，故在 Worker 实现） ---
     const hostRedirect = canonicalHostRedirect(url);
     if (hostRedirect) return new Response(null, { status: 301, headers: { Location: hostRedirect } });
+    // --- /terms → /legal/terms/ 301（KYB 条款审核直达；精确匹配 /terms 与 /terms/ 两种写法，query 保留；不影响其余路由/canonical 与 /legal/terms/ 本页） ---
+    if (path === "/terms" || path === "/terms/") {
+      const target = new URL("/legal/terms/", url); // Workers 的 Response.redirect 需绝对 URL；替换 path 后 search 丢失，故单独回填以保留查询参数
+      target.search = url.search;
+      return Response.redirect(target.toString(), 301);
+    }
     // --- R9.2 SEO：sitemap/robots 由 Worker 按环境生成（run_worker_first 已含此二路径） ---
     if (path === "/sitemap.xml") return await handleSitemap(request, env);
     if (path === "/robots.txt") return await handleRobots(request, env);
