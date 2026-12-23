@@ -361,6 +361,12 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
       'How the ham radio license test works: 35 questions, 26 to pass, from a public pool. Three license levels and fees compared, plus the study method that passes.',
     crumbs: [HOME, CR_STUDY, { name: 'License Test', path: '/study/ham-radio-license-test/' }],
   },
+  '/study/ham-radio-testing-near-me/': {
+    title: 'Ham Radio Testing Near Me: Where to Get the Test | HamFirst',
+    description:
+      'Find a ham radio test near you: ARRL VEC exam search by ZIP, club and hamfest sessions, online remote exams, plus the FRN/ID/fee pre-registration checklist.',
+    crumbs: [HOME, CR_STUDY, { name: 'Testing Near You', path: '/study/ham-radio-testing-near-me/' }],
+  },
   '/study/ham-radio-license-cost/': {
     title: 'Ham Radio License Cost Breakdown (2026) | HamFirst',
     description:
