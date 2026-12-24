@@ -46,7 +46,7 @@ A nice pattern if you know nobody in the hobby yet: find the session through the
 
 ## Method 3: fully online remote exams
 
-If the nearest in-person session is hours away, several VECs now run **remote-proctored exams over video conference**. You sit the same 35-question exam at home, watched by volunteer examiners on camera.
+If the nearest in-person session is hours away, several VECs now run **remote-proctored exams over video conference**. You sit the same 35-question exam at home, watched by volunteer examiners on camera. For the complete at-home playbook — the setup checklist, ID and room-scan rules, and how to book — see [can you take the ham radio test online](/study/can-you-take-the-ham-radio-test-online/).
 
 - **Who offers them:** GLAARG runs a well-established remote program, ARRL VEC supports remote sessions, and independent teams advertise remote sessions nearly weekly. Search "remote ham radio exam session" plus your preferred VEC. [FACT-CHECK: remote program availability varies by VEC]
 - **What they cost:** the same $5–15 session fee range as in-person.

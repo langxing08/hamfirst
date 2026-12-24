@@ -94,3 +94,6 @@ If you learn best from structured video, maybe. The exam only draws from the pub
 
 **Does a ham license cost anything per year after I get it?**
 No. The license is valid for 10 years and renewal is a paperwork exercise (the renewal does carry the $35 FCC fee). There are no annual FCC dues, and club or ARRL memberships are optional.
+
+**Does taking the exam online at home cost more?**
+No — remote sessions charge the same $5–15 range as in person, and the $35 FCC application fee is identical. What changes is the setup: webcam, quiet private room, on-camera ID checks. The [can you take the ham radio test online](/study/can-you-take-the-ham-radio-test-online/) guide covers the requirements.
