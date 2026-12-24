@@ -133,7 +133,7 @@ Three ways to find a session:
 
 1. **ARRL's exam search** (arrl.org/find-an-amateur-radio-license-exam-session) — searchable by ZIP code, covers ARRL VEC sessions nationwide.
 2. **Local radio clubs.** Search for your city name plus "amateur radio club" — clubs like PARC, VARC, or your county's ARES group almost always know the next session within driving distance, because they are usually the ones running it.
-3. **Fully online sessions.** Several VECs now run remote-proctored exams via video. Useful if the nearest in-person session is two hours away.
+3. **Fully online sessions.** Several VECs now run remote-proctored exams via video. Useful if the nearest in-person session is two hours away. For the at-home option in detail — equipment, ID checks, and booking — see [can you take the ham radio test online](/study/can-you-take-the-ham-radio-test-online/).
 
 Register or email ahead whenever the session asks for it. Walk-ins are usually accepted, but pre-registered candidates get seats first, and some sessions are capacity-limited. For the full session-hunting playbook — VEC databases, clubs and hamfests, and remote online exams — see [where to get a ham radio test](/study/ham-radio-testing-near-me/).
 
