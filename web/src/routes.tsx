@@ -118,7 +118,7 @@ export const routes: RouteObject[] = [
   { path: '/legal/terms/', element: <TermsPage /> },
   // —— /sitemap/ HTML 目录页（R17.2 恢复；全部公开 URL 分组列出，入口仅页脚+404）——
   { path: '/sitemap/', element: <SitemapPage /> },
-  // —— /study/* 内容页 20 篇（R12.4 起；字面路由 → gen-public-routes 直接入 sitemap）——
+  // —— /study/* 内容页 21 篇（R12.4 起；字面路由 → gen-public-routes 直接入 sitemap）——
   { path: '/study/ham-radio-antenna-guide/', element: <StudyArticlePage /> },
   { path: '/study/ham-radio-hobby/', element: <StudyArticlePage /> },
   { path: '/study/what-is-a-ham-radio/', element: <StudyArticlePage /> },
@@ -126,6 +126,7 @@ export const routes: RouteObject[] = [
   { path: '/study/ham-radio-license-test/', element: <StudyArticlePage /> },
   { path: '/study/ham-radio-license-cost/', element: <StudyArticlePage /> },
   { path: '/study/ham-radio-testing-near-me/', element: <StudyArticlePage /> },
+  { path: '/study/can-you-take-the-ham-radio-test-online/', element: <StudyArticlePage /> },
   { path: '/study/ham-radio-exam-day/', element: <StudyArticlePage /> },
   { path: '/study/technician-vs-general-license/', element: <StudyArticlePage /> },
   { path: '/study/iss-sstv/', element: <StudyArticlePage /> },

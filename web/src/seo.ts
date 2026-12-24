@@ -367,6 +367,12 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
       'Find a ham radio test near you: ARRL VEC exam search by ZIP, club and hamfest sessions, online remote exams, plus the FRN/ID/fee pre-registration checklist.',
     crumbs: [HOME, CR_STUDY, { name: 'Testing Near You', path: '/study/ham-radio-testing-near-me/' }],
   },
+  '/study/can-you-take-the-ham-radio-test-online/': {
+    title: 'Can You Take the Ham Radio Test Online? (2026) | HamFirst',
+    description:
+      'Can you take the ham radio test online? Yes — remote-proctored VEC exams let you test from home. Setup checklist, ID rules, how to book, and free practice.',
+    crumbs: [HOME, CR_STUDY, { name: 'Testing Online', path: '/study/can-you-take-the-ham-radio-test-online/' }],
+  },
   '/study/ham-radio-license-cost/': {
     title: 'Ham Radio License Cost Breakdown (2026) | HamFirst',
     description:
