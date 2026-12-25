@@ -19,8 +19,8 @@ const QSO_PHRASES = ['CQ CQ CQ DE', 'QTH', 'RST 599', 'TU 73', 'SK']
  */
 const FAQS: { q: string; a: string }[] = [
   {
-    q: 'How do I learn Morse code?',
-    a: 'Learn every character as a sound, not as dots and dashes on a chart. Drill the full alphabet in short daily sessions with a listen-and-answer trainer, then add words, QSO phrases and on-air copy as your reflexes build. The Learn Morse Code track lays out the whole path from first dit to solid copy.',
+    q: 'How do I start morse code practice?',
+    a: 'Set the trainer to SINGLE LETTERS at 12–15 WPM character speed with Farnsworth spacing on, run 15 focused minutes, and add the WORDS and QSO PHRASES modes once single characters feel instant. Every pick is graded on the spot, so you always know whether a character is truly learned or needs one more day.',
   },
   {
     q: 'What is the best way to practice Morse code?',
@@ -33,6 +33,10 @@ const FAQS: { q: string; a: string }[] = [
   {
     q: 'What WPM should I start morse code practice at?',
     a: 'Around 12–15 WPM character speed with Farnsworth spacing on. Each letter plays at full speed so you learn its true sound, while the stretched pauses leave you time to think. Drop the pause as your reflexes catch up, then raise the character speed.',
+  },
+  {
+    q: 'Do I still need Morse code for a ham radio license?',
+    a: 'No US license exam tests it anymore, but CW stays a working mode on every HF band. If your goal is ham radio, learn morse code online with a listen-and-answer trainer like this one before your first contact — the QSO PHRASES mode drills the fragments you’ll actually send on air, from your first CQ to the closing 73.',
   },
   {
     q: 'Is this morse code trainer free?',
@@ -153,9 +157,8 @@ export function TrainerPage() {
           <p className="eyebrow-tag mono">MORSE CODE</p>
           <h1 className="tool-h1">Morse Code Practice</h1>
           <p className="tool-sub">
-            The best free morse code practice is a listen-and-answer trainer: hear a character, pick what
-            you heard, know instantly. This page is that trainer — free online drills for single letters,
-            words and QSO phrases, 5–25 WPM with Farnsworth spacing. Your first drill starts right here.
+            Hear a sound, pick what you heard, know instantly — morse code practice online at 5–25 WPM with
+            Farnsworth spacing, starting right below.
           </p>
         </header>
 
@@ -318,10 +321,33 @@ export function TrainerPage() {
           </div>
         </div>
 
+        <SectionHead title="THE TRAINER AT THE TOP: THREE MODES" />
+        <section className="card">
+          <div className="card__pad">
+            <h2>The morse code trainer at the top of this page: single characters, words and QSO phrases</h2>
+            <p className="farns-note">
+              Everything on this page hangs off one tool. The morse code trainer pinned above runs three drill
+              modes: SINGLE LETTERS plays one hidden character at a time, WORDS plays short ham words like CQ
+              and TNX, and QSO PHRASES plays the real fragments a CW contact is built from. All three run the
+              same loop — hear the audio, pick what you heard, get graded instantly — with your session score
+              and last eight answers kept beside the drill. A CUSTOM chip adds any string you paste, one
+              character at a time. Speed is a 5–25 WPM slider and Farnsworth spacing is one switch: each letter
+              plays at full character speed while the pauses stretch. It all runs in your browser — morse code
+              practice online, nothing to install and no account to make.
+            </p>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => document.getElementById('trainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              ↑ Open the trainer — start a drill
+            </button>
+          </div>
+        </section>
         <SectionHead title="HOW TO PRACTICE MORSE CODE" />
         <section className="card">
           <div className="card__pad">
-            <h2>How to fit morse code practice into 15 minutes a day</h2>
+            <h2>How to practice morse code in 15 minutes a day</h2>
             <p className="farns-note">
               A daily 15-minute block beats an occasional hour. Split it: five minutes reviewing characters you
               already know at full speed, five minutes on the one or two new characters you&rsquo;re adding, and
@@ -391,25 +417,7 @@ export function TrainerPage() {
             </p>
           </div>
         </section>
-        <section className="card">
-          <div className="card__pad">
-            <h2>Set this week&rsquo;s goal with the trainer on this page</h2>
-            <p className="farns-note">
-              Pick one measurable goal for the week — 15 minutes of morse code practice online every day, five
-              sessions at 15 WPM character speed, or your first full QSO phrase copied without a miss. The
-              trainer is right at the top of this page: single characters, words and QSO phrases by ear, with
-              the WPM and Farnsworth controls beside your session score. Practice small, watch the numbers, and
-              raise the target only when the current one feels easy.
-            </p>
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={() => document.getElementById('trainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            >
-              ↑ Open the trainer — start this week&rsquo;s drill
-            </button>
-          </div>
-        </section>
+
 
         <SectionHead title="MORSE CODE PRACTICE FAQ" />
         <div className="card">
@@ -424,7 +432,7 @@ export function TrainerPage() {
         </div>
         <JsonLd id="trainer-faq" data={faqJsonLd([{ items: FAQS }])} />
 
-        <SectionHead title="KEEP GOING" />
+        <SectionHead title="KEEP DRILLING" />
         <footer className="tool-foot-links">
           <Link to="/morse-code/learn/" className="tool-foot-link">
             New to the characters? <span className="tool-foot-link__label">Learn Morse Code Step by Step →</span>
