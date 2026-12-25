@@ -15,7 +15,7 @@ export function ContactPage() {
         <div>
           <DocSection label="EMAIL">
             <p className="doc-p">
-              <span className="mono">support@hamfirst.com</span> — corrections, questions, launch-notification
+              <a className="mono" href="mailto:support@hamfirst.com">support@hamfirst.com</a> — corrections, questions, launch-notification
               deletions, everything. Include the pool ID (e.g. T1A01) for question corrections.
             </p>
           </DocSection>
