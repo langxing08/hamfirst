@@ -23,7 +23,9 @@ export function HomePage() {
           license? The <Link to="/study/technician-vs-general-license/">technician vs general</Link>{' '}
           comparison covers which to start with. Booked your exam session? The{' '}
           <Link to="/study/ham-radio-exam-day/">exam day guide</Link> covers what to bring and how
-          the session runs.
+          the session runs. New to the hobby? The{' '}
+          <Link to="/study/what-is-a-ham-radio/">what is a ham radio</Link> guide gives the
+          plain-English beginner's answer.
         </p>
       </section>
     </Layout>
