@@ -10,7 +10,7 @@ The short version: it's a licensed two-way radio hobby you can join for roughly 
 
 ## What is the ham radio hobby?
 
-Amateur radio is a two-way radio hobby regulated by the FCC under Part 97 (47 CFR §97.1–§97.617). Governments worldwide set aside amateur frequency bands — from long-wave HF bands that bounce signals off the ionosphere across continents, up through VHF/UHF bands used for local and satellite communication — exclusively for licensed hobbyists.
+If you are still pinning down the term itself, start with [what is a ham radio](/study/what-is-a-ham-radio/) — our plain-English beginner's answer. Amateur radio is a two-way radio hobby regulated by the FCC under Part 97 (47 CFR §97.1–§97.617). Governments worldwide set aside amateur frequency bands — from long-wave HF bands that bounce signals off the ionosphere across continents, up through VHF/UHF bands used for local and satellite communication — exclusively for licensed hobbyists.
 
 What hams actually do with it:
 
