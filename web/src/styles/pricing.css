@@ -653,3 +653,29 @@
   border-color: var(--color-error);
 }
 .btn--signout:disabled { opacity: 0.6; cursor: default; }
+
+/* ---------- 未登录购买步骤（登录或填邮箱弹层）：signin-modal 骨架复用 + 本文件补充；
+   色值零硬编码（只走 var(--color-*)），与「色值只写 tokens.css」约束一致 ---------- */
+.purchase-step__alt {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+}
+.purchase-step__alt-link {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  color: var(--color-primary-text);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.purchase-step__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0.25rem 0 0;
+}

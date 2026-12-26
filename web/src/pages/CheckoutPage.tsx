@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Layout } from '../components/layout/Layout'
 import { TierBadge } from '../components/ui/Tools'
-import { SignInGateCard } from '../components/ui/SignInGate'
+import { PurchaseSignInModal } from '../components/layout/SignInModal'
 import { NotifyMe } from '../components/ui/NotifyMe'
 import {
   PLAN_CARDS,
@@ -10,6 +10,7 @@ import {
   CHECKOUT_COPY,
   CARD_CHECKOUT_COPY,
   METHODS_CLOSED_COPY,
+  payCheckoutUrl,
   type Cycle,
 } from '../data/pricing'
 import {
@@ -30,7 +31,8 @@ import { useSEO } from '../seo'
  * 7-day refund 披露（手续费率不对外披露）、BASIC/PRO 徽标贴门控控件。
  * 支付链路双入口（R15.2）：PayPal 品牌钮原样保留 + Pay with card（Waffo Pancake
  * 托管收款台，POST /api/billing/checkout provider=waffo → 跳 checkoutUrl）。
- * 未登录点任一支付 → Sign in 引导卡；已登录 → 各自发起 checkout。
+ * 未登录点任一支付 → 「登录或填邮箱」步骤（PurchaseSignInModal：/api/auth/config 判定 Google 优先，
+ * 接不通落购买邮箱兜底，?email= 随 GET /api/pay/checkout 提交，权益绑购买邮箱）；已登录 → 各自发起 checkout。
  * 按钮显隐（R17.8）：进页先问 GET /api/billing/methods {paypal, waffo}，只渲染 enabled
  * 的按钮；请求中显示占位；两个都不可用（含失败/超时 2s）→ 支付区整块换成诚实面板
  * 「Online payment isn't open yet.」+ Notify me 邮箱收集，不显示点了会报错的按钮。
@@ -53,7 +55,8 @@ export function CheckoutPage() {
   /** undefined = methods 请求进行中 */
   const [methods, setMethods] = useState<BillingMethods | undefined>(undefined)
   const [autoRenew, setAutoRenew] = useState(true)
-  const [gate, setGate] = useState(false)
+  /** 未登录购买步骤弹层（登录或填邮箱） */
+  const [step, setStep] = useState(false)
   const [busy, setBusy] = useState(false)
   const [cardBusy, setCardBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -77,7 +80,7 @@ export function CheckoutPage() {
 
   const onContinue = async () => {
     if (session.kind !== 'user') {
-      setGate(true)
+      setStep(true) // 未登录：先进「登录或填邮箱」步骤（Google 优先 / 邮箱兜底），不再只给 Google 一条路
       return
     }
     setBusy(true)
@@ -98,7 +101,7 @@ export function CheckoutPage() {
   /** 卡支付（Waffo Pancake）：未登录同墙；请求中独立 loading，失败 inline 提示 */
   const onCardContinue = async () => {
     if (session.kind !== 'user') {
-      setGate(true)
+      setStep(true) // 未登录：同上，先进「登录或填邮箱」步骤
       return
     }
     setCardBusy(true)
@@ -282,13 +285,20 @@ export function CheckoutPage() {
           </section>
         </div>
 
-        {gate ? (
-          <SignInGateCard
+        {/* 未登录购买步骤（登录或填邮箱）：Google 分支跳 GET /api/pay/checkout?plan=…
+            （后端 302 Google 登录，next 回跳自动续购）；接不通就地落邮箱兜底，
+            ?email= 随 checkout 请求提交 → 权益绑购买邮箱 → Waffo 收银台，无死路。
+            已登录用户仍走上方 POST /api/billing/checkout 原路径（保留 autoRenew / PayPal 选择）。 */}
+        {step ? (
+          <PurchaseSignInModal
             eyebrow="CHECKOUT"
             title={`Signing in comes before ${tier === 'pro' ? 'Pro' : 'Basic'}`}
-            sentence="One Google sign-in and checkout continues — no other account steps."
             tier={tierBadge}
-            onClose={() => setGate(false)}
+            checkoutUrl={payCheckoutUrl(tier, cycle)}
+            onEmailContinue={(email) => {
+              window.location.assign(`${payCheckoutUrl(tier, cycle)}&email=${encodeURIComponent(email)}`)
+            }}
+            onClose={() => setStep(false)}
           />
         ) : null}
       </div>

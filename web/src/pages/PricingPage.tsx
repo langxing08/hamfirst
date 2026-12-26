@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Layout } from '../components/layout/Layout'
 import {
   PLAN_CARDS,
@@ -6,10 +7,14 @@ import {
   CYCLE_TOGGLE,
   MOST_POPULAR,
   PRICING_BILLING_COPY,
+  PAY_PLAN_KEYS,
   payCheckoutUrl,
   type Cycle,
   type Tier,
 } from '../data/pricing'
+import { PurchaseSignInModal } from '../components/layout/SignInModal'
+import { useSession } from '../lib/useSession'
+import type { SessionState } from '../lib/session'
 import { useSEO } from '../seo'
 
 /**
@@ -19,15 +24,31 @@ import { useSEO } from '../seo'
  * 计费披露（t_a6b69881 · Waffo 店铺审核，修订上述「卡内无计费小字」）：付费卡大价下常驻另一周期价格（or $4.9/month），
  * CTA 下一行「Billed monthly or yearly. Renews automatically… Cancel anytime.」；
  * 两者都进预渲染 HTML——无 JS 时月付年付价格与续订/取消说明都读得到（切换交互不变）。
- * 结账直达（结账链路 Change，替代原「Sign in 引导卡 / 付款页中转」）：Choose Basic / Choose Pro
- * 主 CTA 与「or $…」副行都是纯 <a>，直达 GET /api/pay/checkout?plan=…（后端 302 跳 Waffo 托管收银台）：
- * 年付主价 → yearly SKU（basic-annual / pro-annual），副行 → monthly SKU（basic / pro）。
- * 未登录后端 302 Google 登录（next 回跳本端点，登录后自动继续本次购买），或 ?email= 购买邮箱兜底，
- * 绝不静默弹回；无 JS 时链接同样可发起。
+ * 结账直达 + 未登录购买步骤（结账链路 Change · 任务「Google 登录优先 + 邮箱兜底」）：
+ * Choose Basic / Choose Pro 主 CTA 与「or $…」副行仍是纯 <a>，href 直达 GET /api/pay/checkout?plan=…
+ * （无 JS 与已登录用户保持原直达：后端 302 跳 Waffo 托管收银台；年付主价 → yearly SKU，副行 → monthly SKU）；
+ * 未登录（JS 可用）点击先拦进「登录或填邮箱」步骤弹层（PurchaseSignInModal，复用 SignInModal 探测/Google 按钮族）：
+ *   · Google 登录优先：/api/auth/config 判定可用 → Google 按钮（probeGoogleStart 复用登录降级探测），
+ *     放行跳 checkout 端点——后端 302 Google 登录（next 回跳本端点，登录后自动继续本次购买）；
+ *   · Google 接不通（config=false / probe degraded）→ 购买邮箱收集（EMAIL_RE 同站内校验口径），
+ *     邮箱拼 ?email= 随 checkout 请求提交，权益绑购买邮箱——任何分支最终都到 Waffo 收银台，无死路；
+ *   · 后端「Google 不可用」回跳落点 /pricing?plan=…&email_needed=1 由本页接住（JS 可用时）：自动打开
+ *     同一步骤的邮箱形态，不静默弹回。无 JS 时链接同样可发起。
  */
 export function PricingPage() {
   useSEO('/pricing/')
   const [cycle, setCycle] = useState<Cycle>('yearly')
+  const session = useSession()
+  const [params] = useSearchParams()
+  /** 未登录购买步骤：null=关闭；{tier, cycle, startInEmail} 打开「登录或填邮箱」弹层 */
+  const [step, setStep] = useState<{ tier: Tier; cycle: Cycle; startInEmail: boolean } | null>(null)
+
+  // 接住后端购买邮箱兜底回跳（/pricing?plan=…&email_needed=1）：直接进同一弹层的邮箱收集形态
+  useEffect(() => {
+    if (params.get('email_needed') !== '1') return
+    const picked = planKeyToTierCycle(params.get('plan')) ?? { tier: 'basic', cycle: 'yearly' }
+    setStep((cur) => cur ?? { ...picked, startInEmail: true })
+  }, [params])
 
   return (
     <Layout>
@@ -62,15 +83,47 @@ export function PricingPage() {
 
         <div className="pricing-grid">
           {PLAN_CARDS.map((p) => (
-            <PlanCard key={p.key} plan={p} cycle={cycle} />
+            <PlanCard
+              key={p.key}
+              plan={p}
+              cycle={cycle}
+              session={session}
+              onPaidClick={(t, c) => setStep({ tier: t, cycle: c, startInEmail: false })}
+            />
           ))}
         </div>
+
+        {/* 未登录购买步骤：Google 登录优先 / 邮箱兜底（组件内自问 /api/auth/config 并探测，
+            提交邮箱后拼 ?email= 随 checkout 请求发出——权益绑购买邮箱） */}
+        {step ? (
+          <PurchaseSignInModal
+            eyebrow="CHECKOUT"
+            title={`Signing in comes before ${step.tier === 'pro' ? 'Pro' : 'Basic'}`}
+            tier={step.tier === 'pro' ? 'PRO' : 'BASIC'}
+            checkoutUrl={payCheckoutUrl(step.tier, step.cycle)}
+            onEmailContinue={(email) => {
+              window.location.assign(`${payCheckoutUrl(step.tier, step.cycle)}&email=${encodeURIComponent(email)}`)
+            }}
+            onClose={() => setStep(null)}
+            startInEmail={step.startInEmail}
+          />
+        ) : null}
       </div>
     </Layout>
   )
 }
 
-function PlanCard({ plan, cycle }: { plan: (typeof PLAN_CARDS)[number]; cycle: Cycle }) {
+function PlanCard({
+  plan,
+  cycle,
+  session,
+  onPaidClick,
+}: {
+  plan: (typeof PLAN_CARDS)[number]
+  cycle: Cycle
+  session: SessionState
+  onPaidClick: (tier: Tier, cycle: Cycle) => void
+}) {
   const price = plan.prices[cycle]
   // 另一周期价格：两行都在 HTML 里，无 JS 也读得到月付与年付
   const altCycle: Cycle = cycle === 'yearly' ? 'monthly' : 'yearly'
@@ -79,6 +132,15 @@ function PlanCard({ plan, cycle }: { plan: (typeof PLAN_CARDS)[number]; cycle: C
   const isFree = plan.key === 'free'
   // 卡底小字：Free = 原微文案；付费档 = 计费/续订/取消说明
   const footnote = isFree ? plan.footnote : PRICING_BILLING_COPY.note
+
+  /** 未登录（JS 可用）拦下 <a> 默认导航 → 先进「登录或填邮箱」步骤；已登录放行直达 checkout。
+   *  useSession 拉取中按 guest 渲染：此刻误开弹层也无死路——Google 分支跳 checkout 端点，
+   *  后端按会话裁决（已登录直达 Waffo，未登录 302 Google 登录续购）。 */
+  const guardPaid = (e: MouseEvent<HTMLAnchorElement>, tier: Tier, targetCycle: Cycle) => {
+    if (session.kind === 'user') return
+    e.preventDefault()
+    onPaidClick(tier, targetCycle)
+  }
 
   return (
     <section className={`pricing-card${isPro ? ' pricing-card--pro' : ''}`} aria-label={plan.name}>
@@ -89,10 +151,15 @@ function PlanCard({ plan, cycle }: { plan: (typeof PLAN_CARDS)[number]; cycle: C
         {price.unit ? <span className="pricing-card__unit mono">{price.unit}</span> : null}
       </p>
       {/* 三卡都渲染这一行（Free 留空占位）→ 分隔线与权益清单三卡对齐；
-          付费档副行可点，直达另一周期 SKU（Annual 默认 → or $4.9/month 直达 monthly） */}
+          付费档副行可点，直达另一周期 SKU（Annual 默认 → or $4.9/month 直达 monthly）；
+          未登录点击同样先进「登录或填邮箱」步骤 */}
       <p className="pricing-card__alt">
         {isFree ? null : (
-          <a className="pricing-card__alt-link" href={payCheckoutUrl(plan.key as Tier, altCycle)}>
+          <a
+            className="pricing-card__alt-link"
+            href={payCheckoutUrl(plan.key as Tier, altCycle)}
+            onClick={(e) => guardPaid(e, plan.key as Tier, altCycle)}
+          >
             {`${PRICING_BILLING_COPY.altLead} ${altPrice.value}${altPrice.unit}`}
           </a>
         )}
@@ -113,11 +180,12 @@ function PlanCard({ plan, cycle }: { plan: (typeof PLAN_CARDS)[number]; cycle: C
             {plan.cta}
           </a>
         ) : (
-          /* 主 CTA 直达当前周期 SKU（Annual 默认 → basic-annual / pro-annual）；
-             302 由后端裁决：Waffo 收银台 / Google 登录 next 回跳 / 购买邮箱兜底 */
+          /* 主 CTA：已登录直达当前周期 SKU（后端 302 Waffo 收银台）；未登录先进「登录或填邮箱」步骤
+             （302 裁决在后端：Waffo 收银台 / Google 登录 next 回跳 / ?email= 购买邮箱兜底） */
           <a
             className={`btn pricing-card__cta ${isPro ? 'btn--primary' : 'btn--dark'}`}
             href={payCheckoutUrl(plan.key as Tier, cycle)}
+            onClick={(e) => guardPaid(e, plan.key as Tier, cycle)}
           >
             {plan.cta}
           </a>
@@ -126,4 +194,15 @@ function PlanCard({ plan, cycle }: { plan: (typeof PLAN_CARDS)[number]; cycle: C
       </div>
     </section>
   )
+}
+
+/** plan 键（basic / basic-annual / pro / pro-annual）→ tier×cycle 反查（PAY_PLAN_KEYS 唯一映射的逆） */
+function planKeyToTierCycle(key: string | null): { tier: Tier; cycle: Cycle } | null {
+  if (!key) return null
+  for (const tier of ['basic', 'pro'] as const) {
+    for (const cycle of ['monthly', 'yearly'] as const) {
+      if (PAY_PLAN_KEYS[tier][cycle] === key) return { tier, cycle }
+    }
+  }
+  return null
 }
