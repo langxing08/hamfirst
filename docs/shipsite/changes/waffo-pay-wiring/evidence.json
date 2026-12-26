@@ -1,0 +1,118 @@
+{
+  "schema": "hamfirst.waffo-pay-wiring.evidence/1",
+  "_note": "提交时模板：本文件由 scripts/waffo-setup.mjs 生产接线实跑整文件重写；实测字段在实跑前为 null/空数组，不手工代填、不声称接线已完成。",
+  "shipsite_project_id": "prj_474dde669daa8ef93d947961",
+  "generated_at": null,
+  "generator": "scripts/waffo-setup.mjs",
+  "products": {
+    "comparison": {
+      "basic": {
+        "name": "HamFirst Basic Monthly",
+        "price_usd": "4.9",
+        "cycle": "month",
+        "test_product_id": "PROD_474jQIO7bnpJZVmRRXUsBM",
+        "live_product_id": null
+      },
+      "basic-annual": {
+        "name": "HamFirst Basic Yearly",
+        "price_usd": "49",
+        "cycle": "year",
+        "test_product_id": "PROD_1v6V8boz4R7zfyChqpIpSt",
+        "live_product_id": null
+      },
+      "pro": {
+        "name": "HamFirst Pro Monthly",
+        "price_usd": "9.9",
+        "cycle": "month",
+        "test_product_id": "PROD_2jR7Q9CQoe8qEpsRcVYHxx",
+        "live_product_id": null
+      },
+      "pro-annual": {
+        "name": "HamFirst Pro Yearly",
+        "price_usd": "99",
+        "cycle": "year",
+        "test_product_id": "PROD_7luD977OpJ0WhH6GaXOS3L",
+        "live_product_id": null
+      }
+    },
+    "stores": {
+      "test": "STO_3FqprCiCm5qMGZGdSGYqEe",
+      "live": "STO_3FqprCiCm5qMGZGdSGYqEe"
+    },
+    "publish": {
+      "method": "subscriptionProducts.publish（publish-product）",
+      "x_environment_header": false
+    },
+    "cleanup": {
+      "test": null,
+      "live": null
+    },
+    "groups": {
+      "test": "015dc410-e9d4-45e4-95f8-2fcba9fe1d08",
+      "live": null
+    }
+  },
+  "secrets": {
+    "mechanism": "wrangler secret put（wrangler.toml 占位与 package.json deploy=exit 1 红线未动；值不回显不入仓，仅留 sha256 前 16 位指纹+长度）",
+    "targets": [
+      {
+        "worker_env": "staging",
+        "worker_name": "hamfirst-staging",
+        "key_set": "test",
+        "secrets": ["WAFFO_MERCHANT_ID", "WAFFO_PRIVATE_KEY"]
+      },
+      {
+        "worker_env": "production",
+        "worker_name": "hamfirst",
+        "key_set": "live",
+        "secrets": [
+          "WAFFO_MERCHANT_ID",
+          "WAFFO_PRIVATE_KEY",
+          "WAFFO_STORE_ID",
+          "WAFFO_PROD_BASIC_MONTHLY",
+          "WAFFO_PROD_BASIC_YEARLY",
+          "WAFFO_PROD_PRO_MONTHLY",
+          "WAFFO_PROD_PRO_YEARLY"
+        ]
+      }
+    ],
+    "skipped": null,
+    "skipped_reason": null,
+    "records": [],
+    "pay_status_readback": null
+  },
+  "webhook": {
+    "url": "https://hamfirst.com/api/webhooks/waffo",
+    "testMode": false,
+    "key_set": "live",
+    "store_id": "STO_3FqprCiCm5qMGZGdSGYqEe",
+    "id": null,
+    "reused": null,
+    "events": [
+      "order.completed",
+      "subscription.activated",
+      "subscription.payment_succeeded",
+      "subscription.renewed",
+      "subscription.recovered",
+      "subscription.plan_changed",
+      "subscription.plan_change_scheduled",
+      "subscription.plan_change_failed",
+      "subscription.canceling",
+      "subscription.uncanceled",
+      "subscription.canceled",
+      "subscription.past_due",
+      "refund.succeeded",
+      "refund.failed"
+    ]
+  },
+  "success_url": {
+    "value": "https://hamfirst.com/api/pay/return",
+    "host": "https://hamfirst.com",
+    "pinned_by": "src/api/pay.ts PAY_RETURN_URL / src/billing/waffo-pancake.ts WAFFO_SUCCESS_ORIGIN_PROD（代码常量；preview/workers.dev 禁入）"
+  },
+  "verification": {
+    "pay_status": "GET https://hamfirst.com/api/pay/status → keysBound:true 且 basic/basic-annual/pro/pro-annual 四 product_id 非 null（部署后核验，步骤见 report.md §6.2）",
+    "checkout_probe": "未登录访客 GET /api/pay/checkout?plan=<tier>&email=<qa 邮箱> → 预期 302/303 至 Waffo 托管收银台（不输卡不扣款；步骤见 report.md §6.3）",
+    "sandbox_purchase": "沙箱测试卡 4576 7500 0000 0110：basic 与 pro-annual 各真实购买一单 → /orders 核验权益 → 管理入口取消续订（staging；步骤见 report.md §6.4）"
+  }
+}
