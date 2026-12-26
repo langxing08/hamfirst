@@ -10,7 +10,8 @@
  *      · 未登录 + 合法 ?email=：购买邮箱兜底——按邮箱 find-or-create 站内用户行（google_sub='guest:<email>'，
  *        同 dev 桩形态），checkout 仍走 authenticated.create（buyerIdentity=该行 id）→ webhook 落库即
  *        「按购买邮箱绑定」权益（subscriptions.user_id 外键由此满足）
- *      · 未登录且无 email：302 Google 登录（next 回跳本端点，登录后自动继续本次购买），绝不静默弹回
+ *      · 未登录且无 email：Google 登录优先（302 /api/auth/google/start?next=…，登录后自动继续本次购买）；
+ *        接不通（staging/prod 凭据未配）→ 302 /pricing?email_needed=1 购买邮箱收集兜底（权益绑购买邮箱），绝无 501 死路
  *      · P0-2 门控与 POST /api/billing/checkout 真收款路径同口径：已有 active/past_due 订阅 → 409
  *        ALREADY_SUBSCRIBED + manage 入口（防孤儿订阅双向扣款；换档/换周期先取消或到期）
  *  - GET /api/pay/return —— successUrl 常量落点。UX-only 重定向（已登录→/account/、游客→/pricing），零 DB 写：
@@ -23,9 +24,10 @@
  */
 
 import { Env, err, json, methodNotAllowed } from "../common";
-import { getSessionUser } from "../auth";
+import { getSessionUser, googleLoginAvailable } from "../auth";
 import { BillingCycle, PaidTier, priceOf } from "../billing/pricing";
 import {
+  WAFFO_WEBHOOK_URL,
   hasWaffoCreds,
   waffoClient,
   waffoEnvironment,
@@ -71,6 +73,7 @@ export async function handlePayStatus(request: Request, env: Env): Promise<Respo
       keysBound: waffoKeysBound(env),
       environment: waffoEnvironment(env), // test/prod 路由目标（复核 keys 绑定环境用）
       success_url: PAY_RETURN_URL,
+      webhook_url: WAFFO_WEBHOOK_URL, // Waffo 后台注册的唯一回调地址（正式域；验签密钥=平台 siteSetup 绑定注入，代码零硬编码）
       plans: {
         basic: plan("basic"),
         "basic-annual": plan("basic-annual"),
@@ -125,12 +128,22 @@ export async function handlePayCheckout(request: Request, env: Env): Promise<Res
       if (guestId === null) return err(500, "INTERNAL");
       userId = guestId;
       email = rawEmail;
-    } else {
-      // 未登录且无购买邮箱：302 登录，next 回跳本端点（登录后自动继续本次购买；dev mock consent 同链路）
+    } else if (googleLoginAvailable(env)) {
+      // Google 登录优先：302 登录，next 回跳本端点（登录后自动继续本次购买；dev mock consent 同链路）
       const next = encodeURIComponent(`${url.pathname}${url.search}`);
       return new Response(null, {
         status: 302,
         headers: { Location: `/api/auth/google/start?next=${next}`, "Cache-Control": "no-store" },
+      });
+    } else {
+      // Google 接不通（staging/prod 凭据未配）：购买邮箱收集兜底落点——前端表单收集后带 ?email= 回本端点，
+      // 权益绑购买邮箱（guest:<email> 账号行），全链路无 501 死路
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: `/pricing?plan=${encodeURIComponent(url.searchParams.get("plan") ?? "")}&email_needed=1`,
+          "Cache-Control": "no-store",
+        },
       });
     }
   }

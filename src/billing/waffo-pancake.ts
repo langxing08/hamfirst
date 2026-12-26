@@ -67,6 +67,19 @@ export function tierCycleFromProductName(name: string): { tier?: PaidTier; cycle
 
 // ---------- checkout：authenticated session → checkoutUrl ----------
 
+/** Waffo successUrl 正式域（Change 终值）：production 的收银台回跳一律回 https://hamfirst.com（回跳仅 UX，
+ *  权益唯一事实源=验签 webhook；严禁 preview/workers.dev 域混入）。其余环境维持请求 origin
+ *  （staging E2E 回 staging 域自测、dev mock 收银台不触网；tests/waffo.test.ts 按此断言，勿改口径）。 */
+const WAFFO_SUCCESS_ORIGIN_PROD = "https://hamfirst.com";
+
+function waffoSuccessOrigin(env: Env, requestOrigin: string): string {
+  return env.ENV_NAME === "production" ? WAFFO_SUCCESS_ORIGIN_PROD : requestOrigin;
+}
+
+/** Waffo webhook 回调 URL（平台在 Waffo 后台注册的唯一正式地址）。Worker 侧验签密钥全部来自
+ *  env=平台 siteSetup 绑定注入（WAFFO_MERCHANT_ID/WAFFO_PRIVATE_KEY），代码零硬编码密钥。 */
+export const WAFFO_WEBHOOK_URL = "https://hamfirst.com/api/webhooks/waffo";
+
 export async function createWaffoCheckout(
   env: Env,
   opts: { tier: PaidTier; cycle: BillingCycle; userId: number; email: string | null; origin: string },
@@ -80,7 +93,7 @@ export async function createWaffoCheckout(
     currency: "USD",
     buyerIdentity: String(opts.userId), // 稳定标识=站内用户 id（换邮箱不脱钩订单/试用）
     ...(opts.email ? { buyerEmail: opts.email } : {}),
-    successUrl: `${opts.origin}/account/`,
+    successUrl: `${waffoSuccessOrigin(env, opts.origin)}/account/`,
     orderMerchantExternalId: `hf-${opts.userId}-${opts.tier}-${opts.cycle}-${Date.now()}`.slice(0, 128),
     // webhook 事件回传（metadata 透传到 event.data）：tier/cycle 与 user_id 双保险（另有 merchantProvidedBuyerIdentity）
     metadata: { user_id: String(opts.userId), tier: opts.tier, billing_cycle: opts.cycle },
