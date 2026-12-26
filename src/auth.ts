@@ -90,6 +90,33 @@ export async function handleSession(request: Request, env: Env): Promise<Respons
   return json(200, { user: full });
 }
 
+/** GET /api/auth/config —— 公开只读（同 /api/billing/methods 口径：无会话、无 CSRF、no-store）。
+ *  下发 Google 登录可用性与未登录购买邮箱兜底开关：前端据此渲染「登录或填邮箱」步骤，
+ *  保证 付费按钮 → 登录/填邮箱 → Waffo 收银台 全链路无死路（Google 接不通=邮箱兜底落地，权益绑购买邮箱）。 */
+export async function handleAuthConfig(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return err(405, "METHOD_NOT_ALLOWED", { headers: { Allow: "GET, HEAD" } });
+  }
+  return json(
+    200,
+    {
+      ok: true,
+      google_login: {
+        available: googleLoginAvailable(env), // 真凭据或 dev mock；staging/prod 缺凭据=false → 前端走邮箱兜底
+        start_url: "/api/auth/google/start",
+        mock: isMockMode(env),
+      },
+      purchase_email_fallback: {
+        enabled: true, // GET /api/pay/checkout?email= 兜底常开：按邮箱 find-or-create（google_sub='guest:<email>'），权益绑购买邮箱
+        param: "email",
+        max_length: 254,
+      },
+      login_fallback_url: "/pricing?email_needed=1", // Google 接不通时未登录购买的落点（前端邮箱收集表单所在页）
+    },
+    { "Cache-Control": "no-store" },
+  );
+}
+
 // ---------- FullUser（契约 §4 User 类型；license 大写枚举 ↔ DB 小写互转） ----------
 
 export type LicenseClassApi = "TECHNICIAN" | "GENERAL" | "EXTRA";
@@ -266,6 +293,13 @@ const b64url = (b: Uint8Array): string => {
 function isMockMode(env: Env): boolean {
   // 凭据未到位：dev 环境 mock client；staging/prod 缺凭据=明确 501（不开 mock 后门）
   return !env.GOOGLE_CLIENT_ID && (env.ENV_NAME ?? "dev") === "dev";
+}
+
+/** Google 登录可用性（唯一真源：/api/auth/config 下发 + /api/pay/checkout 未登录分支共用，禁抄第二份判据）：
+ *  真 client（GOOGLE_CLIENT_ID）→ 可用；dev 缺凭据 → mock consent 可用；staging/prod 缺凭据 → 不可用
+ *  ——购买链路据此落「购买邮箱收集」兜底，绝不把未登录买家推进 501 登录死路。 */
+export function googleLoginAvailable(env: Env): boolean {
+  return Boolean(env.GOOGLE_CLIENT_ID) || isMockMode(env);
 }
 
 function redirectUri(request: Request, env: Env): string {
