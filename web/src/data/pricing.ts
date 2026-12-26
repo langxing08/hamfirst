@@ -127,6 +127,74 @@ export const PRICING_BILLING_COPY = {
   note: 'Billed monthly or yearly. Renews automatically until you turn it off. Cancel anytime.',
 } as const
 
+/* ---------- 年付主视觉折算月价（年付展示改版任务卡口径新增——不动上方既有锁定串） ----------
+ * 老板终裁：年付实收不变（$49/$99，结账实收仍走 PLAN_CARDS 与后端 src/billing/pricing.ts 真源），
+ * 年付默认视图主视觉改折算月价：49/12 与 99/12 向下保留两位小数 → BASIC $4.08/month、PRO $8.25/month；
+ * 大字下紧贴小字 billed $49/$99 a year，折扣徽章 Save 17%；月付保留为副选项
+ * （or $4.9/month, billed monthly / or $9.9/month, billed monthly）。FREE 档展示不变。 */
+
+/** 年付卡折扣徽章（锁定短串；与 CYCLE_TOGGLE.saveTag「Save 17% annually」同一话术族） */
+export const SAVE_BADGE = 'Save 17%'
+
+/** 月付副行后缀：年付默认视图下副行读作 or $4.9/month, billed monthly */
+export const ALT_MONTHLY_SUFFIX = ', billed monthly'
+
+export interface AnnualMonthlyDisplay {
+  /** 折算月价大字（年付实收 ÷ 12，向下保留两位小数） */
+  value: string
+  /** 大字单位（/month） */
+  unit: string
+  /** 大字下紧贴的小字：年付实收（billed $49 a year） */
+  billedNote: string
+}
+
+/** 年付折算月价展示口径（仅前端展示；结账实收价不受影响，数字与 PLAN_CARDS 年价逐年对齐） */
+export const ANNUAL_MONTHLY_DISPLAY: Record<Tier, AnnualMonthlyDisplay> = {
+  basic: { value: '$4.08', unit: '/month', billedNote: 'billed $49 a year' },
+  pro: { value: '$8.25', unit: '/month', billedNote: 'billed $99 a year' },
+}
+
+/* ---------- schema.org Offer（年付展示改版同步：JSON-LD 与页面口径一致） ----------
+ * 定价页经 JsonLd 组件输出 OfferCatalog：Offer 价格=年付实收（49/99），名称/计费周期描述同页展示
+ * （$4.08/$8.25 per month + billed $49/$99 a year + Save 17% + or $4.9/$9.9 per month, billed monthly），
+ * 不出现页说月价、schema 说年价的矛盾；金额全部由上方真源派生，不手抄第二份。 */
+
+export interface PricingOfferJsonLd {
+  '@type': 'Offer'
+  name: string
+  price: string
+  priceCurrency: string
+  description: string
+}
+
+export interface PricingJsonLd {
+  '@context': 'https://schema.org'
+  '@type': 'OfferCatalog'
+  name: string
+  itemListElement: PricingOfferJsonLd[]
+}
+
+/** /pricing 的 schema.org Offer 数据（PricingPage 经 <JsonLd> 挂载，预渲染同样产出） */
+export function pricingJsonLd(): PricingJsonLd {
+  const itemListElement = (['basic', 'pro'] as const).map((tier): PricingOfferJsonLd => {
+    const card = PLAN_CARDS.find((p) => p.key === tier)!
+    const annual = ANNUAL_MONTHLY_DISPLAY[tier]
+    return {
+      '@type': 'Offer',
+      name: card.name,
+      price: card.prices.yearly.value.slice(1),
+      priceCurrency: 'USD',
+      description: `${card.name} — ${annual.value}${annual.unit}, ${annual.billedNote} (${SAVE_BADGE}). ${PRICING_BILLING_COPY.altLead} ${card.prices.monthly.value}${card.prices.monthly.unit}${ALT_MONTHLY_SUFFIX}.`,
+    }
+  })
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'OfferCatalog',
+    name: 'HamFirst plans',
+    itemListElement,
+  }
+}
+
 /* ---------- 结账直达（结账链路 Change，任务卡口径新增——不动上方锁定串） ----------
  * Choose Basic / Choose Pro 主 CTA 与「or $…」副行直达 GET /api/pay/checkout?plan=…
  * （后端 302 跳 Waffo 托管收银台；successUrl 恒为 https://hamfirst.com/api/pay/return）。
