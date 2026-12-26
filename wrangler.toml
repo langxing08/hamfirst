@@ -160,3 +160,16 @@ run_worker_first = [
 #     webhook 在 PayPal 后台为各环境回调 URL 新建：POST /v1/notifications/webhooks，
 #     事件 BILLING.SUBSCRIPTION.*（ACTIVATED/CANCELLED/EXPIRED/SUSPENDED）+ PAYMENT.SALE.COMPLETED）
 # 已废弃（R11.1 Waffo 下线，勿再注入）：WAFFO_WEBHOOK_SECRET / WAFFO_API_KEY / WAFFO_API_BASE
+#
+# ---- Waffo test 侧接线（PAYMENT_TEST_*；waffo-test-wiring 变更固化声明，值一律不入仓）----
+# secrets 占位（wrangler secret put 注入生产 Worker hamfirst；来源=工作区已验证的 Waffo test 密钥对）：
+#   PAYMENT_TEST_MERCHANT_ID —— Waffo test 商户号
+#   PAYMENT_TEST_PRIVATE_KEY —— Waffo test 私钥（PEM/base64，SDK 自动归一）
+#   注入：wrangler secret put PAYMENT_TEST_MERCHANT_ID --env production
+#         wrangler secret put PAYMENT_TEST_PRIVATE_KEY --env production
+# test 环境标注：environment=test（沙箱收银台；production Worker 的 test 模式流量走 Waffo sandbox，带测试模式横幅）
+# test webhook（Waffo 后台以 test 密钥侧注册；回跳/成功跳转恒 https://hamfirst.com，禁 preview/workers.dev）：
+#   url = "https://hamfirst.com/api/webhooks/waffo"
+# test 商品 id 真源：waffo-products.json environments.test（basic/basic-annual/pro/pro-annual 恰 4 个激活订阅 SKU，
+#   4.9/49/9.9/99 USD，metadata 携带 shipsite_project_id=prj_474dde669daa8ef93d947961 + shipsite_tier_id）
+# 操作清单与核验步骤：docs/shipsite/changes/waffo-test-wiring/report.md
