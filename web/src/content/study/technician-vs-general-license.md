@@ -78,7 +78,7 @@ If that paragraph did nothing for you, that is useful information too — plenty
 ## Frequently Asked Questions
 
 **Can I take the Technician and General exams on the same day?**
-Yes. Most VE teams will administer the next element immediately after a pass, under the same session fee (per VEC policy — confirm with your team). You still must pass Technician first; there is no direct-to-General path.
+Yes. Most VE teams will administer the next element immediately after a pass, under the same session fee (per VEC policy — confirm with your team). You still must pass Technician first; there is no direct-to-General path. For what to bring and how the session runs once you've booked, see the [ham radio exam day checklist](/study/ham-radio-exam-day/).
 
 **Is the General exam much harder than Technician?**
 Same format — 35 questions, 26 to pass — but harder content, with more genuine theory (circuits, propagation, modulation). Budget roughly two to three times the Technician study effort. [FACT-CHECK: study-time ratio]
