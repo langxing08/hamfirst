@@ -1,0 +1,29 @@
+{
+  "shipsite_project_id": "prj_474dde669daa8ef93d947961",
+  "_note": "提交时快照（与仓库根 waffo-products.json / wrangler.toml [env.staging.vars] 同源）：test 列为 2026-11-17 实跑留档；live 列与清理记录待 scripts/waffo-setup.mjs 生产接线实跑整文件重写回填。本文件亦为留档读取的回落源（仓库根 archive 缺位时）。",
+  "generated_at": "2026-11-17T09:35:18.736Z",
+  "generator": "scripts/waffo-setup.mjs",
+  "environments": {
+    "test": {
+      "store_id": "STO_3FqprCiCm5qMGZGdSGYqEe",
+      "products": {
+        "basic": "PROD_474jQIO7bnpJZVmRRXUsBM",
+        "basic-annual": "PROD_1v6V8boz4R7zfyChqpIpSt",
+        "pro": "PROD_2jR7Q9CQoe8qEpsRcVYHxx",
+        "pro-annual": "PROD_7luD977OpJ0WhH6GaXOS3L"
+      },
+      "before_ids": null,
+      "deleted_ids": null,
+      "after_ids": null,
+      "group_id": "015dc410-e9d4-45e4-95f8-2fcba9fe1d08"
+    },
+    "live": {
+      "store_id": "STO_3FqprCiCm5qMGZGdSGYqEe",
+      "products": {},
+      "before_ids": null,
+      "deleted_ids": null,
+      "after_ids": null,
+      "group_id": null
+    }
+  }
+}
