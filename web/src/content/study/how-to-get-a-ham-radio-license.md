@@ -55,7 +55,7 @@ Four facts answer the question, and none of them takes more than an afternoon of
 1. **Register an FRN with the FCC — free, and it replaces your SSN.** The 10-digit FCC Registration Number comes from the FCC CORES system in about 20 minutes, goes on all your exam paperwork, and means you never hand a Social Security Number to a volunteer examiner team or the FCC.
 2. **Pass the Technician exam: 35 multiple-choice questions, and 26 correct answers (74%) passes.** Every question is drawn verbatim from the published question pool — nothing on exam day is a surprise.
 3. **Take the exam through a Volunteer Examiner Coordinator (VEC), such as ARRL VEC.** Volunteer examiner teams run sessions in libraries, club rooms, hamfests, and online; ARRL VEC is the largest and charges a $15 session fee (other VECs run $5–15, and a few clubs are free).
-4. **Pay the FCC's fees and get licensed fast.** After you pass, the FCC emails a payment link for its **$35 application fee**, and once you pay, your license and call sign typically go active in the FCC database within 24–48 hours.
+4. **Pay the FCC's fees and get licensed fast.** After you pass, the FCC emails a payment link for its **$35 application fee**, and once you pay, your license and call sign typically go active in the FCC database within 24–48 hours. All-in, that works out to about $50 — see [how much a ham radio license costs](/study/ham-radio-license-cost/) for the full line-by-line breakdown.
 
 ### Example timeline: Ana, zero to call sign in 15 days
 
