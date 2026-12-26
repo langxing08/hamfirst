@@ -171,6 +171,26 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+/* 年付折算月价徽章（年付展示改版）：大字右侧 mono 小徽章；色值全走 tokens（零硬编码） */
+.pricing-card__save {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+  border: 1px solid var(--color-border);
+  padding: 0.125rem 0.5rem;
+  align-self: center;
+  white-space: nowrap;
+}
+/* 年付小字（年付展示改版）：billed $49 a year 紧贴大字下；Free 卡与月付视图留空占位，
+   min-height 与 .pricing-card__alt 同口径 → 三卡分隔线与权益清单对齐不回归 */
+.pricing-card__billed {
+  margin: -0.5rem 0 0.25rem;
+  min-height: 1.1875rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-muted);
+}
 .pricing-card__tagline {
   margin: 0 0 1.75rem;
   font-size: 0.875rem;
