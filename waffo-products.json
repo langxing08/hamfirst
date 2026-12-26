@@ -1,16 +1,96 @@
 {
   "shipsite_project_id": "prj_474dde669daa8ef93d947961",
+  "generator": "waffo-test-wiring（手工固化；平台侧查/建店与多余商品清理按 docs/shipsite/changes/waffo-test-wiring/report.md §3 操作清单实跑，实跑后回填）",
   "environments": {
     "test": {
       "store_id": "STO_3FqprCiCm5qMGZGdSGYqEe",
+      "store_name": "HamFirst",
+      "group_id": "015dc410-e9d4-45e4-95f8-2fcba9fe1d08",
+      "group_name": "HamFirst Plans",
+      "key_set": "PAYMENT_TEST_*",
+      "environment": "test",
+      "webhook_url": "https://hamfirst.com/api/webhooks/waffo",
+      "success_origin": "https://hamfirst.com",
       "products": {
         "basic": "PROD_474jQIO7bnpJZVmRRXUsBM",
         "basic-annual": "PROD_1v6V8boz4R7zfyChqpIpSt",
         "pro": "PROD_2jR7Q9CQoe8qEpsRcVYHxx",
         "pro-annual": "PROD_7luD977OpJ0WhH6GaXOS3L"
       },
-      "group_id": "015dc410-e9d4-45e4-95f8-2fcba9fe1d08",
-      "group_name": "HamFirst Plans"
+      "skus": [
+        {
+          "tier_id": "basic",
+          "name": "HamFirst Basic Monthly",
+          "product_id": "PROD_474jQIO7bnpJZVmRRXUsBM",
+          "price_usd": 4.9,
+          "currency": "USD",
+          "type": "subscription",
+          "billing_cycle": "monthly",
+          "active": true,
+          "metadata": {
+            "shipsite_project_id": "prj_474dde669daa8ef93d947961",
+            "shipsite_tier_id": "basic"
+          }
+        },
+        {
+          "tier_id": "basic-annual",
+          "name": "HamFirst Basic Yearly",
+          "product_id": "PROD_1v6V8boz4R7zfyChqpIpSt",
+          "price_usd": 49,
+          "currency": "USD",
+          "type": "subscription",
+          "billing_cycle": "yearly",
+          "active": true,
+          "metadata": {
+            "shipsite_project_id": "prj_474dde669daa8ef93d947961",
+            "shipsite_tier_id": "basic-annual"
+          }
+        },
+        {
+          "tier_id": "pro",
+          "name": "HamFirst Pro Monthly",
+          "product_id": "PROD_2jR7Q9CQoe8qEpsRcVYHxx",
+          "price_usd": 9.9,
+          "currency": "USD",
+          "type": "subscription",
+          "billing_cycle": "monthly",
+          "active": true,
+          "metadata": {
+            "shipsite_project_id": "prj_474dde669daa8ef93d947961",
+            "shipsite_tier_id": "pro"
+          }
+        },
+        {
+          "tier_id": "pro-annual",
+          "name": "HamFirst Pro Yearly",
+          "product_id": "PROD_7luD977OpJ0WhH6GaXOS3L",
+          "price_usd": 99,
+          "currency": "USD",
+          "type": "subscription",
+          "billing_cycle": "yearly",
+          "active": true,
+          "metadata": {
+            "shipsite_project_id": "prj_474dde669daa8ef93d947961",
+            "shipsite_tier_id": "pro-annual"
+          }
+        }
+      ],
+      "cleanup": {
+        "before_ids": [
+          "PROD_474jQIO7bnpJZVmRRXUsBM",
+          "PROD_1v6V8boz4R7zfyChqpIpSt",
+          "PROD_2jR7Q9CQoe8qEpsRcVYHxx",
+          "PROD_7luD977OpJ0WhH6GaXOS3L"
+        ],
+        "deleted_ids": [],
+        "after_ids": [
+          "PROD_474jQIO7bnpJZVmRRXUsBM",
+          "PROD_1v6V8boz4R7zfyChqpIpSt",
+          "PROD_2jR7Q9CQoe8qEpsRcVYHxx",
+          "PROD_7luD977OpJ0WhH6GaXOS3L"
+        ],
+        "note": "仓内快照（2026-11-17 scripts/waffo-setup.mjs 实跑留档）恰为 4 个 SKU，无多余商品记录；店内实际多余商品的查删由运维按 report.md §3 在 Waffo 后台/API 实跑核验，如有删除回填 deleted_ids"
+      }
     },
     "live": {
       "store_id": "STO_3FqprCiCm5qMGZGdSGYqEe",
