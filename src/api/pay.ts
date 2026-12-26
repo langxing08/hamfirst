@@ -18,6 +18,11 @@
  *    权益唯一事实源=验签 webhook（/api/webhooks/waffo → applyBillingEvent），回跳参数不可信（防伪造升档）
  *  - GET /api/pay/portal —— 订阅管理入口：已登录 302 /account/（取消/周期信息所在）；未登录 401+登录 cta
  *
+ *  test 模式（waffo-test-wiring）：PAYMENT_TEST_* secrets 绑定到生产 Worker 即生效——status 返回
+ *  keysBound:true + test_mode:true + 四档 test SKU product_id（waffo-products.json test 环境镜像，恒非 null）；
+ *  checkout（含未登录 ?email= 游客）302 到 Waffo 沙箱收银台（test 密钥 + test SKU，回跳恒 PAY_RETURN_URL，
+ *  302 带 X-Payment-Mode: test）。PAYMENT_TEST_* 未绑定时 live 路径与原实现逐字一致。
+ *
  *  successUrl 恒为 https://hamfirst.com/api/pay/return（Change 终值，禁 preview.dev 域）。
  *  红线：不动 package.json deploy=exit 1 与 wrangler.toml 占位 id；production 的 WAFFO_* vars 由
  *  scripts/waffo-setup.mjs 回填块在 KYB 过审后注入，届时 keysBound 自动转 true（代码零改动）。
@@ -28,11 +33,14 @@ import { getSessionUser, googleLoginAvailable } from "../auth";
 import { BillingCycle, PaidTier, priceOf } from "../billing/pricing";
 import {
   WAFFO_WEBHOOK_URL,
+  createWaffoTestCheckout,
   hasWaffoCreds,
+  hasWaffoTestCreds,
   waffoClient,
   waffoEnvironment,
   waffoProductIdFor,
   waffoProductsConfigured,
+  waffoTestProductIdFor,
 } from "../billing/waffo-pancake";
 import { WaffoPancakeError } from "@waffo/pancake-ts";
 
@@ -47,14 +55,18 @@ const PAY_PLANS: Record<string, { tier: PaidTier; cycle: BillingCycle }> = {
   "pro-annual": { tier: "pro", cycle: "yearly" },
 };
 
-/** Waffo keys + 四档产品 id 绑定真值（诚实口径：不认 dev mock 兜底；未绑定=不可真实收款 → 501） */
+/** live 侧 Waffo keys + 四档产品 id 绑定真值（诚实口径：不认 dev mock 兜底；未绑定=不可真实收款 → 501）。
+ *  test 模式（PAYMENT_TEST_* 绑定）单独判定，不与本函数混用（handlePayStatus/handlePayCheckout 已分流）。 */
 function waffoKeysBound(env: Env): boolean {
   return hasWaffoCreds(env) && waffoProductsConfigured(env);
 }
 
-/** GET /api/pay/status —— 公开只读（同 /api/billing/methods：无会话/无 CSRF；no-store） */
+/** GET /api/pay/status —— 公开只读（同 /api/billing/methods：无会话/无 CSRF；no-store）
+ *  test 模式（PAYMENT_TEST_* 绑定）：keysBound:true（test 密钥 + 四档 test SKU 恒齐）+ test_mode:true
+ *  （前端横幅标识）+ 四 product_id 取 waffo-products.json test 环境镜像（恒非 null）。 */
 export async function handlePayStatus(request: Request, env: Env): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed(["GET", "HEAD"]);
+  const testMode = hasWaffoTestCreds(env); // PAYMENT_TEST_* 绑定 = test 模式生效（沙箱收银台）
   const plan = (key: string) => {
     const { tier, cycle } = PAY_PLANS[key];
     return {
@@ -62,7 +74,7 @@ export async function handlePayStatus(request: Request, env: Env): Promise<Respo
       billing_cycle: cycle,
       price: priceOf(tier, cycle), // 数字与 /pricing 页同源（4.9/49/9.9/99），分文不差
       currency: "USD",
-      product_id: waffoProductIdFor(env, tier, cycle) ?? null,
+      product_id: testMode ? waffoTestProductIdFor(tier, cycle) : (waffoProductIdFor(env, tier, cycle) ?? null),
       checkout_url: `/api/pay/checkout?plan=${key}`,
     };
   };
@@ -70,8 +82,9 @@ export async function handlePayStatus(request: Request, env: Env): Promise<Respo
     200,
     {
       ok: true,
-      keysBound: waffoKeysBound(env),
-      environment: waffoEnvironment(env), // test/prod 路由目标（复核 keys 绑定环境用）
+      keysBound: testMode || waffoKeysBound(env),
+      environment: testMode ? "test" : waffoEnvironment(env), // test/prod 路由目标（复核 keys 绑定环境用）
+      test_mode: testMode, // 测试模式标识（前端横幅；true=流量走 Waffo 沙箱收银台）
       success_url: PAY_RETURN_URL,
       webhook_url: WAFFO_WEBHOOK_URL, // Waffo 后台注册的唯一回调地址（正式域；验签密钥=平台 siteSetup 绑定注入，代码零硬编码）
       plans: {
@@ -107,7 +120,8 @@ async function userIdForPurchaseEmail(env: Env, email: string): Promise<number |
 /** GET /api/pay/checkout?plan=…[&email=] —— 四档建 Waffo checkout session，302 跳 Waffo 托管收银台 */
 export async function handlePayCheckout(request: Request, env: Env): Promise<Response> {
   if (request.method !== "GET") return methodNotAllowed(["GET"]);
-  if (!waffoKeysBound(env)) return err(501, "NOT_READY"); // keys/产品未绑定：明确不可用，不猜不 mock
+  const testMode = hasWaffoTestCreds(env); // PAYMENT_TEST_* 绑定 = test 模式：走沙箱收银台（test 密钥 + test SKU）
+  if (!testMode && !waffoKeysBound(env)) return err(501, "NOT_READY"); // keys/产品未绑定：明确不可用，不猜不 mock
 
   const url = new URL(request.url);
   const picked = PAY_PLANS[url.searchParams.get("plan") ?? ""];
@@ -157,21 +171,31 @@ export async function handlePayCheckout(request: Request, env: Env): Promise<Res
   }
 
   // ---- Waffo checkout：successUrl 恒为 PAY_RETURN_URL；buyerIdentity/metadata 供 webhook 定位与落档 ----
-  const productId = waffoProductIdFor(env, tier, cycle);
-  if (!productId) return err(501, "NOT_READY"); // 双保险（waffoKeysBound 已覆盖四档）
+  // test 模式：PAYMENT_TEST_* client + test 店/test SKU（waffo-products.json test 环境镜像），回跳同恒 PAY_RETURN_URL
+  const productId = testMode ? waffoTestProductIdFor(tier, cycle) : waffoProductIdFor(env, tier, cycle);
+  if (!productId) return err(501, "NOT_READY"); // 双保险（test 四档恒齐；live 由 waffoKeysBound 覆盖）
   try {
-    const result = await waffoClient(env).checkout.authenticated.create({
-      ...(env.WAFFO_STORE_ID ? { storeId: env.WAFFO_STORE_ID } : {}),
-      productId,
-      currency: "USD",
-      buyerIdentity: String(userId),
-      buyerEmail: email,
-      successUrl: PAY_RETURN_URL,
-      orderMerchantExternalId: `hf-${userId}-${tier}-${cycle}-${Date.now()}`.slice(0, 128),
-      metadata: { user_id: String(userId), tier, billing_cycle: cycle }, // webhook 归一化回传 tier/cycle/user_id
-    });
+    const result = testMode
+      ? await createWaffoTestCheckout(env, { tier, cycle, userId, email, successUrl: PAY_RETURN_URL })
+      : await waffoClient(env).checkout.authenticated.create({
+          ...(env.WAFFO_STORE_ID ? { storeId: env.WAFFO_STORE_ID } : {}),
+          productId,
+          currency: "USD",
+          buyerIdentity: String(userId),
+          buyerEmail: email,
+          successUrl: PAY_RETURN_URL,
+          orderMerchantExternalId: `hf-${userId}-${tier}-${cycle}-${Date.now()}`.slice(0, 128),
+          metadata: { user_id: String(userId), tier, billing_cycle: cycle }, // webhook 归一化回传 tier/cycle/user_id
+        });
     if (!result.checkoutUrl) return err(502, "INTERNAL");
-    return new Response(null, { status: 302, headers: { Location: result.checkoutUrl, "Cache-Control": "no-store" } });
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: result.checkoutUrl,
+        "Cache-Control": "no-store",
+        ...(testMode ? { "X-Payment-Mode": "test" } : {}), // 测试模式标识（复核证据；前端横幅以 /api/pay/status test_mode 为准）
+      },
+    });
   } catch (e) {
     if (e instanceof WaffoPancakeError && e.status === 501) return err(501, "NOT_READY");
     console.error("pay checkout failed", e);
