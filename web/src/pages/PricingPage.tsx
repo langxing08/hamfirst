@@ -1,12 +1,17 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Layout } from '../components/layout/Layout'
+import { JsonLd } from '../components/JsonLd'
 import {
   PLAN_CARDS,
   PRICING_HEAD,
   CYCLE_TOGGLE,
   MOST_POPULAR,
   PRICING_BILLING_COPY,
+  ANNUAL_MONTHLY_DISPLAY,
+  SAVE_BADGE,
+  ALT_MONTHLY_SUFFIX,
+  pricingJsonLd,
   PAY_PLAN_KEYS,
   payCheckoutUrl,
   type Cycle,
@@ -21,6 +26,10 @@ import { useSEO } from '../seo'
  * 定价页 /pricing/（R8.6 · 冻结稿 design-screenshots/pricing 01/02/04/05）
  * 终态（2026-10-27 做减法）：页首 + 月年切换 + 三卡；无对比表/FAQ。
  * Annual 默认；Save 17% 在 Annual 选项格内（非角标非促销话术）。
+ * 年付展示改版：年付实收不变（$49/$99），付费卡年付主视觉改折算月价 $4.08/$8.25 per month（向下保留两位），
+ * 小字 billed $49/$99 a year 紧贴大字 + Save 17% 徽章；月付保留为副选项
+ * （or $4.9/$9.9 per month, billed monthly）；FREE 档不动。
+ * schema.org Offer 经 JsonLd 输出，与页面同一真源派生：无页月价/schema 年价矛盾。
  * 计费披露（t_a6b69881 · Waffo 店铺审核，修订上述「卡内无计费小字」）：付费卡大价下常驻另一周期价格（or $4.9/month），
  * CTA 下一行「Billed monthly or yearly. Renews automatically… Cancel anytime.」；
  * 两者都进预渲染 HTML——无 JS 时月付年付价格与续订/取消说明都读得到（切换交互不变）。
@@ -93,6 +102,10 @@ export function PricingPage() {
           ))}
         </div>
 
+        {/* schema.org Offer（年付展示改版）：名称/价格/计费周期描述由 pricing.ts 真源派生（与页面同一组数字），
+            页说月价 schema 同说，不出现页说月价、schema 年价的矛盾 */}
+        <JsonLd id="pricing-offers" data={pricingJsonLd()} />
+
         {/* 未登录购买步骤：Google 登录优先 / 邮箱兜底（组件内自问 /api/auth/config 并探测，
             提交邮箱后拼 ?email= 随 checkout 请求发出——权益绑购买邮箱） */}
         {step ? (
@@ -125,11 +138,14 @@ function PlanCard({
   onPaidClick: (tier: Tier, cycle: Cycle) => void
 }) {
   const price = plan.prices[cycle]
-  // 另一周期价格：两行都在 HTML 里，无 JS 也读得到月付与年付
+  // 另一周期价格：两行都在 HTML 里，无 JS 也读得到月付与年付（内联互补周期查价，与 altCycle 同一口径）
   const altCycle: Cycle = cycle === 'yearly' ? 'monthly' : 'yearly'
-  const altPrice = plan.prices[altCycle]
+  const altPrice = plan.prices[cycle === 'yearly' ? 'monthly' : 'yearly']
   const isPro = plan.key === 'pro'
   const isFree = plan.key === 'free'
+  // 年付主视觉（年付展示改版）：付费档大字改折算月价（$4.08/$8.25 per month，向下保留两位），
+  // 小字 billed $49/$99 a year 紧贴大字 + Save 17% 徽章；月付视图与 Free 卡保持价格真源原展示
+  const annualDisplay = !isFree && cycle === 'yearly' ? ANNUAL_MONTHLY_DISPLAY[plan.key as Tier] : null
   // 卡底小字：Free = 原微文案；付费档 = 计费/续订/取消说明
   const footnote = isFree ? plan.footnote : PRICING_BILLING_COPY.note
 
@@ -147,9 +163,14 @@ function PlanCard({
       {isPro ? <div className="pricing-card__ribbon">{MOST_POPULAR}</div> : null}
       <p className="pricing-card__tier mono">{plan.name}</p>
       <p className="pricing-card__price">
-        <span className="pricing-card__value">{price.value}</span>
-        {price.unit ? <span className="pricing-card__unit mono">{price.unit}</span> : null}
+        <span className="pricing-card__value">{annualDisplay ? annualDisplay.value : price.value}</span>
+        {(annualDisplay ?? price).unit ? (
+          <span className="pricing-card__unit mono">{(annualDisplay ?? price).unit}</span>
+        ) : null}
+        {annualDisplay ? <span className="pricing-card__save mono">{SAVE_BADGE}</span> : null}
       </p>
+      {/* 年付小字紧贴大字：billed $49 a year（Free 卡与月付视图留空占位 → 三卡分隔线对齐不回归） */}
+      <p className="pricing-card__billed">{annualDisplay ? annualDisplay.billedNote : null}</p>
       {/* 三卡都渲染这一行（Free 留空占位）→ 分隔线与权益清单三卡对齐；
           付费档副行可点，直达另一周期 SKU（Annual 默认 → or $4.9/month 直达 monthly）；
           未登录点击同样先进「登录或填邮箱」步骤 */}
@@ -160,7 +181,7 @@ function PlanCard({
             href={payCheckoutUrl(plan.key as Tier, altCycle)}
             onClick={(e) => guardPaid(e, plan.key as Tier, altCycle)}
           >
-            {`${PRICING_BILLING_COPY.altLead} ${altPrice.value}${altPrice.unit}`}
+            {`${PRICING_BILLING_COPY.altLead} ${altPrice.value}${altPrice.unit}${altCycle === 'monthly' ? ALT_MONTHLY_SUFFIX : ''}`}
           </a>
         )}
       </p>
