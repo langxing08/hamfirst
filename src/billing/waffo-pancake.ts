@@ -10,6 +10,10 @@
  *  - cancel：client.auth.issueSessionToken({storeId, buyerIdentity}) → client.customer(token).cancelSubscription({orderId})
  *    接到现有 /api/billing/cancel 语义（远端取消成功才本地落 canceled；Waffo 侧 active 订阅取消后保留到期末，
  *    返回 status=canceling；周期末以订阅行 period_end=activated/renewed 事件 currentPeriodEnd 为准）
+ *  - test 模式（waffo-test-wiring）：PAYMENT_TEST_MERCHANT_ID/PAYMENT_TEST_PRIVATE_KEY 以 secrets 注入生产
+ *    Worker（值一律不入仓）= test 模式生效——status keysBound:true + 四档 test SKU product_id（waffo-products.json
+ *    test 环境镜像）、checkout 走 Waffo 沙箱收银台（回跳恒 https://hamfirst.com）、webhook 先按 test 密钥验签
+ *    （失败回退 live）；live 密钥路径与静默纪律零改动
  *  - 降级纪律（与 PayPal 同型）：缺凭据 → staging/prod 501 NOT_READY、dev 走 mock 收银台
  */
 
@@ -29,6 +33,33 @@ export function waffoProductsConfigured(env: Env): boolean {
     env.WAFFO_PROD_BASIC_MONTHLY && env.WAFFO_PROD_BASIC_YEARLY &&
     env.WAFFO_PROD_PRO_MONTHLY && env.WAFFO_PROD_PRO_YEARLY,
   );
+}
+
+// ---------- test 模式（PAYMENT_TEST_* 绑定；waffo-test-wiring 变更）----------
+// 生产 Worker 的 test 模式：PAYMENT_TEST_MERCHANT_ID / PAYMENT_TEST_PRIVATE_KEY 以 wrangler secrets 注入
+// hamfirst（--env production，值一律不入仓；操作口径见 wrangler.toml 注释块）。env 类型不声明平台 secrets，
+// 按可选属性窄化读取。test 模式生效=沙箱收银台真实可用；live 密钥（WAFFO_MERCHANT_ID/WAFFO_PRIVATE_KEY）
+// 路径零改动。
+
+interface PaymentTestEnv {
+  PAYMENT_TEST_MERCHANT_ID?: string;
+  PAYMENT_TEST_PRIVATE_KEY?: string;
+}
+
+/** PAYMENT_TEST_* 两把 test 密钥都已绑定 = test 模式生效（status keysBound / 沙箱 checkout / test 验签的唯一真源） */
+export function hasWaffoTestCreds(env: Env): boolean {
+  const t = env as PaymentTestEnv;
+  return Boolean(t.PAYMENT_TEST_MERCHANT_ID && t.PAYMENT_TEST_PRIVATE_KEY);
+}
+
+/** test client：显式 environment=test（沙箱收银台；与 waffoClient 同构，密钥换 test 组；构造即校验，无效=抛错→502） */
+export function waffoTestClient(env: Env): WaffoPancake {
+  const t = env as PaymentTestEnv;
+  return new WaffoPancake({
+    merchantId: t.PAYMENT_TEST_MERCHANT_ID!,
+    privateKey: t.PAYMENT_TEST_PRIVATE_KEY!,
+    environment: "test",
+  });
 }
 
 /** customer session 必须显式指定环境（SDK 无默认值，猜错会路由到另一环境）；API Key 请求由网关自判 */
@@ -56,6 +87,29 @@ export function waffoProductIdFor(env: Env, tier: PaidTier, cycle: BillingCycle)
   );
 }
 
+// ---------- test 模式商品映射（waffo-products.json environments.test 的仓内类型化镜像）----------
+// Workers 运行时读不到仓库文件、tsconfig 未开 resolveJsonModule，故以常量镜像固化；真源=仓库
+// waffo-products.json environments.test（HamFirst test 店，恰 4 个激活订阅 SKU：4.9/49/9.9/99 USD 订阅，
+// metadata 携带 shipsite_project_id=prj_474dde669daa8ef93d947961 + shipsite_tier_id）。两侧必须同步改动。
+
+/** HamFirst test 店 store_id 镜像（waffo-products.json environments.test.store_id） */
+export const WAFFO_TEST_STORE_ID = "STO_3FqprCiCm5qMGZGdSGYqEe";
+
+export type WaffoPayPlanKey = "basic" | "basic-annual" | "pro" | "pro-annual";
+
+/** test SKU product_id（键=/api/pay/status plans 键，与 /pricing CTA 四档契约一致） */
+export const WAFFO_TEST_PRODUCTS: Record<WaffoPayPlanKey, string> = {
+  "basic": "PROD_474jQIO7bnpJZVmRRXUsBM",
+  "basic-annual": "PROD_1v6V8boz4R7zfyChqpIpSt",
+  "pro": "PROD_2jR7Q9CQoe8qEpsRcVYHxx",
+  "pro-annual": "PROD_7luD977OpJ0WhH6GaXOS3L",
+};
+
+/** tier/cycle → test SKU product_id（四档恒齐，恒非空） */
+export function waffoTestProductIdFor(tier: PaidTier, cycle: BillingCycle): string {
+  return WAFFO_TEST_PRODUCTS[cycle === "monthly" ? (tier === "basic" ? "basic" : "pro") : (tier === "basic" ? "basic-annual" : "pro-annual")];
+}
+
 /** 产品命名约定（waffo-setup.mjs 建店口径）：含 tier 词（basic/pro）+ 周期词（monthly/yearly） */
 export function tierCycleFromProductName(name: string): { tier?: PaidTier; cycle?: BillingCycle } | null {
   const t = /basic/i.test(name) ? "basic" : /pro(?!p)/i.test(name) ? "pro" : null;
@@ -70,7 +124,7 @@ export function tierCycleFromProductName(name: string): { tier?: PaidTier; cycle
 /** Waffo successUrl 正式域（Change 终值）：production 的收银台回跳一律回 https://hamfirst.com（回跳仅 UX，
  *  权益唯一事实源=验签 webhook；严禁 preview/workers.dev 域混入）。其余环境维持请求 origin
  *  （staging E2E 回 staging 域自测、dev mock 收银台不触网；tests/waffo.test.ts 按此断言，勿改口径）。 */
-const WAFFO_SUCCESS_ORIGIN_PROD = "https://hamfirst.com";
+export const WAFFO_SUCCESS_ORIGIN_PROD = "https://hamfirst.com"; // test 模式回跳/成功跳转同恒此域（checkout.ts test 分支复用）
 
 function waffoSuccessOrigin(env: Env, requestOrigin: string): string {
   return env.ENV_NAME === "production" ? WAFFO_SUCCESS_ORIGIN_PROD : requestOrigin;
@@ -102,15 +156,43 @@ export async function createWaffoCheckout(
   return { checkoutUrl: result.checkoutUrl, sessionId: result.sessionId };
 }
 
+// ---------- test 模式 checkout：PAYMENT_TEST_* + test SKU → 沙箱收银台 ----------
+
+/** test 模式 authenticated checkout（生产 Worker test 模式专用）：显式 test 店 + test SKU product_id，
+ *  回跳恒正式域（successUrl 由调用方传 https://hamfirst.com/… 常量；禁 preview/workers.dev）。
+ *  metadata/buyerIdentity 口径与 live 完全一致（webhook 归一化不区分模式，落库同链路）。 */
+export async function createWaffoTestCheckout(
+  env: Env,
+  opts: { tier: PaidTier; cycle: BillingCycle; userId: number; email: string | null; successUrl: string },
+): Promise<{ checkoutUrl: string; sessionId: string }> {
+  const client = waffoTestClient(env);
+  const result = await client.checkout.authenticated.create({
+    storeId: WAFFO_TEST_STORE_ID,
+    productId: waffoTestProductIdFor(opts.tier, opts.cycle),
+    currency: "USD",
+    buyerIdentity: String(opts.userId), // 稳定标识=站内用户 id（换邮箱不脱钩订单/试用）
+    ...(opts.email ? { buyerEmail: opts.email } : {}),
+    successUrl: opts.successUrl,
+    orderMerchantExternalId: `hf-${opts.userId}-${opts.tier}-${opts.cycle}-${Date.now()}`.slice(0, 128),
+    metadata: { user_id: String(opts.userId), tier: opts.tier, billing_cycle: opts.cycle },
+  });
+  if (!result.checkoutUrl) throw new WaffoPancakeError(502, [{ message: "waffo test checkout malformed", layer: "sdk" }]);
+  return { checkoutUrl: result.checkoutUrl, sessionId: result.sessionId };
+}
+
 // ---------- 用户侧取消：issue session token → customer.cancelSubscription ----------
 
 export async function cancelWaffoSubscription(env: Env, userId: number, orderId: string): Promise<void> {
-  const client = waffoClient(env);
+  // test 模式（PAYMENT_TEST_* 绑定）：test 订单在 test 店/test 环境，取消必须走 test client
+  //（否则 live 凭据缺位=waffoClient 构造即抛 502，沙箱订阅无法取消，409 门控会锁死重复测试）
+  const testMode = hasWaffoTestCreds(env);
+  const client = testMode ? waffoTestClient(env) : waffoClient(env);
+  const storeId = testMode ? WAFFO_TEST_STORE_ID : env.WAFFO_STORE_ID;
   const { token } = await client.auth.issueSessionToken({
-    ...(env.WAFFO_STORE_ID ? { storeId: env.WAFFO_STORE_ID } : {}),
+    ...(storeId ? { storeId } : {}),
     buyerIdentity: String(userId), // 取自本地会话，绝不取请求参数（谁控制 buyerIdentity 谁就是该客户）
   });
-  await client.customer(token, { environment: waffoEnvironment(env) }).cancelSubscription({ orderId });
+  await client.customer(token, { environment: testMode ? "test" : waffoEnvironment(env) }).cancelSubscription({ orderId });
 }
 
 // ---------- webhook 事件归一化（Waffo → BillingEvent，复用 applyBillingEvent 落库） ----------
@@ -236,20 +318,32 @@ export function normalizeWaffoEvent(ev: {
 
 export async function handleWaffoWebhook(request: Request, env: Env): Promise<Response> {
   if (request.method !== "POST") return err(405, "METHOD_NOT_ALLOWED", { headers: { Allow: "POST" } });
-  if (!hasWaffoCreds(env)) {
-    // 凭据未到位：staging/prod 明确 501；dev 由 /api/dev/billing-event 注入自测（不裸开无签 webhook）
+  if (!hasWaffoTestCreds(env) && !hasWaffoCreds(env)) {
+    // 凭据未到位（test 与 live 均未绑）：staging/prod 明确 501；dev 由 /api/dev/billing-event 注入自测（不裸开无签 webhook）
     return err(501, "NOT_READY");
   }
   // 纪律：原始体验签（request.text()，绝不可先 .json()）
   const raw = await request.text();
   const sig = request.headers.get("x-waffo-signature");
-  let event: ReturnType<WaffoPancake["webhooks"]["verify"]>;
-  try {
-    const client = waffoClient(env);
-    event = client.webhooks.verify(raw, sig, { environment: waffoEnvironment(env) });
-  } catch {
-    return err(403, "SIGNATURE_INVALID"); // 缺头/坏签/重放（SDK 默认 45 分钟容差）一律拒
+  // 验签序（同一正式回调 URL 先后服务 test/live 两侧事件）：PAYMENT_TEST_* 绑定=test 模式生效 → 先按 test 密钥
+  // 验签（environment=test），失败回退 live 密钥验签（live 接线后其事件不因 test 验签失败被拒）；仅绑 live
+  // 凭据时行为与原实现逐字一致（单次 live 验签）。全部失败=缺头/坏签/重放（SDK 默认 45 分钟容差）一律拒。
+  let event: ReturnType<WaffoPancake["webhooks"]["verify"]> | null = null;
+  if (hasWaffoTestCreds(env)) {
+    try {
+      event = waffoTestClient(env).webhooks.verify(raw, sig, { environment: "test" });
+    } catch {
+      // 非 test 签名：回退 live 验签
+    }
   }
+  if (event === null && hasWaffoCreds(env)) {
+    try {
+      event = waffoClient(env).webhooks.verify(raw, sig, { environment: waffoEnvironment(env) });
+    } catch {
+      // 落空 → 下方 403
+    }
+  }
+  if (event === null) return err(403, "SIGNATURE_INVALID");
 
   const { apply, known } = normalizeWaffoEvent(event as Parameters<typeof normalizeWaffoEvent>[0]);
   if (!known) return err(400, "VALIDATION_FAILED");

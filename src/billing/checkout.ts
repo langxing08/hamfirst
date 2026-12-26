@@ -3,11 +3,20 @@
  *  - 有 PayPal 凭据 → POST /v1/billing/subscriptions 创建订阅，返回 approval link（checkout_url 形状不变，前端零改）
  *  - 缺凭据且 ENV_NAME=dev → mock 收银台（同 Worker 页面），确认即走真实 applyBillingEvent(ACTIVATED)
  *  - 缺凭据且 staging/prod → 501 NOT_READY（上线前置=R11 凭据+plan_id 回填）
+ *  - test 模式（waffo-test-wiring）：PAYMENT_TEST_* secrets 绑定 → provider=waffo 走 Waffo 沙箱收银台
+ *    （test 密钥 + test SKU，回跳恒 https://hamfirst.com/account/），响应带 test_mode:true 供前端横幅；
+ *    PayPal 与 live Waffo 路径零改动
  */
 
 import { Env, err, json, randomToken } from "../common";
 import { applyBillingEvent, BillingEvent, createPayPalSubscription, hasPayPalCreds, PayPalError } from "./paypal";
-import { createWaffoCheckout, hasWaffoCreds } from "./waffo-pancake";
+import {
+  WAFFO_SUCCESS_ORIGIN_PROD,
+  createWaffoCheckout,
+  createWaffoTestCheckout,
+  hasWaffoCreds,
+  hasWaffoTestCreds,
+} from "./waffo-pancake";
 import { billingProviderReady } from "./ready";
 import { WaffoPancakeError } from "@waffo/pancake-ts";
 import {
@@ -75,7 +84,24 @@ export async function handleCheckout(request: Request, env: Env, userId: number)
   if (!billingProviderReady(env, provider)) return err(501, "NOT_READY");
 
   if (provider === "waffo") {
-    // ---- Waffo Pancake（R15.1）：登录用户 authenticated checkout，返回 checkoutUrl 由前端跳转 ----
+    // ---- test 模式（PAYMENT_TEST_* 绑定，waffo-test-wiring）：test 密钥 + test SKU → Waffo 沙箱收银台 ----
+    // 真实 test session（非 mock），回跳恒正式域（WAFFO_SUCCESS_ORIGIN_PROD，禁 preview/workers.dev）；
+    // test_mode 标识供前端横幅；billingProviderReady 已按 test 模式放行（live 判据不适用）。
+    if (hasWaffoTestCreds(env)) {
+      const u = await env.DB.prepare("SELECT email FROM users WHERE id = ?")
+        .bind(userId).first<{ email: string | null }>();
+      try {
+        const { checkoutUrl, sessionId } = await createWaffoTestCheckout(env, {
+          tier, cycle, userId, email: u?.email ?? null,
+          successUrl: `${WAFFO_SUCCESS_ORIGIN_PROD}/account/`,
+        });
+        return json(200, { checkout_url: checkoutUrl, mock: false, session_id: sessionId, test_mode: true, environment: "test" });
+      } catch (e) {
+        if (e instanceof WaffoPancakeError && e.status === 501) return err(501, "NOT_READY");
+        return err(502, "INTERNAL"); // 私钥无效/上游失败：凭据已配但不通=502，本地不猜状态
+      }
+    }
+    // ---- Waffo Pancake（R15.1）live：登录用户 authenticated checkout，返回 checkoutUrl 由前端跳转（原路径零改动）----
     if (hasWaffoCreds(env)) {
       const origin = new URL(request.url).origin;
       const u = await env.DB.prepare("SELECT email FROM users WHERE id = ?")
