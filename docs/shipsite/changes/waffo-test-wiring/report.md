@@ -78,3 +78,22 @@ wrangler secret list --env production | grep PAYMENT_TEST
 | PAYMENT_TEST_* 实际绑定生产 Worker、test webhook 实际注册、/api/pay/status keysBound:true、四档 checkout 真 302 沙箱 | ⏳ 仓外平台操作：运维按 §3/§4 执行 + 第②步后端 Task 部署后由运行时实测留证，本报告不代填 |
 
 live 侧接线随后同线继续（本文件 live 相关段暂不回填，防误导）。
+
+## 7. test 侧实跑回执（scripts/waffo-setup.mjs test-* 子命令自动追加，勿手改）
+
+> 本节由 `scripts/waffo-setup.mjs` 的 `test-store` / `test-products` / `test-webhook` / `test-secrets` 子命令在实跑时逐次追加
+> （每次一个 ISO 时间戳小节：商品前后 ID 对照表 / webhook 登记证据 / PAYMENT_TEST_* 指纹+前缀绑定证据；
+> 全部走 Waffo 当前 API + wrangler secret put，零旧版 payments/live-setup 调用）。
+> 截至本报告版本**尚未实跑**，故尚无回执小节——实跑需工作区 Waffo test 密钥与 wrangler 鉴权
+> （CLOUDFLARE_API_TOKEN [+ CLOUDFLARE_ACCOUNT_ID]），按站长置顶顺序执行：
+>
+> ```
+> node scripts/waffo-setup.mjs test-store
+> node scripts/waffo-setup.mjs test-products
+> node scripts/waffo-setup.mjs test-webhook
+> node scripts/waffo-setup.mjs test-secrets        # 无 wrangler 鉴权时加 --print-only 只输出命令
+> ```
+>
+> 每次实跑同时把 test 侧补丁与两环境商品对照（comparison；live 列=现状，未接线为 null）增量写入仓库根 `waffo-products.json`。
+> live/生产侧现状如实：本节追加前后 live 段零改动（test-* 子命令只读 TEST_CREDS，绝不触 live 密钥/资源）。
+> 沙箱入口说明见 §5（staging workers.dev 现成入口；production test 模式入口待 PAYMENT_TEST_* 绑定 + 后端 test 模式 Task 部署后生效）。
