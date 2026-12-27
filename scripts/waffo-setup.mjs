@@ -29,6 +29,16 @@
  *      docs/shipsite/changes/waffo-pay-wiring/products.md（两环境商品对照表 Markdown）。
  *      绑定证据=注入记录（指纹）+ best-effort 回读 https://hamfirst.com/api/pay/status（keysBound + 四 product_id）
  *
+ * test 模式子命令（waffo-test-wiring；只动 test 侧，live/生产现状零改动；全部走 Waffo 当前 API + wrangler secret put，
+ * 绝不调用已作废的平台旧版 payments/live-setup 开通接口）：
+ *   node scripts/waffo-setup.mjs test-store                # 查/建 HamFirst test 店（幂等：留档 id/店名命中复用，平台确认无店才建）
+ *   node scripts/waffo-setup.mjs test-products             # test 环境幂等收敛恰好 4 个激活 SKU + 删多余（前后 ID 对照落盘回执）
+ *   node scripts/waffo-setup.mjs test-webhook              # 登记 test webhook → https://hamfirst.com/api/webhooks/waffo（testMode=true）
+ *   node scripts/waffo-setup.mjs test-secrets              # PAYMENT_TEST_MERCHANT_ID/PRIVATE_KEY → 生产 Worker hamfirst（绑定+指纹/前缀证据）
+ *   node scripts/waffo-setup.mjs test-secrets --print-only # 仅输出 wrangler 命令不执行绑定（无 CF 鉴权时；绑定后重跑回填证据）
+ *   回执：docs/shipsite/changes/waffo-test-wiring/report.md 逐次追加实跑证据（前后 ID 对照表 / webhook 登记 / PAYMENT_TEST_* 指纹）；
+ *   waffo-products.json 增量合入 test 补丁 + 两环境商品对照（comparison），live 段原样保留=现状如实。
+ *
  * 分步用法：
  *   node scripts/waffo-setup.mjs                          # 全量生产接线
  *   node scripts/waffo-setup.mjs --skip-secrets           # 跳过 wrangler 注入（只跑 SKU/publish/webhook/证据）
@@ -57,6 +67,10 @@ const PRODUCTS_MD_DIR = "docs/shipsite/changes/waffo-pay-wiring";
 const PRODUCTS_MD = `${PRODUCTS_MD_DIR}/products.md`;
 const PRODUCTS_JSON = `${PRODUCTS_MD_DIR}/products.json`;
 const EVIDENCE_JSON = `${PRODUCTS_MD_DIR}/evidence.json`;
+/** test 侧回执（waffo-test-wiring）：test-* 子命令把实跑证据逐次追加写入该报告 */
+const TEST_REPORT_MD = "docs/shipsite/changes/waffo-test-wiring/report.md";
+/** 回跳/成功跳转恒正式域（test 模式同口径；禁 preview/workers.dev） */
+const PROD_ORIGIN = "https://hamfirst.com";
 
 /** 生产接线终值（Change 口径）：webhook 与收银台回跳一律正式域，禁 preview/workers.dev */
 const PROD_WEBHOOK_URL = "https://hamfirst.com/api/webhooks/waffo";
@@ -718,9 +732,364 @@ async function ensureWebhook(envName, creds, storeId, url, testMode) {
   return { id: webhook.id, reused: false };
 }
 
+/** ---------- test 模式子命令（waffo-test-wiring；只动 test 侧，live/生产零改动）----------
+ *  全部走 Waffo 当前 API（@waffo/pancake-ts）+ wrangler secret put；绝不调用已作废的平台旧版
+ *  payments/live-setup 开通接口。回执逐次追加 docs/shipsite/changes/waffo-test-wiring/report.md；
+ *  waffo-products.json 只增量合入 test 侧补丁（live 段原样保留=现状如实，零改动）。 */
+
+/** 按店名查 test 店：命中={id,name} / 确认无同名店=null / 列举接口面不可用=undefined */
+async function storeListByName(client, name) {
+  const ns = client.stores;
+  try {
+    if (ns && typeof ns.list === "function") {
+      const r = await ns.list({});
+      const arr = r?.stores ?? r?.nodes ?? r?.items ?? (Array.isArray(r) ? r : (Array.isArray(r?.data) ? r.data : []));
+      const hit = (arr ?? []).find((s) => s?.id && s?.name === name);
+      return hit ? { id: hit.id, name: hit.name } : null;
+    }
+  } catch {
+    // 列举失败 → undefined（调用方按既有口径兜底）
+  }
+  return undefined;
+}
+
+/** test 店查/建（幂等）：留档 id 命中复用 → id 平台确认不存在按店名兜底复用 → 平台确认无店才新建；
+ *  查询接口面全部不可用 → 信任留档 id 不建店（老板指定勿重复建店）。 */
+async function ensureTestStore(client, preferred) {
+  if (preferred) {
+    const found = await storeGet(client, preferred);
+    if (found) return { storeId: found.id, action: `reuse ${found.id}${found.name ? ` (${found.name})` : ""}（留档 id 查询命中）` };
+    if (found === null) {
+      const byName = await storeListByName(client, STORE_NAME);
+      if (byName) return { storeId: byName.id, action: `reuse ${byName.id} (${byName.name})（留档 id 平台确认不存在，按店名 "${STORE_NAME}" 命中）` };
+      const created = await storeCreate(client);
+      return { storeId: created.id, action: `create ${created.id}（留档 id 确认不存在${byName === null ? "且平台无同名店" : "、同名列举接口面不可用"} → 新建）` };
+    }
+    const byName = await storeListByName(client, STORE_NAME);
+    if (byName) return { storeId: byName.id, action: `reuse ${byName.id} (${byName.name})（id 查询接口面不可用，按店名命中）` };
+    return { storeId: preferred, action: `trust ${preferred}（查询接口面不可用 → 信任留档 id，不建店）` };
+  }
+  const byName = await storeListByName(client, STORE_NAME);
+  if (byName) return { storeId: byName.id, action: `reuse ${byName.id} (${byName.name})（按店名 "${STORE_NAME}" 命中）` };
+  const created = await storeCreate(client);
+  return { storeId: created.id, action: `create ${created.id}（无留档 id${byName === null ? "且平台无同名店" : "、列举接口面不可用"} → 新建）` };
+}
+
+/** 回执追加：report.md 末尾追加带时间戳小节（§7 容器已由仓内占位/首次运行自动创建；按次留痕，不重写既有结论） */
+function appendTestReport(title, body) {
+  const now = new Date().toISOString();
+  const sectionHeader = "## 7. test 侧实跑回执（scripts/waffo-setup.mjs test-* 子命令自动追加，勿手改）";
+  let raw = existsSync(TEST_REPORT_MD) ? readFileSync(TEST_REPORT_MD, "utf8") : "";
+  if (!raw.includes(sectionHeader)) {
+    raw = raw ? `${raw.replace(/\s+$/, "")}\n\n${sectionHeader}\n` : `${sectionHeader}\n`;
+  } else {
+    raw = raw.replace(/\s+$/, "");
+  }
+  raw += `\n\n### ${now} — ${title}\n\n${body.trim()}\n`;
+  writeFileSync(TEST_REPORT_MD, raw);
+  console.log(`report appended: ${TEST_REPORT_MD} (${title})`);
+}
+
+/** waffo-products.json 增量更新：只合入 test 侧补丁并重算两环境商品对照；live 段原样保留（现状如实，零改动） */
+function updateTestArchive(patch) {
+  const now = new Date().toISOString();
+  const archive = loadArchive();
+  const prevTest = archive.environments?.test ?? {};
+  const prevLive = archive.environments?.live ?? {};
+  const test = {
+    ...prevTest,
+    store_name: prevTest.store_name ?? STORE_NAME,
+    key_set: "PAYMENT_TEST_*",
+    environment: "test",
+    webhook_url: PROD_WEBHOOK_URL,
+    success_origin: PROD_ORIGIN,
+    ...patch,
+  };
+  const products = test.products ?? {};
+  writeFileSync(ARCHIVE, JSON.stringify({
+    shipsite_project_id: SHIPSITE_PROJECT_ID,
+    generator: `scripts/waffo-setup.mjs test-* 子命令增量更新（${now}）`,
+    comparison: SKU_SPECS.map((spec) => ({
+      tier_id: spec.tierId,
+      name: spec.name,
+      price_usd: Number(spec.amount),
+      billing_cycle: spec.cycle,
+      test_product_id: products[spec.tierId] ?? null,
+      live_product_id: prevLive.products?.[spec.tierId] ?? null, // live 现状如实：未接线=null
+    })),
+    environments: {
+      test,
+      live: {
+        ...prevLive,
+        products: prevLive.products ?? {},
+        note: "live/生产侧现状如实保留：test-* 子命令零改动 live（live 接线随后同线继续）",
+      },
+    },
+    created_at: archive.created_at ?? now,
+    updated_at: now,
+  }, null, 2) + "\n");
+  console.log(`archive updated: ${ARCHIVE} (test patch: ${Object.keys(patch).join(", ") || "none"}; live untouched)`);
+}
+
+/** test-secrets 绑定命令输出（wrangler.toml [env.production] name=hamfirst；值交互输入，不回显不入仓） */
+function secretPutCommands() {
+  return [
+    "wrangler secret put PAYMENT_TEST_MERCHANT_ID --env production   # 值 = Waffo test 商户号（工作区 WAFFO_TEST_MERCHANT_ID）",
+    "wrangler secret put PAYMENT_TEST_PRIVATE_KEY --env production   # 值 = Waffo test 私钥（工作区 WAFFO_TEST_PRIVATE_KEY，PEM/base64）",
+  ];
+}
+
+/** best-effort 复核：wrangler secret list --env <env> → secret 名数组；不可用=null */
+function wranglerSecretNames(workerEnv) {
+  const r = spawnSync(wranglerBin(), ["secret", "list", "--env", workerEnv], { encoding: "utf8" });
+  if (r.error || r.status !== 0) return null;
+  const out = String(r.stdout ?? "");
+  const start = out.indexOf("[");
+  const end = out.lastIndexOf("]");
+  if (start === -1 || end <= start) return null;
+  try {
+    const arr = JSON.parse(out.slice(start, end + 1));
+    return Array.isArray(arr) ? arr.map((x) => x?.name).filter(Boolean) : null;
+  } catch {
+    return null;
+  }
+}
+
+const prefix6 = (v) => `${String(v).trim().slice(0, 6)}…`; // 前 6 字符证据（完整私钥零落盘零回显）
+
+/** ① test-store：查/建 HamFirst test 店（幂等），store_id 落 waffo-products.json + 回执 */
+async function cmdTestStore() {
+  needCreds("test credentials: WAFFO_TEST_MERCHANT_ID / WAFFO_TEST_PRIVATE_KEY（兼容旧名 WAFFO_MERCHANT_ID / WAFFO_PRIVATE_KEY）", TEST_CREDS);
+  const archive = loadArchive();
+  const preferred = pickEnv("WAFFO_TEST_STORE_ID") ?? process.env.WAFFO_STORE_ID ?? archive.environments?.test?.store_id ?? null;
+  const client = makeClient(TEST_CREDS);
+  const { storeId, action } = await ensureTestStore(client, preferred);
+  updateTestArchive({ store_id: storeId });
+  appendTestReport("test-store — 查/建 HamFirst test 店（幂等）", [
+    "**test-store** — 查/建 HamFirst test 店（幂等：已存在复用，平台确认无店才建；全部走 Waffo 当前 API，零旧版 payments/live-setup 调用）。",
+    "",
+    `- 动作：${action}`,
+    `- store_id：\`${storeId}\`（${STORE_NAME}）`,
+    "- 凭据：工作区 Waffo test 密钥（client 不传 environment → 网关按 API Key 自判 test 环境）",
+    "- live/生产侧：零改动",
+  ].join("\n"));
+  console.log(`[test-store] ready: ${storeId}`);
+}
+
+/** ② test-products：test 环境幂等收敛恰好 4 个激活订阅 SKU（复用 setupEnvironment 全套查/建/补 metadata/删多余/publish/复核） */
+async function cmdTestProducts() {
+  needCreds("test credentials: WAFFO_TEST_MERCHANT_ID / WAFFO_TEST_PRIVATE_KEY（兼容旧名 WAFFO_MERCHANT_ID / WAFFO_PRIVATE_KEY）", TEST_CREDS);
+  const archive = loadArchive();
+  const preferredStore = pickEnv("WAFFO_TEST_STORE_ID") ?? process.env.WAFFO_STORE_ID ?? archive.environments?.test?.store_id ?? null;
+  const client = makeClient(TEST_CREDS);
+  const ensured = await ensureTestStore(client, preferredStore);
+  console.log(`[test-products] store: ${ensured.action}`);
+  let test;
+  try {
+    test = await setupEnvironment("test", TEST_CREDS, ensured.storeId, archive.environments?.test?.products, archive.environments?.test?.group_id ?? null);
+  } catch (e) {
+    appendTestReport("test-products — 失败留档", `**test-products** 执行失败：\`${String(e?.message ?? e).slice(0, 400)}\`（收敛未完成；幂等重跑 \`node scripts/waffo-setup.mjs test-products\` 续收敛）`);
+    throw e;
+  }
+  const now = new Date().toISOString();
+  updateTestArchive({
+    store_id: test.storeId,
+    products: test.products,
+    group_id: test.groupId,
+    skus: SKU_SPECS.map((spec) => ({
+      tier_id: spec.tierId,
+      name: spec.name,
+      product_id: test.products[spec.tierId],
+      price_usd: Number(spec.amount),
+      currency: "USD",
+      type: "subscription",
+      billing_cycle: spec.cycle,
+      active: true,
+      metadata: { shipsite_project_id: SHIPSITE_PROJECT_ID, shipsite_tier_id: spec.tierId },
+    })),
+    cleanup: {
+      before_ids: test.beforeIds,
+      deleted_ids: test.deletedIds,
+      ...(test.recreated.length ? { recreated: test.recreated } : {}),
+      after_ids: test.afterIds,
+      note: `scripts/waffo-setup.mjs test-products 实跑留档（${now}）；after_status=${JSON.stringify(test.afterStatus)}`,
+    },
+  });
+
+  const lines = [
+    `**test-products** — test 环境收敛为恰好 4 个激活订阅 SKU（幂等；USD 订阅，metadata 携带 \`shipsite_project_id=${SHIPSITE_PROJECT_ID}\` + \`shipsite_tier_id\`）。`,
+    "",
+    `- 店铺：\`${test.storeId}\`（${STORE_NAME}）—— ${ensured.action}`,
+    `- 清理前（${test.beforeIds.length} 个）：${test.beforeIds.map((i) => `\`${i}\``).join("、") || "（空）"}`,
+    "",
+    "| shipsite_tier_id | 商品名 | 价格（USD 订阅） | 清理前 product_id | 清理后 product_id | 平台状态 |",
+    "| --- | --- | --- | --- | --- | --- |",
+  ];
+  for (const spec of SKU_SPECS) {
+    const rec = test.recreated.find((r) => r.tierId === spec.tierId);
+    const beforeCell = rec
+      ? `${rec.from}（缺 shipsite metadata 原位补写不可 → 重建）`
+      : test.beforeIds.includes(test.products[spec.tierId]) ? test.products[spec.tierId] : "（新建，清理前无匹配）";
+    const st = test.afterStatus[test.products[spec.tierId]] ?? null;
+    lines.push(`| \`${spec.tierId}\` | ${spec.name} | ${spec.amount}/${spec.cycle === "monthly" ? "月" : "年"} | \`${beforeCell}\` | \`${test.products[spec.tierId]}\` | ${st ?? "published"} |`);
+  }
+  lines.push(
+    "",
+    `- 删除多余（${test.deletedIds.length} 个）：${test.deletedIds.map((i) => `\`${i}\``).join("、") || "（无多余商品）"}`,
+    `- 清理后（${test.afterIds.length} 个，恰好 4）：${test.afterIds.map((i) => `\`${i}\``).join("、")}`,
+    "- 激活：逐个 publish-product（client 不带 X-Environment 头，网关按 test API Key 自判环境）",
+    test.groupId
+      ? `- 产品组：\`${test.groupId}\`（${GROUP_NAME}，selfServicePlanChange=true）`
+      : `- 产品组：维护告警（不阻断 SKU 验收）${test.groupWarning ? `：${test.groupWarning}` : ""}`,
+    "- live/生产侧：本子命令零改动（live 商品以 waffo-products.json environments.live 如实记录，当前未接线=空）",
+  );
+  appendTestReport("test-products — test 环境 4 SKU 收敛（前后 ID 对照表）", lines.join("\n"));
+  console.log(`[test-products] done: exactly ${SKU_SPECS.length} active SKUs`);
+}
+
+/** ③ test-webhook：test 密钥侧登记 webhook → https://hamfirst.com/api/webhooks/waffo（testMode=true；同 URL+同 testMode 已存在则复用） */
+async function cmdTestWebhook() {
+  needCreds("test credentials: WAFFO_TEST_MERCHANT_ID / WAFFO_TEST_PRIVATE_KEY（兼容旧名 WAFFO_MERCHANT_ID / WAFFO_PRIVATE_KEY）", TEST_CREDS);
+  const archive = loadArchive();
+  const storeId = pickEnv("WAFFO_TEST_STORE_ID") ?? process.env.WAFFO_STORE_ID ?? archive.environments?.test?.store_id ?? null;
+  if (!storeId) {
+    console.error("missing test store id：先跑 `node scripts/waffo-setup.mjs test-store` 或提供 WAFFO_TEST_STORE_ID / WAFFO_STORE_ID");
+    process.exit(1);
+  }
+  const wh = await ensureWebhook("test", TEST_CREDS, storeId, PROD_WEBHOOK_URL, true);
+  updateTestArchive({
+    webhook: {
+      url: PROD_WEBHOOK_URL,
+      id: wh.id,
+      reused: wh.reused,
+      testMode: true,
+      key_set: "PAYMENT_TEST_*",
+      store_id: storeId,
+      events: WEBHOOK_EVENTS.length,
+      registered_at: new Date().toISOString(),
+    },
+  });
+  appendTestReport("test-webhook — test webhook 登记（testMode=true）", [
+    "**test-webhook** — test 密钥侧 webhook 登记（幂等：同 URL + 同 testMode 已存在则复用，不重复建）。",
+    "",
+    `- url：\`${PROD_WEBHOOK_URL}\`（= \`src/billing/waffo-pancake.ts\` \`WAFFO_WEBHOOK_URL\` 常量）`,
+    `- webhook id：\`${wh.id}\`（${wh.reused ? "复用既有登记" : "新建登记"}）`,
+    "- testMode：`true`（test 密钥侧；沙箱事件，Worker 按 PAYMENT_TEST_* 验签序接收）",
+    `- events：${WEBHOOK_EVENTS.length} 个（subscription.* / refund.* / order.completed 全集）`,
+    `- 店铺：\`${storeId}\``,
+    `- 回跳口径：success/return 恒 \`${PROD_ORIGIN}\`（代码常量钉死），禁 preview/workers.dev`,
+  ].join("\n"));
+  console.log(`[test-webhook] ready: id=${wh.id} url=${PROD_WEBHOOK_URL} testMode=true`);
+}
+
+/** ④ test-secrets：PAYMENT_TEST_MERCHANT_ID / PAYMENT_TEST_PRIVATE_KEY → 生产 Worker hamfirst（--env production）。
+ *  默认执行绑定（wrangler secret put，值走 stdin 不回显不入 argv 不入仓）；--print-only / --skip-secrets 仅输出命令。
+ *  证据 = 逐条 sha256 前 16 位指纹 + 前 6 字符前缀（完整私钥零落盘），附 wrangler secret list 复核与
+ *  /api/pay/status best-effort 回读（test 模式代码消费归后端 Task，未部署前 keysBound 可仍为 false——如实记录）。 */
+async function cmdTestSecrets({ printOnly }) {
+  needCreds("test credentials: WAFFO_TEST_MERCHANT_ID / WAFFO_TEST_PRIVATE_KEY（兼容旧名 WAFFO_MERCHANT_ID / WAFFO_PRIVATE_KEY）", TEST_CREDS);
+  const entries = [
+    { name: "PAYMENT_TEST_MERCHANT_ID", value: TEST_CREDS.merchantId },
+    { name: "PAYMENT_TEST_PRIVATE_KEY", value: TEST_CREDS.privateKey },
+  ];
+  console.log("== test-secrets：PAYMENT_TEST_* → 生产 Worker hamfirst（wrangler.toml [env.production] name=hamfirst）==");
+  console.log("绑定命令（wrangler secret put 重复注入=幂等覆盖；值交互输入，绝不入仓/入 argv/入日志）：");
+  for (const c of secretPutCommands()) console.log(`  ${c}`);
+
+  const putRecords = [];
+  const failures = [];
+  if (printOnly) {
+    console.warn("[test-secrets] --print-only / --skip-secrets / WAFFO_SKIP_SECRETS=1：仅输出命令不执行绑定；绑定后重跑本子命令（不带 skip）回填指纹证据");
+  } else {
+    for (const e of entries) {
+      try {
+        wranglerSecretPut(PROD_WORKER_ENV, e.name, e.value);
+        putRecords.push({
+          secret: e.name,
+          worker_env: PROD_WORKER_ENV,
+          worker_name: "hamfirst",
+          fingerprint: fingerprint(e.value),
+          prefix: prefix6(e.value),
+          value: undefined, // 密钥零落值：只留指纹/前缀
+        });
+        console.log(`[test-secrets] put ${e.name} --env production ${fingerprint(e.value)} prefix=${prefix6(e.value)}`);
+      } catch (cause) {
+        failures.push({ secret: e.name, error: String(cause?.message ?? cause).slice(0, 300) });
+        console.error(`[test-secrets] put ${e.name} 失败：${String(cause?.message ?? cause)}`);
+      }
+    }
+  }
+
+  // 复核①：wrangler secret list（best-effort；鉴权缺失/网络抖动=null，以注入记录为准）
+  let verified = null;
+  if (!printOnly && !failures.length) {
+    const names = wranglerSecretNames(PROD_WORKER_ENV);
+    verified = names ? entries.filter((e) => names.includes(e.name)).map((e) => e.name) : null;
+  }
+  // 复核②：/api/pay/status 回读（best-effort）
+  const payStatus = !printOnly && !failures.length ? await fetchPayStatusEvidence() : null;
+
+  updateTestArchive({
+    secrets: {
+      target: { worker_name: "hamfirst", worker_env: PROD_WORKER_ENV },
+      key_set: "PAYMENT_TEST_*",
+      print_only: printOnly,
+      bound: !printOnly && !failures.length && (verified ? verified.length === entries.length : putRecords.length === entries.length),
+      records: putRecords,
+      failures,
+      verified_names: verified,
+      pay_status_readback: payStatus,
+      executed_at: new Date().toISOString(),
+    },
+  });
+
+  const lines = [
+    "**test-secrets** — PAYMENT_TEST_* 绑定生产 Worker `hamfirst`（`wrangler secret put --env production`；值走 stdin，不回显不入仓）。",
+    "",
+    "```bash",
+    ...secretPutCommands(),
+    "```",
+    "",
+  ];
+  if (putRecords.length) {
+    lines.push("绑定证据（sha256 前 16 位指纹 + 前 6 字符前缀；完整私钥零落盘零回显）：", "");
+    lines.push("| secret | 指纹 | 前缀 |", "| --- | --- | --- |");
+    for (const r of putRecords) lines.push(`| \`${r.secret}\` | \`${r.fingerprint}\` | \`${r.prefix}\` |`);
+    lines.push("");
+  }
+  if (verified) lines.push(`- wrangler secret list 复核：production secrets 已含 ${verified.join("、")}`);
+  else if (!printOnly && !failures.length) lines.push("- wrangler secret list 复核不可用（鉴权/网络），以注入记录（指纹）为准");
+  if (failures.length) {
+    lines.push("", "**绑定失败**（重跑 `node scripts/waffo-setup.mjs test-secrets` 幂等重试，或按上方命令手工执行）：", "");
+    for (const f of failures) lines.push(`- \`${f.secret}\`：${f.error}`);
+  }
+  if (printOnly) lines.push("- 本次仅输出命令未执行绑定（--print-only / skip）；绑定后重跑本子命令回填指纹证据");
+  if (payStatus) {
+    lines.push("", payStatus.error
+      ? `- /api/pay/status 回读失败（best-effort）：${payStatus.error}`
+      : `- /api/pay/status 回读（best-effort）：http=${payStatus.http_status} keysBound=${payStatus.keysBound} product_ids=${JSON.stringify(payStatus.product_ids ?? null)}（test 模式代码消费归后端 Task，未部署前 keysBound 可仍为 false——如实记录，不作绑定判据）`);
+  }
+  lines.push("", "- live/生产密钥（WAFFO_MERCHANT_ID / WAFFO_PRIVATE_KEY）与 live 路径零改动");
+  appendTestReport("test-secrets — PAYMENT_TEST_* → hamfirst（指纹/前缀证据）", lines.join("\n"));
+
+  if (failures.length) process.exit(1);
+  console.log("[test-secrets] done");
+}
+
 async function main() {
   const flags = process.argv.slice(2);
   const skipSecrets = flags.includes("--skip-secrets") || process.env.WAFFO_SKIP_SECRETS === "1";
+
+  // ---- test 模式子命令（waffo-test-wiring；只动 test 侧，live/生产零改动）----
+  const sub = flags.find((a) => !a.startsWith("--"));
+  if (sub === "test-store") return cmdTestStore();
+  if (sub === "test-products") return cmdTestProducts();
+  if (sub === "test-webhook") return cmdTestWebhook();
+  if (sub === "test-secrets") return cmdTestSecrets({ printOnly: flags.includes("--print-only") || skipSecrets });
+  if (sub) {
+    console.error(`unknown subcommand: ${sub}（支持 test-store / test-products / test-webhook / test-secrets；无子命令=全量生产接线）`);
+    process.exit(1);
+  }
 
   // ---- 旧口径保留：仅注册 staging 沙箱 webhook（testMode=true）----
   if (flags.includes("--register-webhook")) {
