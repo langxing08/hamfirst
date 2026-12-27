@@ -19,6 +19,17 @@ function Matched() {
   return useRoutes(routes)
 }
 
+/**
+ * strat-2026-12-27-712914b0：technician 练习页「ham radio license practice test」词簇内链区块。
+ * 仅 /practice-exam/technician/ 注入（general/extra 不动）；三个目标页均为已上线内容页
+ * （src/routes.tsx：/study/ham-radio-license-test/、/study/how-to-get-a-ham-radio-license/、
+ * /study/technician-vs-general-license/）。样式沿用页内既有 exam-guide-line，
+ * 插入点=章节网格 #chapters 之前，不遮蔽既有正文与 CTA。
+ */
+const TECHNICIAN_CLUSTER_LINKS =
+  '<p class="exam-guide-line">New to licensing? Read <a href="/study/ham-radio-license-test/">how the ham radio license practice test works</a> and <a href="/study/how-to-get-a-ham-radio-license/">how to get a ham radio license</a> from scratch.</p>' +
+  '<p class="exam-guide-line">Comparing levels? The <a href="/study/technician-vs-general-license/">technician vs. General practice test comparison</a> covers both exams.</p>'
+
 export function renderRoute(path: string): { html: string; seo: ResolvedSeo } {
   const matched = matchRoutes(routes, path)
   const last = matched?.[matched.length - 1]
@@ -38,11 +49,22 @@ export function renderRoute(path: string): { html: string; seo: ResolvedSeo } {
   if (!SEO_ROUTES[routeKey]) throw new Error(`[prerender] no SEO meta for ${path} (routeKey ${routeKey})`)
 
   const seo = resolveSeo(routeKey, overrides)
-  const html = renderToString(
+  let html = renderToString(
     <StaticRouter location={path}>
       <Matched />
     </StaticRouter>,
   )
   if (html.length < 500) throw new Error(`[prerender] ${path} rendered suspiciously little markup (${html.length})`)
+
+  // strat-2026-12-27-712914b0：technician 页注入 practice-test 词簇内链（插在章节网格前）；
+  // 找不到插入点直接报错，绝不静默产出缺内链的 HTML。
+  if (path === '/practice-exam/technician/') {
+    const injectionPoint = '<div id="chapters"'
+    if (!html.includes(injectionPoint)) {
+      throw new Error('[prerender] technician cluster-link injection point (<div id="chapters">) missing')
+    }
+    html = html.replace(injectionPoint, TECHNICIAN_CLUSTER_LINKS + injectionPoint)
+  }
+
   return { html, seo }
 }
