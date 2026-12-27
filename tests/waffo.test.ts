@@ -9,6 +9,9 @@
  *   - checkout provider=waffo：真模式（SDK 打桩→checkout_url#token）/ 产品 vars 缺 501 / 缺凭据 dev=mock / staging 501
  *   - cancel provider=waffo：远端取消成功→本地落 canceled（R19.2：已付当期内保留权益，到期由 entitlements 兜底降档）；远端失败 502 本地不动
  *   - applyBillingEvent provider 列写入 + 幂等
+ *   - pay test 模式（waffo-test-wiring）：status keysBound/test_mode/四档 test SKU product_id（4.9/49/9.9/99）；
+ *     checkout 302 沙箱收银台（successUrl 恒 https://hamfirst.com，X-Payment-Mode: test，禁 preview.dev）；
+ *     无效 plan 400 非 302；PAYMENT_TEST_* 未绑=keysBound:false、live 口径不变
  * 纪律：不触真实 Waffo——globalThis.fetch 打桩；D1 为内存 Fake，SQL 逐句分派。
  */
 import { test, before, beforeEach, afterEach } from "node:test";
@@ -18,7 +21,10 @@ import {
   normalizeWaffoEvent,
   tierCycleFromProductName,
   waffoProductIdFor,
+  WAFFO_TEST_PRODUCTS,
+  WAFFO_TEST_STORE_ID,
 } from "../src/billing/waffo-pancake";
+import { handlePayCheckout, handlePayStatus } from "../src/api/pay";
 import { applyBillingEvent } from "../src/billing/paypal";
 import { handleCheckout } from "../src/billing/checkout";
 import { billingProviderReady } from "../src/billing/ready";
@@ -806,4 +812,171 @@ test("R17.9 applyBillingEvent(ACTIVATED)：user_id 不在库 → 留痕不动作
   assert.equal(db.webhookIds.has(apply!.id), true, "事件留痕");
   assert.equal(db.subs.size, 0, "订阅行未写");
   assert.equal(db.users.size, 0);
+});
+
+// ---------- 9. pay test 模式（waffo-test-wiring）：status/checkout 走 PAYMENT_TEST_* ----------
+
+const TEST_MERCHANT = "MER_testtesttesttesttestte"; // 形状同 live fake（SDK 校验格式；测试假值，真值不入仓）
+const SANDBOX_CHECKOUT_URL = "https://cashier-sandbox.waffo.ai/c/test123"; // 沙箱收银台打桩返回
+
+interface PayPlanView {
+  tier: string; billing_cycle: string; price: number; currency: string;
+  product_id: string | null; checkout_url: string;
+}
+
+/** 生产 Worker + PAYMENT_TEST_* 两把 test 密钥（绑定即 test 模式，无需 query 参数；值不入仓，测试用合法形状假值） */
+function payTestEnv(db: FakeDB): Env {
+  return makeEnv(db, {
+    ENV_NAME: "production",
+    PAYMENT_TEST_MERCHANT_ID: TEST_MERCHANT,
+    PAYMENT_TEST_PRIVATE_KEY: VALID_PEM,
+  } as Partial<Env>);
+}
+
+function payStatusRequest(): Request {
+  return new Request("https://hamfirst.com/api/pay/status", { method: "GET" });
+}
+
+function payCheckoutRequest(plan: string, email?: string): Request {
+  const q = new URLSearchParams({ plan });
+  if (email) q.set("email", email);
+  return new Request(`https://hamfirst.com/api/pay/checkout?${q.toString()}`, { method: "GET" });
+}
+
+function stubSandboxFetch(): void {
+  stubFetch((url) => {
+    if (url.endsWith("/v1/actions/auth/issue-session-token")) {
+      return { status: 200, body: { data: { token: "jwt-tok", expiresAt: "2026-11-17T01:00:00Z" } } };
+    }
+    if (url.endsWith("/v1/actions/checkout/create-session")) {
+      return { status: 200, body: { data: { sessionId: "cs_test_1", checkoutUrl: SANDBOX_CHECKOUT_URL, expiresAt: "2026-11-18T00:00:00Z" } } };
+    }
+    return { status: 404, body: {} };
+  });
+}
+
+test("pay status test 模式：keysBound:true + test_mode:true + environment=test + 四档 test SKU product_id 非 null、价格 4.9/49/9.9/99", async () => {
+  const r = await handlePayStatus(payStatusRequest(), payTestEnv(new FakeDB()));
+  assert.equal(r.status, 200);
+  const body = await readJson(r);
+  assert.equal(body.ok, true);
+  assert.equal(body.keysBound, true);
+  assert.equal(body.test_mode, true);
+  assert.equal(body.environment, "test");
+  assert.equal(body.success_url, "https://hamfirst.com/api/pay/return");
+  assert.equal(body.webhook_url, "https://hamfirst.com/api/webhooks/waffo");
+  const plans = body.plans as Record<string, PayPlanView>;
+  assert.equal(plans.basic.product_id, WAFFO_TEST_PRODUCTS.basic);
+  assert.equal(plans.basic.tier, "basic");
+  assert.equal(plans.basic.billing_cycle, "monthly");
+  assert.equal(plans.basic.price, 4.9);
+  assert.equal(plans["basic-annual"].product_id, WAFFO_TEST_PRODUCTS["basic-annual"]);
+  assert.equal(plans["basic-annual"].billing_cycle, "yearly");
+  assert.equal(plans["basic-annual"].price, 49);
+  assert.equal(plans.pro.product_id, WAFFO_TEST_PRODUCTS.pro);
+  assert.equal(plans.pro.tier, "pro");
+  assert.equal(plans.pro.billing_cycle, "monthly");
+  assert.equal(plans.pro.price, 9.9);
+  assert.equal(plans["pro-annual"].product_id, WAFFO_TEST_PRODUCTS["pro-annual"]);
+  assert.equal(plans["pro-annual"].billing_cycle, "yearly");
+  assert.equal(plans["pro-annual"].price, 99);
+  for (const key of ["basic", "basic-annual", "pro", "pro-annual"]) {
+    assert.equal(plans[key].currency, "USD");
+    assert.ok(plans[key].product_id, `${key} product_id 非 null`);
+    assert.equal(plans[key].checkout_url, `/api/pay/checkout?plan=${key}`);
+  }
+});
+
+test("pay status：PAYMENT_TEST_* 未绑 → keysBound:false、test_mode:false、四 product_id null（诚实口径，不 mock 不猜）", async () => {
+  const r = await handlePayStatus(payStatusRequest(), makeEnv(new FakeDB(), { ENV_NAME: "production" }));
+  const body = await readJson(r);
+  assert.equal(body.keysBound, false);
+  assert.equal(body.test_mode, false);
+  assert.equal(body.environment, "prod");
+  const plans = body.plans as Record<string, PayPlanView>;
+  for (const key of ["basic", "basic-annual", "pro", "pro-annual"]) {
+    assert.equal(plans[key].product_id, null);
+  }
+});
+
+test("pay status live 口径不变：仅 live 密钥+四产品 vars（无 PAYMENT_TEST_*）→ keysBound:true、test_mode:false、product_id=live vars", async () => {
+  const r = await handlePayStatus(payStatusRequest(), waffoEnv(new FakeDB(), { ENV_NAME: "production" }));
+  const body = await readJson(r);
+  assert.equal(body.keysBound, true);
+  assert.equal(body.test_mode, false);
+  assert.equal(body.environment, "prod");
+  const plans = body.plans as Record<string, PayPlanView>;
+  assert.equal(plans.basic.product_id, PROD_BM);
+  assert.equal(plans["basic-annual"].product_id, PROD_BY);
+  assert.equal(plans.pro.product_id, PROD_PM);
+  assert.equal(plans["pro-annual"].product_id, PROD_PY);
+});
+
+test("pay checkout test 模式：未登录 ?email= 游客 → 302 Waffo 沙箱收银台，successUrl 恒正式域、X-Payment-Mode: test", async () => {
+  const db = new FakeDB();
+  db.users.set(7, { plan: "free", email: "qa-sandbox@example.com" });
+  stubSandboxFetch();
+  const r = await handlePayCheckout(payCheckoutRequest("basic", "qa-sandbox@example.com"), payTestEnv(db));
+  assert.equal(r.status, 302);
+  const loc = r.headers.get("Location") ?? "";
+  assert.ok(loc.startsWith(SANDBOX_CHECKOUT_URL), `Location=${loc}`);
+  assert.equal(loc.includes("preview.dev"), false, "禁 preview.dev");
+  assert.equal(loc.includes("workers.dev"), false, "禁 workers.dev");
+  assert.equal(r.headers.get("X-Payment-Mode"), "test");
+  assert.equal(r.headers.get("Cache-Control"), "no-store");
+  const create = calls.find((c) => c.url.endsWith("/v1/actions/checkout/create-session"));
+  assert.ok(create, "create-session called");
+  const sent = JSON.parse(String(create?.init?.body));
+  assert.equal(sent.storeId, WAFFO_TEST_STORE_ID, "test 店");
+  assert.equal(sent.productId, WAFFO_TEST_PRODUCTS.basic, "test SKU");
+  assert.equal(sent.currency, "USD");
+  assert.equal(sent.successUrl, "https://hamfirst.com/api/pay/return", "回跳恒正式域 /api/pay/return");
+  assert.equal(sent.buyerIdentity, "7");
+  assert.equal(sent.buyerEmail, "qa-sandbox@example.com");
+  assert.equal(sent.metadata.user_id, "7");
+  assert.equal(sent.metadata.tier, "basic");
+  assert.equal(sent.metadata.billing_cycle, "monthly");
+  const issue = calls.find((c) => c.url.endsWith("/v1/actions/auth/issue-session-token"));
+  assert.ok(issue, "issue-session-token called");
+  assert.equal(JSON.parse(String(issue?.init?.body)).buyerIdentity, "7");
+});
+
+test("pay checkout test 模式四档矩阵：basic/basic-annual/pro/pro-annual 全 302 沙箱 + 对应 test SKU + 恒正式域回跳", async () => {
+  const combos: Array<{ plan: string; productId: string }> = [
+    { plan: "basic", productId: WAFFO_TEST_PRODUCTS.basic },
+    { plan: "basic-annual", productId: WAFFO_TEST_PRODUCTS["basic-annual"] },
+    { plan: "pro", productId: WAFFO_TEST_PRODUCTS.pro },
+    { plan: "pro-annual", productId: WAFFO_TEST_PRODUCTS["pro-annual"] },
+  ];
+  for (const { plan, productId } of combos) {
+    const db = new FakeDB();
+    db.users.set(7, { plan: "free", email: "qa-sandbox@example.com" });
+    stubSandboxFetch();
+    const r = await handlePayCheckout(payCheckoutRequest(plan, "qa-sandbox@example.com"), payTestEnv(db));
+    assert.equal(r.status, 302, `plan=${plan}`);
+    assert.ok((r.headers.get("Location") ?? "").startsWith(SANDBOX_CHECKOUT_URL), `plan=${plan} Location`);
+    assert.equal(r.headers.get("X-Payment-Mode"), "test", `plan=${plan}`);
+    const create = calls.find((c) => c.url.endsWith("/v1/actions/checkout/create-session"));
+    const sent = JSON.parse(String(create?.init?.body));
+    assert.equal(sent.productId, productId, `plan=${plan} → test SKU`);
+    assert.equal(sent.successUrl, "https://hamfirst.com/api/pay/return", `plan=${plan} 回跳恒正式域`);
+  }
+});
+
+test("pay checkout test 模式：无效/缺 plan → 400 VALIDATION_FAILED（非 302、零 Waffo 调用、不落生产收银台）", async () => {
+  stubSandboxFetch();
+  const bad = await handlePayCheckout(payCheckoutRequest("premium"), payTestEnv(new FakeDB()));
+  assert.equal(bad.status, 400);
+  assert.equal(await readErrCode(bad), "VALIDATION_FAILED");
+  assert.equal(bad.headers.get("Location"), null);
+  assert.equal(calls.length, 0, "无效 plan 不触 Waffo");
+  const missing = await handlePayCheckout(new Request("https://hamfirst.com/api/pay/checkout", { method: "GET" }), payTestEnv(new FakeDB()));
+  assert.equal(missing.status, 400);
+  assert.equal(await readErrCode(missing), "VALIDATION_FAILED");
+});
+
+test("pay checkout：PAYMENT_TEST_* 未绑且 live 未接 → 501 NOT_READY（诚实，不落生产收银台）", async () => {
+  const r = await handlePayCheckout(payCheckoutRequest("basic"), makeEnv(new FakeDB(), { ENV_NAME: "production" }));
+  assert.equal(r.status, 501);
+  assert.equal(await readErrCode(r), "NOT_READY");
 });
