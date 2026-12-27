@@ -97,3 +97,78 @@ live 侧接线随后同线继续（本文件 live 相关段暂不回填，防误
 > 每次实跑同时把 test 侧补丁与两环境商品对照（comparison；live 列=现状，未接线为 null）增量写入仓库根 `waffo-products.json`。
 > live/生产侧现状如实：本节追加前后 live 段零改动（test-* 子命令只读 TEST_CREDS，绝不触 live 密钥/资源）。
 > 沙箱入口说明见 §5（staging workers.dev 现成入口；production test 模式入口待 PAYMENT_TEST_* 绑定 + 后端 test 模式 Task 部署后生效）。
+
+## 8. 后端 test 模式（Worker 后端 Task 追加）：status/checkout 实测口径与沙箱测试入口
+
+> 本节由 Task「Worker 后端 test 模式：status/checkout 走 PAYMENT_TEST_* 沙箱」追加，固化 `/api/pay/status`、
+> `/api/pay/checkout` 在 test 模式下的**输出格式**与**沙箱测试入口**，供 ZCode 直接开跑 T0-T5 全量沙箱测试矩阵。
+> 仓内单测 `tests/waffo.test.ts` §9 固化下述全部断言（`npx tsx --test tests/waffo.test.ts`，repository CI 执行）；
+> 线上实测留证以 PAYMENT_TEST_* 绑定 + 本改动部署后的运行时核验为准，本节不代填线上结果。
+
+### 8.1 test 模式判定（与现有 pay/status 协议一致，无需额外参数）
+
+- 判定唯一真源：`src/billing/waffo-pancake.ts` 的 `hasWaffoTestCreds(env)` —— 生产 Worker `hamfirst` 绑定
+  `PAYMENT_TEST_MERCHANT_ID` + `PAYMENT_TEST_PRIVATE_KEY`（§3 清单，值不入仓）即 test 模式生效。
+  **不需要 query 参数、不依赖预览域 origin**：`/api/pay/status` 响应的 `test_mode` 字段即协议内测试模式标识
+  （前端测试横幅以此为准），checkout 302 响应头 `X-Payment-Mode: test` 为复核证据。
+- 未绑定时如实降级：`keysBound:false`、`test_mode:false`、四 `product_id:null`（不 mock 不猜）；此时全部 pay
+  路由与已上线版本逐字一致（live 判定域 = `WAFFO_MERCHANT_ID/WAFFO_PRIVATE_KEY` + 四 `WAFFO_PROD_*` vars）。
+
+### 8.2 GET /api/pay/status 测试模式输出格式（公开只读，Cache-Control: no-store）
+
+```json
+{
+  "ok": true,
+  "keysBound": true,
+  "environment": "test",
+  "test_mode": true,
+  "success_url": "https://hamfirst.com/api/pay/return",
+  "webhook_url": "https://hamfirst.com/api/webhooks/waffo",
+  "plans": {
+    "basic":        { "tier": "basic", "billing_cycle": "monthly", "price": 4.9, "currency": "USD", "product_id": "PROD_474jQIO7bnpJZVmRRXUsBM", "checkout_url": "/api/pay/checkout?plan=basic" },
+    "basic-annual": { "tier": "basic", "billing_cycle": "yearly",  "price": 49,  "currency": "USD", "product_id": "PROD_1v6V8boz4R7zfyChqpIpSt", "checkout_url": "/api/pay/checkout?plan=basic-annual" },
+    "pro":          { "tier": "pro",   "billing_cycle": "monthly", "price": 9.9, "currency": "USD", "product_id": "PROD_2jR7Q9CQoe8qEpsRcVYHxx", "checkout_url": "/api/pay/checkout?plan=pro" },
+    "pro-annual":   { "tier": "pro",   "billing_cycle": "yearly",  "price": 99,  "currency": "USD", "product_id": "PROD_7luD977OpJ0WhH6GaXOS3L", "checkout_url": "/api/pay/checkout?plan=pro-annual" }
+  }
+}
+```
+
+- `product_id`：`src/billing/waffo-pancake.ts` `WAFFO_TEST_PRODUCTS` 常量镜像（真源=`waffo-products.json`
+  environments.test，即 §2 对照表 4 个 id），test 模式恒非 null；价格与 /pricing 页同源 `pricing.ts`
+  （4.9/49/9.9/99 USD，分文不差）。
+- 密钥未绑时同端点返回 `keysBound:false, test_mode:false, environment:"prod", 四 product_id:null`。
+
+### 8.3 GET /api/pay/checkout 测试模式实测口径（四档 302 沙箱）
+
+- 未登录访客（ZCode 主用）：`GET /api/pay/checkout?plan=<basic|basic-annual|pro|pro-annual>&email=<qa 邮箱>`
+  → **HTTP 302**，`Location` = Waffo 沙箱收银台 URL（test 环境/cashier-sandbox），响应头
+  `X-Payment-Mode: test` + `Cache-Control: no-store`；email 中 `+` 必须写 `%2B`。
+- 上游 create-session 请求体断言（单测固定）：`storeId=STO_3FqprCiCm5qMGZGdSGYqEe`（test 店）、
+  `productId=§2 对照表对应 test SKU`、`currency=USD`、**`successUrl=https://hamfirst.com/api/pay/return`
+  （恒正式域，禁 preview/workers.dev）**、`buyerIdentity=<站内用户 id>`、`buyerEmail=<购买邮箱>`、
+  `metadata={user_id, tier, billing_cycle}`（webhook 验签落库同链路）。
+- 已登录用户（会话 cookie）：同 302 沙箱；`POST /api/billing/checkout {"provider":"waffo"}` 分支同理，
+  响应体带 `test_mode:true, environment:"test"`。
+- 无效/未知 plan（如 `plan=premium`、缺 plan）：**400** `{"error":{"code":"VALIDATION_FAILED"}}`，非 302、
+  零 Waffo 上游调用、绝不落生产收银台；密钥未绑时先 501 `NOT_READY`（同样非 302）。
+- 回跳 `GET /api/pay/return` 仅 UX 302（已登录→/account/、游客→/pricing），权益唯一事实源=验签 webhook；
+  test 模式下 webhook 先按 PAYMENT_TEST_* 密钥验签，失败回退 live 密钥（`/api/webhooks/waffo` 同一正式 URL 服务两侧）。
+
+### 8.4 沙箱测试入口（供 ZCode T0-T5 全量矩阵）
+
+1. **production test 入口（绑定+部署后生效，无额外开关参数）**：
+   `https://hamfirst.com/api/pay/checkout?plan=basic&email=qa%2Bprobe%40hamfirst.dev` → 302 沙箱；
+   复核 `curl -s https://hamfirst.com/api/pay/status` 应 `keysBound:true`、`test_mode:true`、四 `product_id` 非 null。
+2. **staging/预览域入口（现成可用）**：`https://hamfirst-staging.<账户子域>.workers.dev` 同路径同协议
+   （staging Worker 已注入 Waffo test 密钥对，见 `../waffo-pay-wiring/evidence.json`；workers.dev 子域不入仓，
+   CF 控制台 → Workers → hamfirst-staging → Domains 查看确切域）。
+3. 入口判别口径：status `test_mode:true` / checkout 302 `X-Payment-Mode: test` 即沙箱；测试卡
+   `4576 7500 0000 0110`（T0 仅断言 302+横幅，不输卡不扣款；T1-T5 输卡走全链路，webhook 落库后查权益）。
+
+### 8.5 live/生产侧现状记录（本单未动）
+
+- production 现网收款仍为 PayPal：`[env.production.vars]` 只有四个 `PAYPAL_PLAN_*`（+PAYPAL_MODE=live），
+  **无任何 `WAFFO_*` live var**，live Waffo 密钥 secrets 亦未绑定 → `/api/pay/status` 的 live 判定恒
+  `keysBound:false`、四个 live product_id 为 null（与站长 12-26 实测一致）。
+- 本 Task 对 live 代码路径零改动：PAYMENT_TEST_* 未绑定时 pay 路由行为与已上线版本逐字一致
+  （tests/waffo.test.ts §9 已固定该回归）；live Waffo 接线随后同线继续，本文件 live 相关段继续留空防误导。
