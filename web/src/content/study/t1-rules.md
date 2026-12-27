@@ -6,7 +6,7 @@ description: "T1 FCC rules study guide: licensing, call signs, control operators
 
 # Ham Radio T1 FCC Rules Study Guide
 
-Subelement T1 is the biggest rules chunk of the Technician exam: 6 of the 35 exam questions come from here, drawn from 68 pool questions across six groups (T1A-T1F). Almost every answer traces back to a specific FCC rule in Part 97, so this chapter rewards you for reading carefully rather than knowing radio theory.
+Subelement T1 is the biggest rules chunk of the Technician exam: 6 of the 35 exam questions come from here, drawn from 68 pool questions across six groups (T1A-T1F). Almost every answer traces back to a specific FCC rule in Part 97, so this chapter rewards you for reading carefully rather than knowing radio theory. Warm up first with the free [technician practice exam](/practice-exam/technician/) to see where you stand.
 
 ## What This Chapter Tests
 

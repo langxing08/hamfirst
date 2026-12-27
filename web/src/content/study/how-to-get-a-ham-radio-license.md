@@ -139,7 +139,7 @@ Register or email ahead whenever the session asks for it. Walk-ins are usually a
 
 ## Step 5: Pass the exam
 
-The Technician exam is 35 multiple-choice questions; you need 26 correct to pass (74%), which means you can miss 9. Exams are graded on the spot. We cover exactly what to bring, how the session runs, and retake rules on {URL_EXAM_DAY}. For the test itself broken down — all three license levels, pass scores, and fees compared side by side — see the [Ham Radio License Test guide](/study/ham-radio-license-test/).
+The Technician exam is 35 multiple-choice questions; you need 26 correct to pass (74%), which means you can miss 9. Exams are graded on the spot. Drill the full pool free on the [technician practice exam](/practice-exam/technician/) before exam day. We cover exactly what to bring, how the session runs, and retake rules on {URL_EXAM_DAY}. For the test itself broken down — all three license levels, pass scores, and fees compared side by side — see the [Ham Radio License Test guide](/study/ham-radio-license-test/).
 
 If you fail: most sessions let you retake a different version the same day for another session fee. Nobody at the session will remember or care.
 
