@@ -65,7 +65,7 @@ Whichever session you pick, have these five things sorted first:
 4. **Calculator rules, if you bring one.** A simple calculator is allowed, but its **memories must be blank**, and phone or smartwatch calculators are not permitted. Honestly, the Technician math barely needs one.
 5. **A device if the session is electronic.** Ask the contact whether the exam is on paper (they supply everything) or on laptop/tablet (they may ask you to bring a device with their app or website ready).
 
-And the sixth, unwritten item: **be actually ready.** The exam draws verbatim from the published Technician question pool — 400 questions, you answer 35, 26 correct passes. A few evenings of drilling with instant feedback gets most people there in one to two weeks.
+And the sixth, unwritten item: **be actually ready.** The exam draws verbatim from the published Technician question pool — 400 questions, you answer 35, 26 correct passes. A few evenings of drilling with instant feedback gets most people there in one to two weeks. Get a free baseline on the [technician practice exam](/practice-exam/technician/) before your first full-length attempt.
 
 ## Before test day: practice until the pass is boring
 
