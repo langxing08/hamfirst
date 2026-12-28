@@ -3,18 +3,18 @@ import { Link } from 'react-router-dom'
 import { Layout } from '../../components/layout/Layout'
 import { MonoTabs } from '../../components/ui/Tools'
 import { useImeInput } from '../../lib/ime'
-import { cw, textToMorse, morseToText, MORSE, CHAR_LIST } from '../../lib/cw'
+import { cw, textToMorse, morseToText } from '../../lib/cw'
 import { CW_ABBREVIATIONS, PROSIGNS } from '../../data/morse-ref'
 import { trackToolEvent } from '../../lib/analytics'
 import { useSEO, faqJsonLd } from '../../seo'
+import { MORSE_TRANSLATOR } from '../../content/morseTranslator'
+
+/** 页面文案单源：content/morseTranslator.ts（增长 12-28 重写）。本组件只负责渲染与交互，正文不再自持 */
+const T = MORSE_TRANSLATOR
 
 /** 默认示例输入（task_start 判定基准：输入偏离默认值即视为用户开始用工具） */
 const DEFAULT_TEXT = 'HELLO FROM K1ABC'
 const DEFAULT_MORSE = '.... . .-.. .-.. ---'
-
-/** 字母数字对照表：单源派生自 lib/cw 的 MORSE（页面不抄第二份码表） */
-const LETTERS = CHAR_LIST.slice(0, 26)
-const DIGITS = CHAR_LIST.slice(26)
 
 /**
  * 常用短语对照（SOS / CQ / 73 等）：含义复用 data/morse-ref 冻结文案（单源纪律），
@@ -49,52 +49,8 @@ const PHRASES: Phrase[] = [
 /** 听音练习池：与短语表同一组词（听声辨词） */
 const EAR_POOL = PHRASES.map((p) => p.text)
 
-/** FAQ 单源：可见问答与 FAQPage JSON-LD 同出一组（R9.3 纪律，不抄两份文案） */
-interface Faq {
-  q: string
-  a: string
-  /** 答案末尾的相关词内链 */
-  to?: string
-  toLabel?: string
-}
-
-const FAQS: Faq[] = [
-  {
-    q: 'What is a morse code translator?',
-    a: 'A morse code translator converts plain text into Morse code — each letter and digit becomes its dot-and-dash pattern — and turns Morse code back into readable text. This page is that translator: type English in the TEXT TO MORSE tab to see and hear it, or paste dots and dashes in the MORSE TO TEXT tab to read the message.',
-  },
-  {
-    q: 'How do I convert English text to Morse code?',
-    a: 'Type or paste your message in the TEXT TO MORSE tab and the morse code translator converts every letter, digit and basic punctuation mark instantly as you type, with word breaks shown as a slash. Press Play to hear it at your chosen speed, or Copy to grab the code.',
-    to: '/morse-code/chart/',
-    toLabel: 'See every pattern on the printable chart',
-  },
-  {
-    q: 'How do I translate Morse code back to English?',
-    a: 'Switch to the MORSE TO TEXT tab and paste the dots and dashes — separate letters with a space and words with a slash (/). The translator turns them back into English instantly, and the built-in screen key lets you tap new code in by hand: a short tap sends a dot, a long hold sends a dash.',
-  },
-  {
-    q: 'Which characters does the morse code translator recognize?',
-    a: `The 26 letters, the digits 0–9 and the punctuation marks . , ? / =. Anything else is skipped, so a stray symbol never breaks the translation. SOS and SK are ordinary letters here — what makes them special on the air is that operators send each as one unbroken symbol; type SOS and press Play to hear the ${MORSE.S} ${MORSE.O} ${MORSE.S} run with no gap between letters.`,
-  },
-  {
-    q: 'Is this morse code translator free?',
-    a: 'Yes — this morse code translator is free: both translation directions, audio playback from 5 to 25 WPM, the click-to-hear character table, copying and the share link all work with no account needed.',
-  },
-  {
-    q: 'How do I copy or share a translation?',
-    a: 'Use the Copy button under the converter to grab the Morse (or the English, in MORSE TO TEXT mode), or Share link on the TEXT TO MORSE tab to copy a URL that reopens this page with your text already translated.',
-  },
-  {
-    q: 'Where do I learn the alphabet itself?',
-    a: 'That is what the alphabet page is for: every letter and digit with its pattern, the confusable pairs and the digit rhythms laid out for learning. This page is for translating a message, not studying the characters.',
-    to: '/morse-code/alphabet/',
-    toLabel: 'Browse the alphabet, one character at a time',
-  },
-]
-
-/** FAQPage 结构化数据：由同一 FAQS 数组派生，不手抄第二份 */
-const FAQ_JSON_LD = faqJsonLd([{ items: FAQS }])
+/** FAQPage 结构化数据：与可见 FAQ 同源（content/morseTranslator.faqs 派生），不抄第二份文案（R9.3） */
+const FAQ_JSON_LD = faqJsonLd([{ items: T.faqs.map((f) => ({ q: f.q, a: f.a })) }])
 
 export function TranslatorPage() {
   useSEO('/morse-code/translator/')
@@ -231,11 +187,8 @@ export function TranslatorPage() {
       <div className="page page--tool">
         <header className="tool-hero">
           <p className="eyebrow-tag mono">MORSE CODE</p>
-          <h1 className="tool-h1">Morse Code Translator</h1>
-          <p className="tool-sub">
-            Text ⇄ Morse instant conversion — play your translation at 12 WPM, click any letter to hear its
-            pattern, then copy the code or share it as a link. Free, no account.
-          </p>
+          <h1 className="tool-h1">{T.h1}</h1>
+          <p className="tool-sub">{T.subheading}</p>
         </header>
 
         <div className="chart-controls">
@@ -251,78 +204,74 @@ export function TranslatorPage() {
         </div>
 
         {tab === 'T2M' ? (
-          <>
-            <div className="calc-grid">
-              <div className="card card--topbar">
-                <div className="card__pad">
-                  <label className="calc-input-label mono" htmlFor="trans-text">
-                    YOUR TEXT
-                  </label>
-                  <input
-                    id="trans-text"
-                    className="input input--mono"
-                    autoComplete="off"
-                    value={text.value}
-                    {...text.imeProps}
-                  />
-                  <p className="input-error mono">Letters, digits and basic punctuation only.</p>
-                </div>
-              </div>
-              <div className="card card--topbar">
-                <div className="card__pad">
-                  <p className="calc-input-label mono">MORSE CODE</p>
-                  <p className="trans-out mono">{outMorse || '—'}</p>
-                </div>
+          <div className="calc-grid">
+            <div className="card card--topbar">
+              <div className="card__pad">
+                <label className="calc-input-label mono" htmlFor="trans-text">
+                  YOUR TEXT
+                </label>
+                <input
+                  id="trans-text"
+                  className="input input--mono"
+                  autoComplete="off"
+                  value={text.value}
+                  {...text.imeProps}
+                />
+                <p className="input-error mono">Letters, digits and basic punctuation only.</p>
               </div>
             </div>
-          </>
+            <div className="card card--topbar">
+              <div className="card__pad">
+                <p className="calc-input-label mono">MORSE CODE</p>
+                <p className="trans-out mono">{outMorse || '—'}</p>
+              </div>
+            </div>
+          </div>
         ) : (
-          <>
-            <div className="calc-grid">
-              <div className="card card--topbar">
-                <div className="card__pad">
-                  <label className="calc-input-label mono" htmlFor="trans-morse">
-                    YOUR MORSE
-                  </label>
-                  <input
-                    id="trans-morse"
-                    className="input input--mono"
-                    autoComplete="off"
-                    value={morseIn.value}
-                    {...morseIn.imeProps}
-                  />
-                  <div className="screen-key">
-                    <p className="calc-input-label mono">SCREEN KEY</p>
-                    <button
-                      type="button"
-                      className="screen-key__pad"
-                      aria-label="Screen key: short tap dot, long hold dash"
-                      onMouseDown={onKeyDown}
-                      onMouseUp={() => {
-                        onKeyUp()
-                        commitKey()
-                      }}
-                      onTouchStart={onKeyDown}
-                      onTouchEnd={() => {
-                        onKeyUp()
-                        commitKey()
-                      }}
-                    >
-                      <span className="screen-key__dot" aria-hidden="true" />
-                    </button>
-                    <p className="mono screen-key__hint">Short tap = dot · long hold = dash</p>
-                    {keyDisplay ? <p className="mono screen-key__live">{keyDisplay}</p> : null}
-                  </div>
-                </div>
-              </div>
-              <div className="card card--topbar">
-                <div className="card__pad">
-                  <p className="calc-input-label mono">TEXT</p>
-                  <p className="trans-out trans-out--big mono">{outText || '—'}</p>
+          <div className="calc-grid">
+            <div className="card card--topbar">
+              <div className="card__pad">
+                <label className="calc-input-label mono" htmlFor="trans-morse">
+                  YOUR MORSE
+                </label>
+                <input
+                  id="trans-morse"
+                  className="input input--mono"
+                  autoComplete="off"
+                  value={morseIn.value}
+                  {...morseIn.imeProps}
+                />
+                <div className="screen-key">
+                  <p className="calc-input-label mono">SCREEN KEY</p>
+                  <button
+                    type="button"
+                    className="screen-key__pad"
+                    aria-label="Screen key: short tap dot, long hold dash"
+                    onMouseDown={onKeyDown}
+                    onMouseUp={() => {
+                      onKeyUp()
+                      commitKey()
+                    }}
+                    onTouchStart={onKeyDown}
+                    onTouchEnd={() => {
+                      onKeyUp()
+                      commitKey()
+                    }}
+                  >
+                    <span className="screen-key__dot" aria-hidden="true" />
+                  </button>
+                  <p className="mono screen-key__hint">Short tap = dot · long hold = dash</p>
+                  {keyDisplay ? <p className="mono screen-key__live">{keyDisplay}</p> : null}
                 </div>
               </div>
             </div>
-          </>
+            <div className="card card--topbar">
+              <div className="card__pad">
+                <p className="calc-input-label mono">TEXT</p>
+                <p className="trans-out trans-out--big mono">{outText || '—'}</p>
+              </div>
+            </div>
+          </div>
         )}
 
         <div className="trans-actions">
@@ -368,92 +317,85 @@ export function TranslatorPage() {
           </div>
         </div>
 
+        {/* —— 正文单源区（content/morseTranslator）：quick answer → intro → how-to → chart → FAQ → related links —— */}
         <section className="card card--topbar">
           <div className="card__pad">
             <p className="chart-group mono">QUICK ANSWER</p>
-            <p>
-              A <b>morse code translator</b> converts text to Morse code and Morse code back to text in both
-              directions as you type. This one plays your message at 12 WPM — with Farnsworth spacing if you
-              want extra time between letters — lets you click any character in the chart to hear its
-              dot-and-dash pattern on its own, and copies the result or shares it as a link in one tap. Free,
-              no account.
-            </p>
+            <p>{T.quickAnswer}</p>
           </div>
         </section>
 
         <div className="sec-head">
-          <h2 id="translator-overview" className="sec-head__title">
-            Morse code translator: from text to dots and dashes
+          <h2 id={T.intro.id} className="sec-head__title">
+            {T.intro.heading}
           </h2>
           <span className="sec-head__rule" aria-hidden="true" />
         </div>
         <div className="card card--topbar">
           <div className="card__pad">
-            <p>
-              A morse code translator turns plain English into Morse code — every letter and digit becomes
-              its own dot-and-dash pattern — and turns dots and dashes back into readable English. This page
-              does both directions at once: the TEXT TO MORSE tab encodes what you type, and the MORSE TO
-              TEXT tab decodes any code you paste, marking anything it cannot recognize so typos are easy to
-              spot.
-            </p>
-            <p>
-              Everything runs free in the browser, no account: the conversion is instant, playback is one
-              button, and the result is one Copy or Share link away. Below the converter: which characters
-              the tool recognizes, how dot-and-dash timing works (with HELLO as the worked example), how to
-              read Morse back into English, and the questions people ask most.
+            {T.intro.paragraphs.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+        </div>
+
+        <div className="sec-head">
+          <h2 id={T.howTo.id} className="sec-head__title">
+            {T.howTo.heading}
+          </h2>
+          <span className="sec-head__rule" aria-hidden="true" />
+        </div>
+        <div className="card card--topbar">
+          <div className="card__pad">
+            <p>{T.howTo.intro}</p>
+            {T.howTo.steps.map((s, i) => (
+              <p key={s.title}>
+                <b>{i + 1}. {s.title}.</b> {s.body}
+              </p>
+            ))}
+            <p className="table-note">
+              <Link to={T.howTo.link.to}>{T.howTo.link.label}</Link>.
             </p>
           </div>
         </div>
 
         <div className="sec-head">
-          <h2 id="translator-characters" className="sec-head__title">
-            What the translator converts — letters, digits, punctuation
+          <h2 id={T.chart.id} className="sec-head__title">
+            {T.chart.heading}
           </h2>
           <span className="sec-head__rule" aria-hidden="true" />
         </div>
         <div className="card card--topbar">
           <div className="card__pad">
-            <p>
-              The morse code translator accepts the 26 letters, the digits 0–9 and the punctuation marks
-              period, comma, question mark, slash and equals (=, the BT break when sent alone). Anything
-              else in your text is skipped, so a stray symbol never breaks the conversion. SOS and SK are
-              ordinary letters here — what makes them distinctive on the air is rhythm, because operators
-              send each as one unbroken symbol. Type SOS above and press Play to hear the three-dots,
-              three-dashes run with no gap between letters.
-            </p>
-            <p>
-              Every pattern below is exactly what this translator uses under the hood — click any character
-              to hear it on its own.
-            </p>
+            {T.chart.paragraphs.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
             <p className="chart-group mono">LETTERS</p>
             <div className="chart-grid">
-              {LETTERS.map((ch) => (
-                <button key={ch} type="button" className="chart-cell" onClick={() => playPhrase(ch)}>
-                  <span className="chart-cell__ch mono">{ch}</span>
-                  <span className="chart-cell__code mono">{MORSE[ch]}</span>
+              {T.chart.letters.map((e) => (
+                <button key={e.ch} type="button" className="chart-cell" onClick={() => playPhrase(e.ch)}>
+                  <span className="chart-cell__ch mono">{e.ch}</span>
+                  <span className="chart-cell__code mono">{e.code}</span>
                   <span className="chart-cell__play" aria-hidden="true">▶</span>
                 </button>
               ))}
             </div>
             <p className="chart-group mono">DIGITS</p>
             <div className="chart-grid">
-              {DIGITS.map((ch) => (
-                <button key={ch} type="button" className="chart-cell" onClick={() => playPhrase(ch)}>
-                  <span className="chart-cell__ch mono">{ch}</span>
-                  <span className="chart-cell__code mono">{MORSE[ch]}</span>
+              {T.chart.digits.map((e) => (
+                <button key={e.ch} type="button" className="chart-cell" onClick={() => playPhrase(e.ch)}>
+                  <span className="chart-cell__ch mono">{e.ch}</span>
+                  <span className="chart-cell__code mono">{e.code}</span>
                   <span className="chart-cell__play" aria-hidden="true">▶</span>
                 </button>
               ))}
             </div>
-            <p className="chart-standard mono">International Morse Code (ITU-R M.1677)</p>
-            <p className="chart-ratio mono">
-              Dot = 1 unit · dash = 3 units · letters separated by a space · words by a slash
-            </p>
-            <p className="table-note">
-              Need it on paper?{' '}
-              <Link to="/morse-code/chart/">Every pattern the morse code translator uses</Link> is on the
-              printable chart — sized for the shack wall.
-            </p>
+            <p className="chart-standard mono">{T.chart.note}</p>
+            {T.chart.links.map((l) => (
+              <p key={l.to} className="table-note">
+                <Link to={l.to}>{l.label}</Link>
+              </p>
+            ))}
           </div>
         </div>
 
@@ -570,7 +512,7 @@ export function TranslatorPage() {
         </div>
         <div className="card card--topbar">
           <div className="card__pad">
-            {FAQS.map((f, i) => (
+            {T.faqs.map((f, i) => (
               <div key={f.q}>
                 <h3 id={`translator-faq-${i + 1}`}>{f.q}</h3>
                 <p>
@@ -701,38 +643,18 @@ export function TranslatorPage() {
             )}
           </div>
         </div>
+
+        <div className="sec-head">
+          <h2 className="sec-head__title">KEEP GOING</h2>
+          <span className="sec-head__rule" aria-hidden="true" />
+        </div>
         <footer className="tool-foot-links">
-          <Link to="/morse-code/trainer/" className="tool-foot-link">
-            Practice by ear in the morse code trainer{' '}
-            <span className="tool-foot-link__label">Morse code trainer →</span>
-          </Link>
-          <Link to="/morse-code/learn/" className="tool-foot-link">
-            The method that works <span className="tool-foot-link__label">How to Learn Morse Code →</span>
-          </Link>
-          <Link to="/morse-code/alphabet/" className="tool-foot-link">
-            Every character, one page each{' '}
-            <span className="tool-foot-link__label">Morse Code Alphabet →</span>
-          </Link>
-          <Link to="/morse-code/chart/" className="tool-foot-link">
-            Every pattern on a printable page{' '}
-            <span className="tool-foot-link__label">Morse Code Chart →</span>
-          </Link>
-          <Link to="/morse-code/abbreviations/" className="tool-foot-link">
-            CQ, QTH, 73 — the full shorthand{' '}
-            <span className="tool-foot-link__label">CW Abbreviations →</span>
-          </Link>
-          <Link to="/ham-radio/band-plan/" className="tool-foot-link">
-            Where CW lives on the bands{' '}
-            <span className="tool-foot-link__label">US Ham Radio Band Plan →</span>
-          </Link>
-          <Link to="/study/how-to-get-a-ham-radio-license/" className="tool-foot-link">
-            From tools to a callsign{' '}
-            <span className="tool-foot-link__label">How to Get a Ham Radio License →</span>
-          </Link>
-          <Link to="/study/ham-radio-hobby/" className="tool-foot-link">
-            Curious what the hobby is? Start at the beginning{' '}
-            <span className="tool-foot-link__label">Ham Radio Hobby Guide →</span>
-          </Link>
+          {T.relatedLinks.map((l) => (
+            <Link key={l.to} to={l.to} className="tool-foot-link">
+              {l.note}
+              <span className="tool-foot-link__label">{l.label} →</span>
+            </Link>
+          ))}
         </footer>
       </div>
     </Layout>
