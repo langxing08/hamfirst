@@ -5,6 +5,7 @@ import { routes } from '../../src/routes'
 import { SEO_ROUTES, resolveSeo, type ResolvedSeo, type SeoOverrides } from '../../src/seo'
 import { examSeoOverrides } from '../../src/lib/examSeo'
 import { EXAM_LEVELS, type ExamLevel } from '../../src/data/exams'
+import { PLAN_CARDS, ANNUAL_MONTHLY_DISPLAY, type Tier } from '../../data/pricing'
 
 /**
  * R17.3 构建期预渲染入口（仅构建时在 Node 执行，不进客户端 bundle，不引入运行时 SSR）。
@@ -64,6 +65,34 @@ export function renderRoute(path: string): { html: string; seo: ResolvedSeo } {
       throw new Error('[prerender] technician cluster-link injection point (<div id="chapters">) missing')
     }
     html = html.replace(injectionPoint, TECHNICIAN_CLUSTER_LINKS + injectionPoint)
+  }
+
+  // 收款接线 live_pricing_unconfirmed 卡点：/pricing 预渲染 HTML 必须携带 Offer JSON-LD，
+  // 且 BASIC/PRO 的结构化 price 与页面三价（折算月价/月付/年实收）分文不差
+  // （数字与 data/pricing.ts 常量同源切片，不在此手抄），FREE 档不得出 Offer。
+  // 缺任一值直接报错，绝不静默产出平台核不出定价的 HTML。
+  if (path === '/pricing/') {
+    const ld = html.match(/<script type="application\/ld\+json" data-seo="pricing-offers">([\s\S]*?)<\/script>/)
+    if (!ld) throw new Error('[prerender] /pricing Offer JSON-LD (data-seo="pricing-offers") missing')
+    const offers =
+      (JSON.parse(ld[1]) as {
+        itemListElement?: { name?: string; price?: string; priceSpecification?: { price?: string }[] }[]
+      }).itemListElement ?? []
+    if (offers.length !== 2) {
+      throw new Error('[prerender] /pricing Offer JSON-LD must carry exactly the BASIC and PRO offers (no FREE)')
+    }
+    for (const tier of ['basic', 'pro'] as const) {
+      const card = PLAN_CARDS.find((p) => p.key === tier)!
+      const annual = ANNUAL_MONTHLY_DISPLAY[tier]
+      const wanted = [annual.value, card.prices.monthly.value, card.prices.yearly.value].map((v) => v.slice(1))
+      const offer = offers.find((o) => o.name === card.name)
+      const got = [...(offer?.priceSpecification ?? []).map((s) => s.price ?? ''), offer?.price ?? '']
+      for (const price of wanted) {
+        if (!got.includes(price)) {
+          throw new Error(`[prerender] /pricing ${card.name} Offer JSON-LD missing structured price ${price} USD`)
+        }
+      }
+    }
   }
 
   return { html, seo }
