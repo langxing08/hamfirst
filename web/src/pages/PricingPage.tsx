@@ -102,9 +102,10 @@ export function PricingPage() {
           ))}
         </div>
 
-        {/* schema.org Offer（年付展示改版）：名称/价格/计费周期描述由 pricing.ts 真源派生（与页面同一组数字），
-            页说月价 schema 同说，不出现页说月价、schema 年价的矛盾 */}
-        <JsonLd id="pricing-offers" data={pricingJsonLd()} />
+        {/* schema.org Offer（收款接线 live_pricing_unconfirmed 卡点）：pricingJsonLd() 真源派生 + 每档
+            priceSpecification——折算月价 4.08/8.25、月付 4.9/9.9、年实收 49/99 三价全部结构化（USD），
+            与页面大字/小字/副行分文不差；页说月价 schema 同说，无页月价/schema 年价矛盾 */}
+        <JsonLd id="pricing-offers" data={pricingOffersJsonLd()} />
 
         {/* 未登录购买步骤：Google 登录优先 / 邮箱兜底（组件内自问 /api/auth/config 并探测，
             提交邮箱后拼 ?email= 随 checkout 请求发出——权益绑购买邮箱） */}
@@ -215,6 +216,70 @@ function PlanCard({
       </div>
     </section>
   )
+}
+
+/* ---------- schema.org Offer priceSpecification（收款接线 live_pricing_unconfirmed 卡点） ----------
+ * 平台核价只读结构化 price 值：pricingJsonLd() 的 Offer.price 只有年付实收（49/99），
+ * 折算月价（4.08/8.25）与月付（4.9/9.9）此前只活在 description 文本里 → 平台「核不出正式版定价」。
+ * 此处在 pricingJsonLd() 结果之上每档补 priceSpecification（schema.org UnitPriceSpecification）：
+ * 年实收 / 年付折算月价展示 / 月付实收三条 price 全部结构化（USD，unitCode ANN=年 MON=月），
+ * 与卡片大字、小字、副行三个数字分文不差；金额一律切片自 pricing.ts 常量（'$49'→'49'），不手抄第二份。
+ * FREE 档无 Offer；页脚/条款不动。 */
+
+/** UnitPriceSpecification 条目（name 逐字复用页面同位置文案） */
+interface OfferPriceSpec {
+  '@type': 'UnitPriceSpecification'
+  name: string
+  price: string
+  priceCurrency: string
+  billingDuration: number
+  unitCode: string
+}
+
+/** 一档的三条计费周期价格：年实收 / 年付折算月价展示 / 月付实收（与卡片大字、小字、副行一一对应） */
+function offerPriceSpecs(tier: Tier): OfferPriceSpec[] {
+  const card = PLAN_CARDS.find((p) => p.key === tier)!
+  const annual = ANNUAL_MONTHLY_DISPLAY[tier]
+  return [
+    {
+      '@type': 'UnitPriceSpecification',
+      name: `${annual.billedNote} (${SAVE_BADGE})`,
+      price: card.prices.yearly.value.slice(1),
+      priceCurrency: 'USD',
+      billingDuration: 1,
+      unitCode: 'ANN',
+    },
+    {
+      '@type': 'UnitPriceSpecification',
+      name: `${annual.value}${annual.unit}`,
+      price: annual.value.slice(1),
+      priceCurrency: 'USD',
+      billingDuration: 1,
+      unitCode: 'MON',
+    },
+    {
+      '@type': 'UnitPriceSpecification',
+      name: `${PRICING_BILLING_COPY.altLead} ${card.prices.monthly.value}${card.prices.monthly.unit}${ALT_MONTHLY_SUFFIX}`,
+      price: card.prices.monthly.value.slice(1),
+      priceCurrency: 'USD',
+      billingDuration: 1,
+      unitCode: 'MON',
+    },
+  ]
+}
+
+/** /pricing 的 Offer JSON-LD：pricingJsonLd()（唯一真源）逐档补 priceSpecification。
+ *  pricingJsonLd 固定按 ['basic','pro'] 顺序出 Offer（见 data/pricing.ts）；FREE 档无 Offer。 */
+function pricingOffersJsonLd() {
+  const specs: Record<Tier, OfferPriceSpec[]> = { basic: offerPriceSpecs('basic'), pro: offerPriceSpecs('pro') }
+  const catalog = pricingJsonLd()
+  return {
+    ...catalog,
+    itemListElement: catalog.itemListElement.map((offer, i) => ({
+      ...offer,
+      priceSpecification: specs[(['basic', 'pro'] as const)[i]],
+    })),
+  }
 }
 
 /** plan 键（basic / basic-annual / pro / pro-annual）→ tier×cycle 反查（PAY_PLAN_KEYS 唯一映射的逆） */
