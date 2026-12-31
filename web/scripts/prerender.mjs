@@ -12,6 +12,8 @@
  *
  * 范围 = src/seo/public-routes.generated.ts（与 sitemap 同一份清单；/account、/checkout 等私有页
  * 不预渲染，继续走 SPA 壳）。未匹配路径没有落任何 index.html，交给 Workers not_found 兜底（R17.1 真 404）。
+ * 生产构建另把 GA4/Clarity 标签（真源 web/src/lib/site-config.json 的 analyticsTags）预注入每页
+ * 与空壳 <head>（本 Change「统计装到正式站」）：仅生产注入、失败不阻断，详见下方「生产测量标签预注入」段。
  *
  * 用法：node scripts/prerender.mjs   （可重复执行；dist/index.html 已是预渲染产物时会自动重建 SPA 壳）
  * 环境变量：PRERENDER_SSR_ONLY=1 只跑第 1 步（调试用）
@@ -113,6 +115,86 @@ const REDIRECTS = new Set([...routesSrc.matchAll(REDIRECT_RE)].map((m) => m[1]))
 const skipped = ROUTES.filter((r) => REDIRECTS.has(r))
 for (const r of skipped) console.log(`[prerender] skip ${r} (client redirect route → SPA shell)`)
 const PRERENDER = ROUTES.filter((r) => !REDIRECTS.has(r))
+
+// ---- 生产测量标签预注入（本 Change「统计装到正式站」）----
+// 平台核对只看返回的初始 HTML（不执行 JS），而 GA4/Clarity 此前仅由浏览器端 AnalyticsTags
+// 的 useEffect 注入 → 初始 HTML 里永远没有这两个标签，平台核对因此一直判「未装上」。
+// 这里在预渲染阶段把 analyticsTags（真源 web/src/lib/site-config.json，与运行时同一份设置）
+// 的 GA4 与 Clarity 直接写进模板 <head>：预渲染页（dist/<route>/index.html）与空壳
+// dist/spa-shell.html（→ public/spa-shell.html，服务私有页/未匹配路径）一并带上。
+// GTM/Plausible/Cloudflare 维持现状不动；public/_headers 的 CSP 本就放行 gtag/clarity 域。
+// 仅生产注入：显式构建环境变量优先（NEXT_PUBLIC_BUILD_ENV / VITE_BUILD_ENV，与 AnalyticsTags
+// 的 resolveProductionBuild 同口径），缺位回退 NODE_ENV —— 上方 vite build() 的 resolveConfig
+// 会在 NODE_ENV 未设时把它置为本次构建的 mode（build 默认 'production'）。
+// 容错纪律：读取/注入全程 try/catch，失败只告警、模板保持原样，绝不阻断任何页面的产出。
+function resolvePrerenderProductionBuild() {
+  const declared = process.env.NEXT_PUBLIC_BUILD_ENV ?? process.env.VITE_BUILD_ENV
+  if (typeof declared === 'string' && declared !== '') return declared === 'production'
+  const nodeEnv = process.env.NODE_ENV
+  if (nodeEnv === 'production') return true
+  if (nodeEnv !== undefined && nodeEnv !== '') return false
+  // NODE_ENV 仍缺位的极端流水线兜底按生产处理：本脚本只会被构建流水线（npm run build 第三步）
+  // 调起，dev（vite dev）与 preview 从不经过这里；显式声明非生产时走不到本分支。
+  return true
+}
+
+/** id 只放行字母数字与 -_（GA4/Clarity 现值均如此）：配置出现意外字符时宁可跳过该标签，不写入 HTML */
+function safeTagId(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]+$/.test(value) ? value : ''
+}
+
+/** GA4 + Clarity 的 <head> 注入块；引导语义与 AnalyticsTags 一致，GTM/Plausible/Cloudflare 不在此注入 */
+function buildAnalyticsHeadTags(tags) {
+  const lines = []
+  if (tags.ga4) {
+    lines.push(
+      '    <!-- GA4 gtag.js · ' + tags.ga4 + '（真源 src/lib/site-config.json） -->',
+      "    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config','" + tags.ga4 + "');</script>",
+      '    <script async src="https://www.googletagmanager.com/gtag/js?id=' + tags.ga4 + '"></script>',
+    )
+  }
+  if (tags.clarity) {
+    lines.push(
+      '    <!-- Microsoft Clarity · ' + tags.clarity + '（真源 src/lib/site-config.json） -->',
+      "    <script>window.clarity=window.clarity||function(){(window.clarity.q=window.clarity.q||[]).push(arguments)};</script>",
+      '    <script async src="https://www.clarity.ms/tag/' + tags.clarity + '"></script>',
+    )
+  }
+  if (lines.length === 0) return ''
+  return (
+    '    <!-- Analytics · 构建期预注入（仅生产）：GA4/Clarity 初始 HTML 直出；运行时 AnalyticsTags 的防重复守卫会跳过已有标签 -->\n' +
+    lines.join('\n') +
+    '\n'
+  )
+}
+
+if (resolvePrerenderProductionBuild()) {
+  try {
+    let rawTags = {}
+    try {
+      const siteConfig = JSON.parse(await readFile(join(web, 'src/lib/site-config.json'), 'utf8'))
+      rawTags = siteConfig?.analyticsTags ?? {}
+    } catch {
+      // 与 AnalyticsTags 同口径：设置不可用（缺键/解析失败）时仅 GA4/Clarity 走生产回退 id
+      console.warn('[prerender] analyticsTags 设置不可用 → GA4/Clarity 使用生产回退 id')
+    }
+    const tags = {
+      ga4: safeTagId(rawTags.ga4 ?? 'G-231ETDLFQK'),
+      clarity: safeTagId(rawTags.clarity ?? 'zm55qsc1et'),
+    }
+    const analyticsHead = buildAnalyticsHeadTags(tags)
+    if (analyticsHead && template.includes('<title>')) {
+      template = template.replace('<title>', () => analyticsHead + '<title>')
+      console.log(
+        '[prerender] analytics head tags injected (production): GA4 ' + (tags.ga4 || '-') + ' · Clarity ' + (tags.clarity || '-'),
+      )
+    }
+  } catch (err) {
+    console.warn('[prerender] analytics head tags 注入失败，页面照常产出（不阻断）:', String(err?.message ?? err))
+  }
+} else {
+  console.log('[prerender] 非生产构建 → 跳过 GA4/Clarity 初始 HTML 标签注入（维持现状）')
+}
 
 // ---- 空 SPA 壳单独落盘（dist/spa-shell.html） ----
 // R17.1 的 Worker（src/seo/pages.ts）对私有页 / 未匹配路径回 SPA 壳：取的是这个文件，
