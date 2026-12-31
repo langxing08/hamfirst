@@ -45,6 +45,7 @@ export const SITEMAP_GROUPS: SitemapGroup[] = [
       { href: '/calculators/coax-loss/', label: 'Coax loss calculator' },
       { href: '/ham-radio/frequencies/', label: 'Frequencies' },
       { href: '/ham-radio/frequencies/2-meter/', label: '2 meter band plan' },
+      { href: '/ham-radio/frequencies/2-meter-aprs/', label: '2 meter APRS frequency' },
       { href: '/ham-radio/frequencies/70-centimeter/', label: '70 cm band plan' },
       { href: '/ham-radio/frequencies/10-meter/', label: '10 meter band plan' },
       { href: '/ham-radio/frequencies/6-meter/', label: '6 meter band plan' },

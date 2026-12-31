@@ -12,6 +12,7 @@ import { CoaxLossPage } from './pages/calculators/CoaxLossPage'
 import { FrequenciesHub } from './pages/freq/FrequenciesHub'
 import { BandPlanPage } from './pages/freq/BandPlanPage'
 import { TwoMeterPage } from './pages/freq/TwoMeterPage'
+import { TwoMeterAprsPage } from './pages/freq/TwoMeterAprsPage'
 import { SeventyCmPage } from './pages/freq/SeventyCmPage'
 import { TenMeterPage } from './pages/freq/TenMeterPage'
 import { SixMeterPage } from './pages/freq/SixMeterPage'
@@ -73,6 +74,7 @@ export const routes: RouteObject[] = [
   { path: '/ham-radio/frequencies/', element: <FrequenciesHub /> },
   { path: '/ham-radio/band-plan/', element: <BandPlanPage /> },
   { path: '/ham-radio/frequencies/2-meter/', element: <TwoMeterPage /> },
+  { path: '/ham-radio/frequencies/2-meter-aprs/', element: <TwoMeterAprsPage /> },
   { path: '/ham-radio/frequencies/70-centimeter/', element: <SeventyCmPage /> },
   { path: '/ham-radio/frequencies/10-meter/', element: <TenMeterPage /> },
   { path: '/ham-radio/frequencies/6-meter/', element: <SixMeterPage /> },
