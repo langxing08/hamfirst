@@ -139,6 +139,12 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
       'The 2 meter band laid out segment by segment — repeater sub-bands, the 600 kHz offset rule, simplex calling, and what each license class can use.',
     crumbs: [HOME, CR_FREQ, { name: '2 Meters', path: '/ham-radio/frequencies/2-meter/' }],
   },
+  '/ham-radio/frequencies/2-meter-aprs/': {
+    title: '2 meter APRS frequency — 144.390 MHz | HamFirst',
+    description:
+      'The 2 meter APRS frequency is 144.390 MHz in the US. See regional variations worldwide, how digipeaters relay positions, and where to set your tracker.',
+    crumbs: [HOME, CR_FREQ, { name: '2 meter APRS', path: '/ham-radio/frequencies/2-meter-aprs/' }],
+  },
   '/ham-radio/frequencies/70-centimeter/': {
     title: '70 cm Band Plan (420–450 MHz) | HamFirst',
     description:

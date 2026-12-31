@@ -48,6 +48,11 @@ const NEXT = [
     body: 'The wide-open VHF/UHF companion band.',
   },
   {
+    href: '/ham-radio/frequencies/2-meter-aprs/',
+    title: '2 meter APRS frequency',
+    body: 'The APRS channel 144.390 MHz, regional variants and digipeater basics.',
+  },
+  {
     href: '/ham-radio/frequencies/',
     title: 'Frequencies 101',
     body: 'Every band explained in plain English — where to start.',

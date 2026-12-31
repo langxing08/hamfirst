@@ -44,8 +44,8 @@ function committerToday(): string {
     : `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
-test("公开路由清单：59 条（路由表 − 通配/404×2 − 重定向×3（/log/、/log/first-30-days/、/practice-exam/）− 私有×3 − 登录专属 review − :level 展开×3；R17.10 撤回 /practice-exam/ hub 强制项）", () => {
-  assert.equal(PUBLIC_ROUTES.length, 59);
+test("公开路由清单：60 条（路由表 − 通配/404×2 − 重定向×3（/log/、/log/first-30-days/、/practice-exam/）− 私有×3 − 登录专属 review − :level 展开×3；R17.10 撤回 /practice-exam/ hub 强制项）", () => {
+  assert.equal(PUBLIC_ROUTES.length, 60);
 });
 
 /** 路由表里全部客户端重定向 path（element=<Navigate … />），与生成器同一条正则。
@@ -78,7 +78,7 @@ test("清单不含私有/交易/重定向/通配/参数残留", () => {
 });
 
 test("清单关键路由在场且 URL 形态规范（尾斜杠、非 //）", () => {
-  for (const must of ["/", "/pricing/", "/practice-exam/technician/", "/practice-exam/general/", "/practice-exam/extra/", "/logbook/", "/legal/terms/", "/morse-code/chart/"]) {
+  for (const must of ["/", "/pricing/", "/ham-radio/frequencies/2-meter-aprs/", "/practice-exam/technician/", "/practice-exam/general/", "/practice-exam/extra/", "/logbook/", "/legal/terms/", "/morse-code/chart/"]) {
     assert.ok(PUBLIC_ROUTES.includes(must), `missing ${must}`);
   }
   for (const r of PUBLIC_ROUTES) {
