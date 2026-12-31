@@ -28,7 +28,10 @@ interface SiteConfigTags {
  *      （Shipsite 保持 analyticsTags 最新，后续换 id 无需改代码）；例外仅 GA4/Clarity
  *      的生产回退 id：analyticsTags 设置不可用（缺键/解析失败）时兜底装载；
  *   3. vendor 引导（gtag / clarity 队列 / gtm.start）用普通代码写，绝不拼 script 文本；
- *   4. 每个 key 仅在其存在时装载；本文件出现的地址仅为各 vendor 官方端点。
+ *   4. 每个 key 仅在其存在时装载；本文件出现的地址仅为各 vendor 官方端点；
+ *   5. 防重复注入（本 Change「统计装到正式站」）：生产构建的初始 HTML 已由
+ *      web/scripts/prerender.mjs 预写入 GA4/Clarity 标签，装载前先查 head——
+ *      已有对应标签/ID 则整段跳过该 vendor，客户端绝不二次装载（双载会双计）。
  * Layout 随路由切换重挂载，用 window 标记保证一次页面加载只装载一次；
  * 装载全程静默容错，任何异常不得影响 UI。
  */
@@ -89,8 +92,28 @@ export function AnalyticsTags() {
         head.appendChild(el)
       }
 
-      // GA4 —— gtag.js：引导用普通代码，id 取自配置
-      if (tags.ga4) {
+      // 防重复注入守卫（本 Change「统计装到正式站」）：生产构建的初始 HTML 已由
+      // web/scripts/prerender.mjs 把 GA4/Clarity 直接写进 <head>（真源同一份
+      // site-config.json）。head 里已查得到对应标签地址或 id 就整段跳过该 vendor，
+      // 客户端绝不二次装载（双载会双计会话/事件）。选择器异常按「不存在」处理，
+      // 走原装载路径，不致漏装。跳过时 window.gtag / window.clarity 队列已由
+      // 初始 HTML 的内联引导备好，trackToolEvent 双通道不受影响。
+      const headHasTag = (needle: string): boolean => {
+        try {
+          return head.querySelector(`script[src*="${needle}"]`) !== null
+        } catch {
+          return false
+        }
+      }
+      const ga4AlreadyInHead =
+        tags.ga4 !== '' &&
+        (headHasTag(`googletagmanager.com/gtag/js?id=${tags.ga4}`) || headHasTag('googletagmanager.com/gtag/js'))
+      const clarityAlreadyInHead =
+        tags.clarity !== '' &&
+        (headHasTag(`clarity.ms/tag/${tags.clarity}`) || headHasTag('clarity.ms/tag/'))
+
+      // GA4 —— gtag.js：引导用普通代码，id 取自配置；head 已有（预渲染已写入）则跳过
+      if (tags.ga4 && !ga4AlreadyInHead) {
         w.dataLayer = w.dataLayer || []
         w.gtag = function () {
           ;(w.dataLayer as unknown[]).push(arguments)
@@ -100,8 +123,8 @@ export function AnalyticsTags() {
         appendScript(`https://www.googletagmanager.com/gtag/js?id=${tags.ga4}`)
       }
 
-      // Clarity —— 队列引导 + 标签脚本，id 取自配置
-      if (tags.clarity) {
+      // Clarity —— 队列引导 + 标签脚本，id 取自配置；head 已有（预渲染已写入）则跳过
+      if (tags.clarity && !clarityAlreadyInHead) {
         w.clarity =
           w.clarity ||
           function () {
