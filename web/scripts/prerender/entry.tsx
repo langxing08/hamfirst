@@ -5,7 +5,7 @@ import { routes } from '../../src/routes'
 import { SEO_ROUTES, resolveSeo, type ResolvedSeo, type SeoOverrides } from '../../src/seo'
 import { examSeoOverrides } from '../../src/lib/examSeo'
 import { EXAM_LEVELS, type ExamLevel } from '../../src/data/exams'
-import { PLAN_CARDS, ANNUAL_MONTHLY_DISPLAY, type Tier } from '../../data/pricing'
+import { PLAN_CARDS, ANNUAL_MONTHLY_DISPLAY } from '../../src/data/pricing'
 
 /**
  * R17.3 构建期预渲染入口（仅构建时在 Node 执行，不进客户端 bundle，不引入运行时 SSR）。
