@@ -1,6 +1,7 @@
 /**
- * R8.4 单测 — 数据集（band plan / morse / phonetics / abbreviations）与传播推算
+ * R8.4 单测 — 数据集（band plan / morse / phonetics / abbreviations / 题池）与传播推算
  */
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { US_BAND_PLAN, SITE_LICENSE_TIERS, LicenseClass } from "../src/data/bandPlan";
@@ -114,4 +115,31 @@ test("传播推算：指数缺失 → HF 全 Fair + 提示语，VHF 不受影响
   const hf = bands.filter((b) => !["6m", "2m", "70cm"].includes(b.band));
   assert.ok(hf.every((b) => b.state === "Fair" && b.reason === "Not enough data right now"));
   assert.equal(bands.find((b) => b.band === "2m")!.state, "Open");
+});
+
+// NCVEC 2026-02-06 撤废题排除（General 第 6 次勘误 G1A04/G1C09、Extra 第 4 次勘误 E4D05）。
+// 题池 questions 数组是 seed.sql → D1 → 模拟考/章节练习抽题的唯一真源：三题在此缺席，
+// 任何练习、模拟、体验卷都不会抽出（gen-seed.mjs 另按题号 RETIRED 双保险过滤）。
+interface QuestionPoolFile {
+  questions: { id: string }[];
+  counts: { usable: number; deleted_ids: string[] };
+}
+
+test("NCVEC 撤废题排除：G1A04/G1C09（General）、E4D05（Extra）不在可用题集且撤废留痕", () => {
+  const readPool = (level: string): QuestionPoolFile =>
+    JSON.parse(readFileSync(`data/pools/${level}.json`, "utf8"));
+  const general = readPool("general");
+  const extra = readPool("extra");
+  const genIds = new Set(general.questions.map((q) => q.id));
+  const extIds = new Set(extra.questions.map((q) => q.id));
+  assert.ok(!genIds.has("G1A04"), "G1A04 已撤废，不得出现在 general 可用题集");
+  assert.ok(!genIds.has("G1C09"), "G1C09 已撤废，不得出现在 general 可用题集");
+  assert.ok(!extIds.has("E4D05"), "E4D05 已撤废，不得出现在 extra 可用题集");
+  // 撤废在官方勘误清单留痕（与 data/PROVENANCE.md 同口径）
+  assert.ok(general.counts.deleted_ids.includes("G1A04"));
+  assert.ok(general.counts.deleted_ids.includes("G1C09"));
+  assert.ok(extra.counts.deleted_ids.includes("E4D05"));
+  // usable 计数与实际可用题数一致（防止半剔除状态）
+  assert.equal(general.questions.length, general.counts.usable);
+  assert.equal(extra.questions.length, extra.counts.usable);
 });
