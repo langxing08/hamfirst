@@ -182,7 +182,7 @@ export const MORSE_TRANSLATOR = {
       to: '/',
       toLabel: 'Start from the HamFirst homepage',
     },
-  ],
+  ] as readonly MorseTranslatorFaq[], // 显式标注：as const 的窄化字面量并集会让 TranslatorPage 读取可选 to/toLabel 时报 TS2339（无链接的成员没有该属性）
 
   /** 相关页内链（页脚区；三个契约路径在此再次覆盖，锚文本自然、不与小标题重复） */
   relatedLinks: [
