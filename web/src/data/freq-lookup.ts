@@ -35,7 +35,7 @@ function fineModes(lo: number, hi: number): string {
   return det.kind === 'ok' && det.info ? det.info.modes.toUpperCase() : ''
 }
 
-/** BAND_PLAN 段是否支持工具模式（段 modes 串 + 细分互证；USB = 60 m 五信道，CW/数据置于信道中心） */
+/** BAND_PLAN 段是否支持工具模式（段 modes 串 + 细分互证；60 m 口径自 2026-02-13 起 = 5351.5–5366.5 kHz 连续子频段（General+，最大带宽 2.8 kHz、9.15 W ERP）+ 四条保留频道（100 W ERP），来源 https://www.arrl.org/60-meter-band） */
 export function supportsMode(seg: { lo: number; hi: number; modes: string }, mode: ToolMode): boolean {
   const m = seg.modes.toUpperCase()
   if (m.includes('ALL')) return true
@@ -48,7 +48,7 @@ export function supportsMode(seg: { lo: number; hi: number; modes: string }, mod
 
 /* ---------- 展示辅助 ---------- */
 function fmtMhz(v: number): string {
-  // 5.3305 这类四位小数的 60 m 信道保留四位，其余统一三位
+  // 5.3515 这类四位小数的 60 m 频率保留四位，其余统一三位
   return Math.round(v * 10000) % 10 === 0 ? v.toFixed(3) : v.toFixed(4)
 }
 
