@@ -164,9 +164,9 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
     crumbs: [HOME, CR_FREQ, { name: '6 Meters', path: '/ham-radio/frequencies/6-meter/' }],
   },
   '/ham-radio/frequencies/60-meter/': {
-    title: '60 Meter Band Plan — 5 Channels | HamFirst',
+    title: '60 Meter Band Plan — Four Channels + Slice | HamFirst',
     description:
-      'The five channelized 60 meter channels with exact center frequencies, permitted modes and power limits — the US ham band you tune by channel, not edge.',
+      '60 meters: four channels plus a 5351.5–5366.5 kHz continuous slice — new rules effective 2026-02-13, with power and mode limits per ARRL.',
     crumbs: [HOME, CR_FREQ, { name: '60 Meters', path: '/ham-radio/frequencies/60-meter/' }],
   },
   // —— 摩斯簇 ——
