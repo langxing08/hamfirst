@@ -41,7 +41,8 @@ export const BAND_PLAN: BandPlanRow[] = [
     band: '60 m',
     span: 0.073,
     segments: [
-      { lo: 5.3305, hi: 5.4035, modes: '5 ch · USB', classes: ['T', 'G', 'E'] },
+      { lo: 5.332, hi: 5.405, modes: '4 ch · USB · 100 W', classes: ['T', 'G', 'E'] },
+      { lo: 5.3515, hi: 5.3665, modes: 'Slice · G · 9.15 W', classes: ['G', 'E'] },
     ],
   },
   {
@@ -133,7 +134,7 @@ export const BAND_PLAN_LEGEND: { key: BandClass | 'X'; label: string }[] = [
 
 export const BAND_PLAN_NOTES = [
   'US/ARRL band plan. This chart is a simplified view — full FCC Part 97 allocations include more detail.',
-  'All amateur operators: 60 m is 5 discrete channels with 100 W ERP and USB only.',
+  '60 m (rules effective 2026-02-13): four channels — 5332/5348/5373/5405 kHz, secondary, 100 W ERP — plus a 5351.5–5366.5 kHz slice for General and up, 2.8 kHz max, 9.15 W ERP.',
 ]
 
 /** 过滤态说明行（冻结：ALL / TECHNICIAN；GENERAL、EXTRA 为同构扩展） */
@@ -170,8 +171,8 @@ export const DEEP_DIVES: DeepDive[] = [
     href: '/ham-radio/frequencies/10-meter/',
   },
   {
-    title: '60 Meters — Five Channels, No More',
-    body: 'A shared sliver — five USB channels at 100 W ERP. Operate with care and listen first.',
+    title: '60 Meters — Four Channels, Plus a Slice',
+    body: 'A shared sliver — four USB channels at 100 W ERP and a 5351.5–5366.5 kHz slice at 9.15 W ERP for General and up. Rules effective 2026-02-13 — operate with care and listen first.',
     href: '/ham-radio/frequencies/60-meter/',
   },
   {
@@ -229,9 +230,8 @@ export const SIX_METER_ROWS = [
 export const SIXTY_METER_CHANNELS = [
   { ch: 'CH 1', dial: '5330.5 kHz', center: '5332.0 kHz' },
   { ch: 'CH 2', dial: '5346.5 kHz', center: '5348.0 kHz' },
-  { ch: 'CH 3', dial: '5357.0 kHz', center: '5358.5 kHz' },
-  { ch: 'CH 4', dial: '5371.5 kHz', center: '5373.0 kHz' },
-  { ch: 'CH 5', dial: '5403.5 kHz', center: '5405.0 kHz' },
+  { ch: 'CH 3', dial: '5371.5 kHz', center: '5373.0 kHz' },
+  { ch: 'CH 4', dial: '5403.5 kHz', center: '5405.0 kHz' },
 ]
 
 /* ---------- 钱包卡（GO DEEPER，f15/f20 冻结） ---------- */
@@ -275,10 +275,10 @@ export const ARRL_BAND_TABLE: ArrlBandRow[] = [
   },
   {
     band: '60 m',
-    range: '5.3305 – 5.4035 MHz',
-    tech: '5 channels · 100 W ERP · USB',
-    general: 'Same 5 channels',
-    extra: 'Same 5 channels',
+    range: '5.332 – 5.405 MHz',
+    tech: '4 channels · 100 W ERP · USB',
+    general: '+ 5351.5–5366.5 kHz slice · 9.15 W ERP',
+    extra: 'Same as General',
   },
   {
     band: '40 m',
@@ -391,9 +391,9 @@ export const BAND_ANSWERS: BandAnswer[] = [
   },
   {
     band: '60 meters',
-    range: '5.3305 – 5.4035 MHz',
+    range: '5.332 – 5.405 MHz',
     answer:
-      'The 60 meter band is five fixed channels, not a sweep band — every license class, USB (plus CW and data on channel center) at 100 W ERP. Listen first; you share it with government users.',
+      'The 60 meter band is four fixed channels — 5332, 5348, 5373 and 5405 kHz, secondary, 100 W ERP — plus a 5351.5–5366.5 kHz continuous slice for General and up at 2.8 kHz max bandwidth and 9.15 W ERP. Listen first; you share the channels with government users. (Rules effective 2026-02-13.)',
   },
   {
     band: '40 meters',
@@ -492,7 +492,7 @@ export const BAND_FAQS: BandFaq[] = [
   },
   {
     q: 'What frequencies can a Technician use?',
-    a: 'Technicians get every band from 6 meters up — 6 m, 2 m, 1.25 m, 70 cm, 33 cm and 23 cm, all modes — plus 28.000–28.500 MHz on 10 m including SSB voice, CW and data windows on 80, 40, 20 and 15 meters, and the five 60 m channels at 100 W ERP.',
+    a: 'Technicians get every band from 6 meters up — 6 m, 2 m, 1.25 m, 70 cm, 33 cm and 23 cm, all modes — plus 28.000–28.500 MHz on 10 m including SSB voice, CW and data windows on 80, 40, 20 and 15 meters, and the four 60 m channels at 100 W ERP.',
   },
   {
     q: 'What is the difference between the band plan and my license privileges?',
