@@ -82,6 +82,7 @@ export const SITEMAP_GROUPS: SitemapGroup[] = [
       { href: '/study/ham-radio-exam-day/', label: 'Exam day: what to expect' },
       { href: '/study/technician-vs-general-license/', label: 'Technician vs. General' },
       { href: '/study/iss-sstv/', label: 'Receive ISS SSTV images' },
+      { href: '/ham-radio/outlet/', label: 'Ham Radio Outlet guide' },
       { href: '/study/technician/t0-electrical-safety/', label: 'T0 — Electrical safety' },
       { href: '/study/technician/t1-rules/', label: 'T1 — FCC rules' },
       { href: '/study/technician/t2-operating/', label: 'T2 — Operating procedures' },

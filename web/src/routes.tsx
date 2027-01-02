@@ -73,6 +73,8 @@ export const routes: RouteObject[] = [
   // —— 频率簇 ——
   { path: '/ham-radio/frequencies/', element: <FrequenciesHub /> },
   { path: '/ham-radio/band-plan/', element: <BandPlanPage /> },
+  // —— /ham-radio/outlet/：HRO 购买指南（study article 模式，内容真源 content/study/ham-radio-outlet.md）——
+  { path: '/ham-radio/outlet/', element: <StudyArticlePage /> },
   { path: '/ham-radio/frequencies/2-meter/', element: <TwoMeterPage /> },
   { path: '/ham-radio/frequencies/2-meter-aprs/', element: <TwoMeterAprsPage /> },
   { path: '/ham-radio/frequencies/70-centimeter/', element: <SeventyCmPage /> },
