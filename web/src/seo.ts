@@ -133,6 +133,13 @@ export const SEO_ROUTES: Record<string, SeoMeta> = {
       'The full US amateur band plan — band edges, license privileges and mode segments from 160 meters to 70 centimeters, printable for the shack wall.',
     crumbs: [HOME, CR_FREQ, { name: 'Band Plan', path: '/ham-radio/band-plan/' }],
   },
+  // —— /ham-radio/outlet/：HRO 购买指南（study article 模式；title/description 与 content md frontmatter 同源收口）——
+  '/ham-radio/outlet/': {
+    title: 'Ham Radio Outlet — Stores, Hours & Alternatives | HamFirst',
+    description:
+      'What Ham Radio Outlet is, where its US stores are (per the official hamradio.com store locator), and trustworthy alternatives for buying ham radio gear.',
+    crumbs: [HOME, CR_STUDY, { name: 'Ham Radio Outlet', path: '/ham-radio/outlet/' }],
+  },
   '/ham-radio/frequencies/2-meter/': {
     title: '2 Meter Band Plan (144–148 MHz) | HamFirst',
     description:
